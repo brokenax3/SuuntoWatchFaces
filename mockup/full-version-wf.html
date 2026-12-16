@@ -1,0 +1,222 @@
+<!-- WATCH FACE : DOT MATRIX (display q, 466x466 - Race / Race S / Race 2)
+     The time is the centre focus: a 25 x 7 LED dot-matrix panel. A faint dot grid covers the face.
+     Full-screen canvases, drawn on a 466 x 466 design grid scaled by k = canvas width / 466.
+     Complication slots (changeable on the watch): 0 = bottom left, 1 = bottom right. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    var P = 13.5;            // time dot pitch (design px); the background grid uses the same pitch
+    var ON = '#F4F4F4';      // lit dot
+    var ACC = '#F57F3F';     // accent (colon, weekday): replaced by the watch theme colour, see themeColor()
+    var DIM = '#8C8C8C';     // secondary text
+    var OFF = '#1E1E1E';     // unlit dot in the time panel
+    var GRID = '#161616';    // background grid dot
+    var now = 0;
+    var DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+    var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+    // 5x7 font: [width, row0..row6], bit (width-1) = leftmost column
+    var FONT = {
+      '0': [5, 14, 17, 17, 17, 17, 17, 14], '1': [5, 4, 12, 4, 4, 4, 4, 14],
+      '2': [5, 14, 17, 1, 2, 4, 8, 31],     '3': [5, 31, 2, 4, 2, 1, 17, 14],
+      '4': [5, 2, 6, 10, 18, 31, 2, 2],     '5': [5, 31, 16, 30, 1, 1, 17, 14],
+      '6': [5, 6, 8, 16, 30, 17, 17, 14],   '7': [5, 31, 1, 2, 4, 8, 8, 8],
+      '8': [5, 14, 17, 17, 14, 17, 17, 14], '9': [5, 14, 17, 17, 15, 1, 2, 12],
+      'A': [5, 14, 17, 17, 31, 17, 17, 17], 'B': [5, 30, 17, 17, 30, 17, 17, 30],
+      'C': [5, 14, 17, 16, 16, 16, 17, 14], 'D': [5, 28, 18, 17, 17, 17, 18, 28],
+      'E': [5, 31, 16, 16, 30, 16, 16, 31], 'F': [5, 31, 16, 16, 30, 16, 16, 16],
+      'G': [5, 14, 17, 16, 23, 17, 17, 15], 'H': [5, 17, 17, 17, 31, 17, 17, 17],
+      'I': [3, 7, 2, 2, 2, 2, 2, 7],        'J': [5, 7, 2, 2, 2, 2, 18, 12],
+      'L': [5, 16, 16, 16, 16, 16, 16, 31], 'M': [5, 17, 27, 21, 21, 17, 17, 17],
+      'N': [5, 17, 17, 25, 21, 19, 17, 17], 'O': [5, 14, 17, 17, 17, 17, 17, 14],
+      'P': [5, 30, 17, 17, 30, 16, 16, 16], 'R': [5, 30, 17, 17, 30, 20, 18, 17],
+      'S': [5, 15, 16, 16, 14, 1, 1, 30],   'T': [5, 31, 4, 4, 4, 4, 4, 4],
+      'U': [5, 17, 17, 17, 17, 17, 17, 14], 'V': [5, 17, 17, 17, 17, 17, 10, 4],
+      'W': [5, 17, 17, 17, 21, 21, 21, 10], 'Y': [5, 17, 17, 17, 10, 4, 4, 4],
+      ':': [1, 0, 0, 1, 0, 1, 0, 0],        ' ': [3, 0, 0, 0, 0, 0, 0, 0]
+    };
+
+    // Normalise a CSS colour ('#2B6', '#F57F3F' or 'rgb(r, g, b)') to '#RRGGBB'; canvas needs 6-digit hex.
+    function toHex(c, fallback) {
+      var m, i, h = '#';
+      if (!c) return fallback;
+      c = ('' + c).replace(/\s/g, '');
+      if (/^#[0-9a-fA-F]{6}$/.test(c)) return c;
+      if (/^#[0-9a-fA-F]{3}$/.test(c)) return '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+      m = c.match(/^rgba?\((\d+),(\d+),(\d+)/);
+      if (m) {
+        for (i = 1; i <= 3; i++) h += ((+m[i] < 16) ? '0' : '') + (+m[i]).toString(16);
+        return h;
+      }
+      return fallback;
+    }
+
+    // Accent colour of the theme chosen on the watch (white for the default theme)
+    function themeColor() {
+      return toHex(getStyle('css:.t-color', 'color'), ACC);
+    }
+    ACC = themeColor();
+
+    // width of a string in dot columns
+    function cols(s) {
+      var i, g, n = 0;
+      for (i = 0; i < s.length; i++) { g = FONT[s.charAt(i)]; if (g) n += g[0] + 1; }
+      return n > 0 ? n - 1 : 0;
+    }
+
+    // Draw s as round dots. (x, y) = centre of the top-left dot, p = pitch, r = dot radius.
+    // colonCol (optional) colours ':' differently.
+    function dots(ctx, s, x, y, p, r, col, colonCol) {
+      var i, row, c, g, w, bits, pass, ch, xx, draw;
+      for (pass = 0; pass < (colonCol ? 2 : 1); pass++) {
+        ctx.fillStyle = pass == 0 ? col : colonCol;
+        ctx.beginPath();
+        xx = x;
+        for (i = 0; i < s.length; i++) {
+          ch = s.charAt(i);
+          g = FONT[ch];
+          if (!g) continue;
+          w = g[0];
+          draw = colonCol ? ((ch == ':') == (pass == 1)) : true;
+          if (draw) {
+            for (row = 0; row < 7; row++) {
+              bits = g[row + 1];
+              if (!bits) continue;
+              for (c = 0; c < w; c++) {
+                if ((bits >> (w - 1 - c)) & 1) {
+                  ctx.moveTo(xx + c * p + r, y + row * p);
+                  ctx.arc(xx + c * p, y + row * p, r, 0, 2 * Math.PI);
+                }
+              }
+            }
+          }
+          xx += (w + 1) * p;
+        }
+        ctx.fill();
+      }
+    }
+
+    // ---------- static background: faint grid + unlit time panel ----------
+    function drawBg(ctx) {
+      var k = ctx.width / 466, c = 233, i, j, x, y, dx, dy, inPanel;
+      ctx.fillStyle = GRID;
+      ctx.beginPath();
+      for (j = -17; j <= 17; j++) {
+        for (i = -17; i <= 17; i++) {
+          x = c + i * P; y = c + j * P;
+          dx = x - c; dy = y - c;
+          if (dx * dx + dy * dy > 222 * 222) continue;
+          inPanel = i >= -12 && i <= 12 && j >= -3 && j <= 3;
+          if (inPanel) continue;
+          ctx.moveTo((x + 1.3) * k, y * k);
+          ctx.arc(x * k, y * k, 1.3 * k, 0, 2 * Math.PI);
+        }
+      }
+      ctx.fill();
+      // unlit LED cells of the time panel (25 x 7)
+      ctx.fillStyle = OFF;
+      ctx.beginPath();
+      for (j = -3; j <= 3; j++) {
+        for (i = -12; i <= 12; i++) {
+          x = c + i * P; y = c + j * P;
+          ctx.moveTo((x + 4.6) * k, y * k);
+          ctx.arc(x * k, y * k, 4.6 * k, 0, 2 * Math.PI);
+        }
+      }
+      ctx.fill();
+    }
+
+    // Day of week, 0 = Monday (Sakamoto's method)
+    function dow(y, m, d) {
+      var t = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
+      if (m < 3) y -= 1;
+      return (y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) + t[m - 1] + d + 6) % 7;
+    }
+
+    // ---------- time + date (redrawn each minute) ----------
+    function drawTime(ctx) {
+      var k = ctx.width / 466, c = 233, p = P / 3, hhmm, H, M, yr, mo, da, a, b, w, x, s, h24;
+      if (!now) return;
+      hhmm = formatValue(now, 'time HHmm');
+      H = +hhmm.substr(0, 2);
+      M = hhmm.substr(2, 2);
+      yr = +formatValue(now, 'time yyyy');
+      mo = +formatValue(now, 'time MM');
+      da = formatValue(now, 'time dd');
+      h24 = {SETTING_TIME_24H};
+
+      // Date: weekday (accent) + day and month (grey), small dots
+      a = DAYS[dow(yr, mo, +da)];
+      b = ' ' + da + ' ' + MONTHS[mo - 1];
+      w = (cols(a + b)) * p;
+      x = c - w / 2;
+      dots(ctx, a, x * k, 128 * k, p * k, 1.75 * k, ACC);
+      dots(ctx, b, (x + (cols(a) + 1) * p) * k, 128 * k, p * k, 1.75 * k, DIM);
+
+      // Time: 25 x 7 panel centred on the face, colon in the accent colour
+      if (!h24) H = (H % 12) || 12;
+      s = (H < 10 ? (h24 ? '0' : ' ') : '') + H + ':' + M;
+      // 12-hour times before 10 start with a blank (3 columns wide instead of 5): shift right to stay on the grid
+      x = c - 12 * P + (s.charAt(0) == ' ' ? (5 - 3) * P : 0);
+      dots(ctx, s, x * k, (c - 3 * P) * k, P * k, 5.6 * k, ON, ACC);
+
+      // AM / PM under the panel, right-aligned (12-hour clock only)
+      if (!h24) {
+        s = +hhmm.substr(0, 2) >= 12 ? 'PM' : 'AM';
+        dots(ctx, s, (c + 12 * P - (cols(s) - 1) * p) * k, (c + 3 * P + 16) * k, p * k, 1.75 * k, DIM);
+      }
+    }
+
+    function onTime(t) {
+      now = t;
+      control('#tm', 'REFRESH');
+    }
+
+    function custComp(ccIdx) {
+      $.get('/Settings/Watchface/Current', function(v) {
+        var ccType = v.complications.arrayData[ccIdx].type; // obtain the complication type
+        setVariable('CCIDX', ccIdx);
+        open('cwf-cc-' + ccType.toString());
+      });
+    }
+  "
+  onActivate="
+    ACC = themeColor();   // pick up a theme change made while the face was hidden
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+  ">
+
+  <!-- import helper scripts and onActivate/onDeactivate -->
+  <import src="#c-helper" />
+
+  <!-- BACKGROUND: faint dot grid + unlit time panel (static) -->
+  <object type="canvas" id="bg" build="ctx => drawBg(ctx)"
+          style="position:absolute; left:0%; top:0%; width:100%; height:100%;" />
+
+  <!-- TIME + DATE (redrawn each minute) -->
+  <object type="canvas" id="tm" build="ctx => drawTime(ctx)"
+          style="position:absolute; left:0%; top:0%; width:100%; height:100%;" />
+
+  <!-- COMPLICATION 0: bottom left (default steps) -->
+  <div style="left:calc(32% - 50%e); top:calc(71% - 50%e);" class="cc-w6">
+    <import src="{@WF_COMPL 0}"/>
+  </div>
+
+  <!-- COMPLICATION 1: bottom right (default heart rate) -->
+  <div style="left:calc(68% - 50%e); top:calc(71% - 50%e);" class="cc-w6">
+    <import src="{@WF_COMPL 1}"/>
+  </div>
+
+  <!-- CUSTOMIZE MODE: highlight + tap targets for changing complications -->
+  <:if test="{?viewMode}+0 == 3">
+    <img id="cc-0" src="cwf-cc-w6-hl.png" style="left:calc(32% - 50%e); top:calc(71% - 50%e);"/>
+    <img id="cc-1" src="cwf-cc-w6-hl.png" style="left:calc(68% - 50%e); top:calc(71% - 50%e);"/>
+    <div class="cc-w6" style="left:calc(32% - 50%e); top:calc(71% - 50%e);" onTap="custComp(0);"></div>
+    <div class="cc-w6" style="left:calc(68% - 50%e); top:calc(71% - 50%e);" onTap="custComp(1);"></div>
+  </:if>
+
+  <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+  <:statusIcons style="#positionStyle{top:425px;left:218px;}" />
+
+  <!-- CIRCULAR SCREEN MASK -->
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>

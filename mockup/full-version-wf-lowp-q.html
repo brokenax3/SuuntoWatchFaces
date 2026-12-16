@@ -1,0 +1,98 @@
+<!-- WATCH FACE LOW POWER / ALWAYS-ON : DOT MATRIX
+     Only the lit dots of the time, dimmed and slightly smaller. No grid, no panel.
+     The whole drawing shifts by a few pixels every minute to avoid AMOLED burn-in. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    var P = 13.5, ON = '#9A9A9A', ACC = '#A8341A';
+    var now = 0, offX = 0, offY = 0;
+
+    // Theme accent colour as '#RRGGBB', scaled by f (dimmed for always-on)
+    function themeColorDim(f, fallback) {
+      var c = getStyle('css:.t-color', 'color'), m, r, g, b, i, h = '#', v;
+      if (!c) return fallback;
+      c = ('' + c).replace(/\s/g, '');
+      if (/^#[0-9a-fA-F]{3}$/.test(c)) c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+      if (/^#[0-9a-fA-F]{6}$/.test(c)) {
+        r = parseInt(c.substr(1, 2), 16); g = parseInt(c.substr(3, 2), 16); b = parseInt(c.substr(5, 2), 16);
+      } else {
+        m = c.match(/^rgba?\((\d+),(\d+),(\d+)/);
+        if (!m) return fallback;
+        r = +m[1]; g = +m[2]; b = +m[3];
+      }
+      v = [r, g, b];
+      for (i = 0; i < 3; i++) { v[i] = Math.round(v[i] * f); h += (v[i] < 16 ? '0' : '') + v[i].toString(16); }
+      return h;
+    }
+    ACC = themeColorDim(0.65, ACC);
+    var FONT = {
+      '0': [5, 14, 17, 17, 17, 17, 17, 14], '1': [5, 4, 12, 4, 4, 4, 4, 14],
+      '2': [5, 14, 17, 1, 2, 4, 8, 31],     '3': [5, 31, 2, 4, 2, 1, 17, 14],
+      '4': [5, 2, 6, 10, 18, 31, 2, 2],     '5': [5, 31, 16, 30, 1, 1, 17, 14],
+      '6': [5, 6, 8, 16, 30, 17, 17, 14],   '7': [5, 31, 1, 2, 4, 8, 8, 8],
+      '8': [5, 14, 17, 17, 14, 17, 17, 14], '9': [5, 14, 17, 17, 15, 1, 2, 12],
+      ':': [1, 0, 0, 1, 0, 1, 0, 0],        ' ': [3, 0, 0, 0, 0, 0, 0, 0]
+    };
+
+    function dots(ctx, s, x, y, p, r, col, colonCol) {
+      var i, row, c, g, w, bits, pass, ch, xx;
+      for (pass = 0; pass < 2; pass++) {
+        ctx.fillStyle = pass == 0 ? col : colonCol;
+        ctx.beginPath();
+        xx = x;
+        for (i = 0; i < s.length; i++) {
+          ch = s.charAt(i);
+          g = FONT[ch];
+          if (!g) continue;
+          w = g[0];
+          if ((ch == ':') == (pass == 1)) {
+            for (row = 0; row < 7; row++) {
+              bits = g[row + 1];
+              if (!bits) continue;
+              for (c = 0; c < w; c++) {
+                if ((bits >> (w - 1 - c)) & 1) {
+                  ctx.moveTo(xx + c * p + r, y + row * p);
+                  ctx.arc(xx + c * p, y + row * p, r, 0, 2 * Math.PI);
+                }
+              }
+            }
+          }
+          xx += (w + 1) * p;
+        }
+        ctx.fill();
+      }
+    }
+
+    function drawTime(ctx) {
+      var k = ctx.width / 466, c = 233, hhmm, H, M, s, x, h24 = {SETTING_TIME_24H};
+      if (!now) return;
+      hhmm = formatValue(now, 'time HHmm');
+      H = +hhmm.substr(0, 2);
+      M = hhmm.substr(2, 2);
+      if (!h24) H = (H % 12) || 12;
+      s = (H < 10 ? (h24 ? '0' : ' ') : '') + H + ':' + M;
+      x = c - 12 * P + (s.charAt(0) == ' ' ? 2 * P : 0) + offX;
+      dots(ctx, s, x * k, (c - 3 * P + offY) * k, P * k, 4.6 * k, ON, ACC);
+    }
+
+    function onTime(t) {
+      var a = 2 * Math.PI * Math.random();
+      now = t;
+      offX = Math.round(8 * Math.cos(a));   // burn-in shift, up to 8 px
+      offY = Math.round(8 * Math.sin(a));
+      control('#tm', 'REFRESH');
+    }
+  "
+  onActivate="
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+  ">
+
+  <!-- import shared wf helper scripts -->
+  <import src="#c-helper-lowp" />
+
+  <object type="canvas" id="tm" build="ctx => drawTime(ctx)"
+          style="position:absolute; left:0%; top:0%; width:100%; height:100%;" />
+
+  <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+  <:statusIcons aod="true" style="#positionStyle{top:418px;left:218px;}" />
+</uiView>

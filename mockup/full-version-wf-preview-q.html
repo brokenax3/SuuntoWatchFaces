@@ -1,0 +1,55 @@
+<!-- WATCH FACE PICKER PREVIEW : DOT MATRIX (static 10:08 on the LED panel) -->
+<uiView id="wf-preview" class="t-base" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    var P = 13.5;
+    var D = {
+      '0': [14, 17, 17, 17, 17, 17, 14], '1': [4, 12, 4, 4, 4, 4, 14], '8': [14, 17, 17, 14, 17, 17, 14]
+    };
+    // Theme accent colour as '#RRGGBB' (falls back to orange)
+    function accent() {
+      var c = getStyle('css:.t-color', 'color'), m, i, h = '#';
+      if (!c) return '#F57F3F';
+      c = ('' + c).replace(/\s/g, '');
+      if (/^#[0-9a-fA-F]{6}$/.test(c)) return c;
+      if (/^#[0-9a-fA-F]{3}$/.test(c)) return '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+      m = c.match(/^rgba?\((\d+),(\d+),(\d+)/);
+      if (!m) return '#F57F3F';
+      for (i = 1; i <= 3; i++) h += (+m[i] < 16 ? '0' : '') + (+m[i]).toString(16);
+      return h;
+    }
+    function drawPrev(ctx) {
+      var k = ctx.width / 466, c = 233, i, j, x, y, s = '10', t = '08', col;
+      // unlit panel
+      ctx.fillStyle = '#1E1E1E';
+      ctx.beginPath();
+      for (j = -3; j <= 3; j++) for (i = -12; i <= 12; i++) {
+        x = c + i * P; y = c + j * P;
+        ctx.moveTo((x + 4.6) * k, y * k);
+        ctx.arc(x * k, y * k, 4.6 * k, 0, 2 * Math.PI);
+      }
+      ctx.fill();
+      // lit digits: columns -12, -6, 1, 7 (5 wide each)
+      function digit(ch, col0) {
+        var g = D[ch], r, cc;
+        for (r = 0; r < 7; r++) for (cc = 0; cc < 5; cc++) if ((g[r] >> (4 - cc)) & 1) {
+          x = c + (col0 + cc) * P; y = c + (r - 3) * P;
+          ctx.moveTo((x + 5.6) * k, y * k);
+          ctx.arc(x * k, y * k, 5.6 * k, 0, 2 * Math.PI);
+        }
+      }
+      ctx.fillStyle = '#F4F4F4';
+      ctx.beginPath();
+      digit('1', -12); digit('0', -6); digit('0', 2); digit('8', 8);
+      ctx.fill();
+      ctx.fillStyle = accent();
+      ctx.beginPath();
+      for (j = -1; j <= 1; j += 2) {
+        ctx.moveTo((c + 5.6) * k, (c + j * P) * k);
+        ctx.arc(c * k, (c + j * P) * k, 5.6 * k, 0, 2 * Math.PI);
+      }
+      ctx.fill();
+    }
+  ">
+  <object type="canvas" id="pv" build="ctx => drawPrev(ctx)"
+          style="position:absolute; left:0%; top:0%; width:100%; height:100%;" />
+</uiView>
