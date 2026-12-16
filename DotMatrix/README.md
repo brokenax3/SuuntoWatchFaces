@@ -69,6 +69,10 @@ to preview. Add `-Theme FF3F9E-1-5` for theme colour, chart page and weather typ
 4. **Installing this replaces the official Race 2 face on the watch**, because both use package id `zwxa3h01`.
    A copy of the original official package is at `C:\Users\mlcy0\Suunto\Race2\zwxa3h01.wfa` (outside this repo).
    Restore it with VS Code's **Add SuuntoPlus Binary to Watch** command if needed.
+5. **With the cloned id `zwxa3h01`, redeploying does not refresh the existing package in place.** The editor sends
+   `Plugin/Install`, the watch answers OK, but it keeps rendering the old code/assets. Remove/uninstall the watch face
+   first (e.g. `Plugin/Uninstall` id `zwxa3h01`, the editor's watch tree delete button, or remove it on the watch),
+   then deploy the new build. With its original id `dotmat01`, redeploying did refresh the face in place.
 
 ### Surviving a phone sync
 
@@ -85,8 +89,8 @@ To make the face survive, it is built under the official Race 2 package id:
 - On deploy, VS Code sets `/Settings/Zapp/Watchface/Id` to `zwxa3h01`, which the phone app accepts as an official face.
 
 This was tested on the Race S: after pushing and syncing with the phone app, the face stayed installed and selected.
-If a future app/firmware update restores Race 2 over it, rebuild and push again. To go back to a separate id, revert the
-manifest ids to `zwdotm01` / app id `dotmat01` and restore the `apps.json` entry.
+If a future app/firmware update restores Race 2 over it, rebuild, uninstall the `zwxa3h01` package, then deploy again.
+To go back to a separate id, revert the manifest ids to `zwdotm01` / app id `dotmat01` and restore the `apps.json` entry.
 
 ## What works
 
@@ -176,3 +180,6 @@ manifest ids to `zwdotm01` / app id `dotmat01` and restore the `apps.json` entry
 
 - **USB:** Windows never detected the watch over USB on this PC. Bluetooth works.
 - **Side-loaded faces with their own package id are removed by the phone app on sync.** Using the official `zwxa3h01` id keeps it; see [Surviving a phone sync](#surviving-a-phone-sync).
+- **Redeploying over the cloned `zwxa3h01` id does not update the installed face**, even though `Plugin/Install`
+  reports success. Uninstall it first, then deploy. This is not a strip/image-size limit: the enlarged 1.15× strips
+  render correctly after a clean uninstall + install.
