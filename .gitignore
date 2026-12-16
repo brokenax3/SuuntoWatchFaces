@@ -1,8 +1,2 @@
-# Build output (produced by build-app.js)
+# Built and downloaded watch packages (build output, and packages copied off the watch)
 *.wfa
-
-# Generated mockup preview (rebuilt from template.html by make-mockup.ps1)
-mockup/preview.html
-
-# Screenshots / scratch
-*.screenshot.png

@@ -27,7 +27,7 @@ var S = 466, main = document.getElementById('c').getContext('2d');
 main.fillStyle = '#000'; main.fillRect(0, 0, S, S);
 
 onTime(new Date(2026, 11, 16, 23, 18).getTime());
-sty('#stp', 'left', '-740px');   // done in onActivate on the watch
+sty('#stp', 'left', '-851px');   // done in onActivate on the watch
 onSteps({ value: 6420 });
 onWxType(+(HP[2] || 1));
 onTemp(285.15);
@@ -40,18 +40,18 @@ showPage();
 
 // [id, x, y, cell width, cell height, strip, tint, hidden at start]
 var WIN = [];
-function addRow(pre, xs, y, tints) { xs.forEach(function (x, i) { var tc = tints[i] || tints[0]; WIN.push([pre + i, x, y, 29, 39, 'sm', tc, false]); }); }
-[['H', 64], ['h', 145], ['M', 253], ['m', 334]].forEach(function (w) { WIN.push([w[0], w[1], 186, 68, 95, 'dig', WHITE, true]); });
-WIN.push(['colon', 226, 186, 14, 95, 'col', ACC, true]);
-WIN.push(['wi', 80, 89, 28, 28, 'wx', ACC, false]);
-[112, 136, 160, 184, 208].forEach(function (x, i) { WIN.push(['p' + i, x, 89, 20, 28, 'xs', WHITE, false]); });
-WIN.push(['stp', 240, 89, 20, 28, 'xs', ACC, false]);
-[266, 290, 314, 338, 362].forEach(function (x, i) { WIN.push(['s' + i, x, 89, 20, 28, 'xs', WHITE, false]); });
-addRow('t', [95, 127, 159, 203, 235, 278, 311, 343], 132, [ACC, ACC, ACC, GREY, GREY, GREY, GREY, GREY]);
-for (var k = 0; k < 4; k++) ['a', 'b'].forEach(function (ab, j) { var x = 129 + 56 * k + 20 * j;
-  WIN.push(['g' + k + ab, x, 292, 20, 50, 'bars', DGREY, false]); WIN.push(['c' + k + ab, x, 292, 20, 50, 'barl', ACC, false]); });
-[125, 149, 173, 197].forEach(function (x, i) { WIN.push(['n' + i, x, 352, 20, 28, 'xs', ACC, false]); });
-[225, 249, 273, 297, 321].forEach(function (x, i) { WIN.push(['r' + i, x, 352, 20, 28, 'xs', GREY, false]); });
+function addRow(pre, xs, y, tints) { xs.forEach(function (x, i) { var tc = tints[i] || tints[0]; WIN.push([pre + i, x, y, 33, 45, 'sm', tc, false]); }); }
+[['H', 39], ['h', 132], ['M', 256], ['m', 349]].forEach(function (w) { WIN.push([w[0], w[1], 181, 78, 109, 'dig', WHITE, true]); });
+WIN.push(['colon', 225, 181, 16, 109, 'col', ACC, true]);
+WIN.push(['wi', 65, 80, 32, 32, 'wx', ACC, false]);
+[102, 129, 156, 183, 210].forEach(function (x, i) { WIN.push(['p' + i, x, 80, 23, 32, 'xs', WHITE, false]); });
+WIN.push(['stp', 241, 80, 23, 32, 'xs', ACC, false]);
+[270, 297, 324, 351, 378].forEach(function (x, i) { WIN.push(['s' + i, x, 80, 23, 32, 'xs', WHITE, false]); });
+addRow('t', [73, 110, 147, 198, 235, 285, 323, 360], 122, [ACC, ACC, ACC, GREY, GREY, GREY, GREY, GREY]);
+for (var k = 0; k < 4; k++) ['a', 'b'].forEach(function (ab, j) { var x = 114 + 64 * k + 23 * j;
+  WIN.push(['g' + k + ab, x, 302, 23, 58, 'bars', DGREY, false]); WIN.push(['c' + k + ab, x, 302, 23, 58, 'barl', ACC, false]); });
+[110, 137, 164, 191].forEach(function (x, i) { WIN.push(['n' + i, x, 370, 23, 32, 'xs', ACC, false]); });
+[225, 252, 279, 306, 333].forEach(function (x, i) { WIN.push(['r' + i, x, 370, 23, 32, 'xs', GREY, false]); });
 
 var IMG = {}, names = ['dig', 'col', 'bars', 'barl', 'sm', 'xs', 'wx'], loaded = 0;
 names.forEach(function (n) { var im = new Image(); im.onload = function () { if (++loaded == names.length) drawAll(); }; im.src = '../' + n + '-q.png'; IMG[n] = im; });
