@@ -13,7 +13,8 @@ as round LED-style dots:
   - **RUN:** this week's running (theme colour) over the weekly totals (grey)
 - **Always-on display:** plain grey time, moved around a little each minute to protect the OLED
 
-App id `dotmat01`, watch face id `zwdotm01`. Accent colours follow the watch theme.
+Package/app id `zwxa3h01`, watch face id `zwxa3h01` (cloned from the official Race 2 face so a phone sync keeps it; see
+[Surviving a phone sync](#surviving-a-phone-sync)). Accent colours follow the watch theme.
 
 ## Files
 
@@ -35,13 +36,17 @@ All images are white dots on a transparent background. The watch colours each on
 
 | Image | Cells | Used for |
 | --- | --- | --- |
-| `dig-q.png` | 10 × (68 × 95) | Time digits 0–9 (pitch 13.5 px, dot 10.5 px) |
-| `col-q.png` | 14 × 95 | Time colon |
-| `sm-q.png` | 39 × (29 × 39) | Date: 0–9, A–Z, `:`, blank, walking figure |
-| `xs-q.png` | 40 × (20 × 28) | Weather, steps, chart caption: 0–9, A–Z, blank, walking figure, `-`, `°` |
-| `wx-q.png` | 10 × (28 × 28) | Weather types 0–8 (clear … mist), 9 = no data |
-| `bars-q.png` | 6 × (20 × 50) | Bar levels 0–5, unlit dots faint (grey layer) |
-| `barl-q.png` | 6 × (20 × 50) | Bar levels 0–5, lit dots only (theme-colour layer) |
+| `dig-q.png` | 10 × (78 × 109) | Time digits 0–9 (pitch 15.5 px, dot 12 px) |
+| `col-q.png` | 16 × 109 | Time colon |
+| `sm-q.png` | 39 × (33 × 45) | Date: 0–9, A–Z, `:`, blank, walking figure |
+| `xs-q.png` | 40 × (23 × 32) | Weather, steps, chart caption: 0–9, A–Z, blank, walking figure, `-`, `°` |
+| `wx-q.png` | 10 × (32 × 32) | Weather types 0–8 (clear … mist), 9 = no data |
+| `bars-q.png` | 6 × (23 × 58) | Bar levels 0–5, unlit dots faint (grey layer) |
+| `barl-q.png` | 6 × (23 × 58) | Bar levels 0–5, lit dots only (theme-colour layer) |
+
+The layout is scaled up about 1.15× from the first version so it fills more of the 466 px screen. CSS `transform` /
+`zoom` is not supported by the watch build, so the scale is baked into the generated strip images and the exact-pixel
+window positions in `wf.html` and `mockup/template.html`.
 
 After changing the generator, run `mockup\make-digits.ps1`, then `mockup\make-mockup.ps1 -Screenshot out.png`
 to preview. Add `-Theme FF3F9E-1-5` for theme colour, chart page and weather type.
@@ -54,12 +59,34 @@ to preview. Add `-Theme FF3F9E-1-5` for theme colour, chart page and weather typ
 2. Build from VS Code, or from the command line:
    ```
    set ELECTRON_RUN_AS_NODE=1
-   "%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe" "%USERPROFILE%\.vscode\extensions\suunto.suuntoplus-editor-1.45.0\node_modules\@suunto-internal\suuntoplus-tools\bin\build-app.js" --appID dotmat01 --input <this folder> --output <build folder>
+   "%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe" "%USERPROFILE%\.vscode\extensions\suunto.suuntoplus-editor-1.45.0\node_modules\@suunto-internal\suuntoplus-tools\bin\build-app.js" --appID zwxa3h01 --input <this folder> --output <build folder>
    ```
+   The output is `zwxa3h01-q-en.wfa`. VS Code caches the app id per project in
+   `%APPDATA%\Code\User\globalStorage\suunto.suuntoplus-editor\apps.json`; that entry must also be `zwxa3h01`,
+   otherwise building from VS Code will use `dotmat01` again.
 3. Push it to the watch from VS Code. Over Bluetooth works; on this PC Windows never detected the watch over USB.
    SuuntoLink doesn't support the Race S.
-4. **Syncing with the Suunto phone app removes the face.** Suunto's editor README says to turn off syncing or
-   unpair the watch while using side-loaded apps. After a sync, push the face again.
+4. **Installing this replaces the official Race 2 face on the watch**, because both use package id `zwxa3h01`.
+   A copy of the original official package is at `C:\Users\mlcy0\Suunto\Race2\zwxa3h01.wfa` (outside this repo).
+   Restore it with VS Code's **Add SuuntoPlus Binary to Watch** command if needed.
+
+### Surviving a phone sync
+
+A side-loaded watch face with its own id is removed by the Suunto phone app on the next sync. The watch only reports
+installed packages to the app via `Plugin/List`, with fields `id`, `modifiedTime`, `state`, `type` and `interestValue`;
+manifest metadata such as `author`, `defaultTheme` and `complications` is not involved. `type: 8` means watch face, and
+official faces are registered under ids like `zwxa3h01` (Race 2) and `zw6qqp01` (Modern analog).
+
+To make the face survive, it is built under the official Race 2 package id:
+
+- `manifest.json` has `watchface.id: "zwxa3h01"` and `capabilityRequirements: ["feat_zappwf_v5"]`.
+- The build app id (the first 8 characters of the `.wfa` filename, and therefore the id installed on the watch) is
+  `zwxa3h01`. The editor's `apps.json` entry for this folder must match.
+- On deploy, VS Code sets `/Settings/Zapp/Watchface/Id` to `zwxa3h01`, which the phone app accepts as an official face.
+
+This was tested on the Race S: after pushing and syncing with the phone app, the face stayed installed and selected.
+If a future app/firmware update restores Race 2 over it, rebuild and push again. To go back to a separate id, revert the
+manifest ids to `zwdotm01` / app id `dotmat01` and restore the `apps.json` entry.
 
 ## What works
 
@@ -68,7 +95,8 @@ to preview. Add `-Theme FF3F9E-1-5` for theme colour, chart page and weather typ
 - **Image strips** (the method Suunto's own watch-face template uses): a strip of cells is placed inside a
   small clipping `<div>`, and `setStyle('#img', 'left', -cellWidth * n + 'px')` picks a cell. Every number,
   letter, icon and bar on the face is drawn this way. It's fast, because nothing is drawn at runtime.
-- **Exact pixel positions** for every window and offset.
+- **Exact pixel positions** for every window and offset. The face is scaled ~1.15× inside the 466 px circle;
+  the dots and windows are regenerated larger rather than transformed with CSS.
 - **Positions set from JavaScript** (`onActivate`). A window that relies only on a `left` in its HTML `style`
   showed the wrong cell.
 - **Two images stacked in one window** (grey below, theme colour above) for the TOP/RUN bars.
@@ -116,6 +144,8 @@ to preview. Add `-Theme FF3F9E-1-5` for theme colour, chart page and weather typ
 
 - **Percentage positions are rounded to 2 decimals** by the build (14.592% becomes 15%). This made the digit
   windows too wide, so slivers of the next digit showed. Use px.
+- **CSS `transform` / `zoom` is not supported:** a `transform:scale(...)` is compiled to an empty `<transform />`
+  and the value is lost. Scaling must be done by resizing the strip images and all px windows/offsets.
 
 ### Element ids
 
@@ -145,4 +175,4 @@ to preview. Add `-Theme FF3F9E-1-5` for theme colour, chart page and weather typ
 ### Other
 
 - **USB:** Windows never detected the watch over USB on this PC. Bluetooth works.
-- **The phone app removes side-loaded faces when it syncs.** See [Building and installing](#building-and-installing).
+- **Side-loaded faces with their own package id are removed by the phone app on sync.** Using the official `zwxa3h01` id keeps it; see [Surviving a phone sync](#surviving-a-phone-sync).

@@ -11,13 +11,13 @@
 
      Everything is drawn with image strips, like Suunto's own watch-face template: a strip PNG is slid
      inside a small clipping window with setStyle('#id', 'left', ...). There are no canvases at all.
-       dig-q.png  digits 0-9 for the time, cells 68 x 95
-       col-q.png  the colon
-       bars-q.png bar levels 0-5 (2 x 5 dots), cells 20 x 50
-       sm-q.png   small 5x7 font (date), cells 29 x 39: 0-9 digits, 10-35 A-Z, 36 ':', 37 blank, 38 walking figure
-       xs-q.png   caption 5x7 font (weather, steps, chart caption), cells 20 x 28: 0-9 digits, 10-35 A-Z,
+       dig-q.png  digits 0-9 for the time, cells 78 x 109
+       col-q.png  the colon, 16 x 109
+       bars-q.png bar levels 0-5 (2 x 5 dots), cells 23 x 58
+       sm-q.png   small 5x7 font (date), cells 33 x 45: 0-9 digits, 10-35 A-Z, 36 ':', 37 blank, 38 walking figure
+       xs-q.png   caption 5x7 font (weather, steps, chart caption), cells 23 x 32: 0-9 digits, 10-35 A-Z,
                   36 blank, 37 walking figure, 38 minus, 39 degree sign
-       wx-q.png   7x7 weather icons, cells 28 x 28: Suunto weather types 0-8, 9 = no data
+       wx-q.png   7x7 weather icons, cells 32 x 32: Suunto weather types 0-8, 9 = no data
      All of them are rendered by mockup/make-digits.ps1 and tinted on the watch by their class
      (t-base = white, t-color = theme colour, c-lightgrey / c-grey = greys).
 
@@ -27,6 +27,8 @@
      Watch compatibility (verified on a Race S):
        - Positions are exact pixels. The build tool rounds percentages to 2 decimals (14.592% -> 15%),
          which made windows too wide and showed slivers of the next strip cell.
+       - The layout is scaled up ~1.15x from the first version. CSS transform/zoom is not supported (the
+         build emits an empty <transform />), so the size is baked into regenerated strip images and px windows.
        - Only JS found in Suunto's own faces: substr, Math, formatValue. No regex, no bitwise operators.
        - Canvases were slow (and a single canvas with ~108 strokes drew nothing), hence the strips.
        - Speed: styles go through sty(), which skips unchanged values; images are alpha2bit like Suunto's own
@@ -62,8 +64,8 @@
     }
 
     // Show cell idx of sm-q.png (29 px cells) / xs-q.png (20 px cells) in the window of this image id
-    function put(id, idx) { sty(id, 'left', (-29 * idx) + 'px'); }
-    function xput(id, idx) { sty(id, 'left', (-20 * idx) + 'px'); }
+    function put(id, idx) { sty(id, 'left', (-33 * idx) + 'px'); }
+    function xput(id, idx) { sty(id, 'left', (-23 * idx) + 'px'); }
 
     // setStyle only when the value changes. Every setStyle makes the watch redraw that part of the face, and
     // most updates (a new step, a new minute, chart data on wake) change only one or two windows.
@@ -81,7 +83,7 @@
       return d > 0 ? d : 0;
     }
 
-    // ---------- TIME: four 68 px windows onto dig-q.png ----------
+    // ---------- TIME: four 78 px windows onto dig-q.png ----------
     function setTime() {
       var hhmm, H, h1;
       if (!now) return;
@@ -89,10 +91,10 @@
       H = +hhmm.substr(0, 2);
       if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
       h1 = Math.floor(H / 10);
-      sty('#H', 'left', (-68 * h1) + 'px');
-      sty('#h', 'left', (-68 * (H % 10)) + 'px');
-      sty('#M', 'left', (-68 * +hhmm.substr(2, 1)) + 'px');
-      sty('#m', 'left', (-68 * +hhmm.substr(3, 1)) + 'px');
+      sty('#H', 'left', (-78 * h1) + 'px');
+      sty('#h', 'left', (-78 * (H % 10)) + 'px');
+      sty('#M', 'left', (-78 * +hhmm.substr(2, 1)) + 'px');
+      sty('#m', 'left', (-78 * +hhmm.substr(3, 1)) + 'px');
       sty('#h', 'visibility', 'VISIBLE');
       sty('#M', 'visibility', 'VISIBLE');
       sty('#m', 'visibility', 'VISIBLE');
@@ -156,11 +158,11 @@
       for (k = 0; k < 4; k++) {
         w = 3 - k;
         c = PAGE == 0 ? WK[w] : (PAGE == 1 ? TP[w] : (w == 0 ? RUN : 0));
-        c = (-20 * level(c, mx)) + 'px';
+        c = (-23 * level(c, mx)) + 'px';
         sty('#c' + k + 'a', 'left', c);
         sty('#c' + k + 'b', 'left', c);
         // grey: the total, or only the empty dot grid on ALL
-        c = (PAGE == 0 ? 0 : -20 * level(WK[w], mx)) + 'px';
+        c = (PAGE == 0 ? 0 : -23 * level(WK[w], mx)) + 'px';
         sty('#g' + k + 'a', 'left', c);
         sty('#g' + k + 'b', 'left', c);
       }
@@ -224,7 +226,7 @@
       var t = raw(v);
       t = (t == null) ? 9 : Math.floor(+t);
       if (!(t >= 0 && t <= 8)) t = 9;
-      sty('#wi', 'left', (-28 * t) + 'px');
+      sty('#wi', 'left', (-32 * t) + 'px');
     }
 
     // Temperature as e.g. 12 degrees C or -3 degrees F, left-aligned in 5 xs-q.png windows. formatValue does the
@@ -249,7 +251,7 @@
   "
   onActivate="
     // The step icon is positioned from code, like every other window.
-    sty('#stp', 'left', '-740px');
+    sty('#stp', 'left', '-851px');
     onWxType(null);
     onTemp(null);
     $.get('/Dev/Time/LocalTime/Min', onTime);
@@ -271,73 +273,73 @@
   <!-- import helper scripts and onActivate/onDeactivate -->
   <import src="#c-helper" />
 
-  <!-- TOP ROW, top 89 px, all in the small caption font xs-q.png (20 x 28 px cells, advance 24 px):
-       weather icon (wx-q.png, theme colour, starts as "no data" = cell 9 = 252 px) at x = 80, temperature
-       (5 windows from x = 112), then the walking figure (theme colour, cell 37 = 740 px) at x = 240 and up to
-       5 step digits from x = 266. Text windows start blank (cell 36 = 720 px). -->
-  <div style="left:80px; top:89px; width:28px; height:28px;"><img id="wi" class="t-color" src="wx-q.png" style="left:-252px;" /></div>
-  <div style="left:112px; top:89px; width:20px; height:28px;"><img id="p0" class="t-base" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:136px; top:89px; width:20px; height:28px;"><img id="p1" class="t-base" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:160px; top:89px; width:20px; height:28px;"><img id="p2" class="t-base" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:184px; top:89px; width:20px; height:28px;"><img id="p3" class="t-base" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:208px; top:89px; width:20px; height:28px;"><img id="p4" class="t-base" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:240px; top:89px; width:20px; height:28px;"><img id="stp" class="t-color" src="xs-q.png" /></div>
-  <div style="left:266px; top:89px; width:20px; height:28px;"><img id="s0" class="t-base" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:290px; top:89px; width:20px; height:28px;"><img id="s1" class="t-base" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:314px; top:89px; width:20px; height:28px;"><img id="s2" class="t-base" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:338px; top:89px; width:20px; height:28px;"><img id="s3" class="t-base" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:362px; top:89px; width:20px; height:28px;"><img id="s4" class="t-base" src="xs-q.png" style="left:-720px;" /></div>
+  <!-- TOP ROW, top 80 px, all in the small caption font xs-q.png (23 x 32 px cells, advance 27 px):
+       weather icon (wx-q.png, theme colour, starts as "no data" = cell 9 = 288 px) at x = 65, temperature
+       (5 windows from x = 102), then the walking figure (theme colour, cell 37 = 851 px) at x = 241 and up to
+       5 step digits from x = 270. Text windows start blank (cell 36 = 828 px). -->
+  <div style="left:65px; top:80px; width:32px; height:32px;"><img id="wi" class="t-color" src="wx-q.png" style="left:-288px;" /></div>
+  <div style="left:102px; top:80px; width:23px; height:32px;"><img id="p0" class="t-base" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:129px; top:80px; width:23px; height:32px;"><img id="p1" class="t-base" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:156px; top:80px; width:23px; height:32px;"><img id="p2" class="t-base" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:183px; top:80px; width:23px; height:32px;"><img id="p3" class="t-base" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:210px; top:80px; width:23px; height:32px;"><img id="p4" class="t-base" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:241px; top:80px; width:23px; height:32px;"><img id="stp" class="t-color" src="xs-q.png" /></div>
+  <div style="left:270px; top:80px; width:23px; height:32px;"><img id="s0" class="t-base" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:297px; top:80px; width:23px; height:32px;"><img id="s1" class="t-base" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:324px; top:80px; width:23px; height:32px;"><img id="s2" class="t-base" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:351px; top:80px; width:23px; height:32px;"><img id="s3" class="t-base" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:378px; top:80px; width:23px; height:32px;"><img id="s4" class="t-base" src="xs-q.png" style="left:-828px;" /></div>
 
-  <!-- DATE: 8 windows onto sm-q.png, top 132 px. Columns 0,6,12 (weekday, theme colour), 20,26 (day),
-       34,40,46 (month) of a 51-column row centred on the face: left = 233 + (col - 25) * 5.4 - 3.5 px. -->
-  <div style="left:95px; top:132px; width:29px; height:39px;"><img id="t0" class="t-color" src="sm-q.png" style="left:-1073px;" /></div>
-  <div style="left:127px; top:132px; width:29px; height:39px;"><img id="t1" class="t-color" src="sm-q.png" style="left:-1073px;" /></div>
-  <div style="left:159px; top:132px; width:29px; height:39px;"><img id="t2" class="t-color" src="sm-q.png" style="left:-1073px;" /></div>
-  <div style="left:203px; top:132px; width:29px; height:39px;"><img id="t3" class="c-lightgrey" src="sm-q.png" style="left:-1073px;" /></div>
-  <div style="left:235px; top:132px; width:29px; height:39px;"><img id="t4" class="c-lightgrey" src="sm-q.png" style="left:-1073px;" /></div>
-  <div style="left:278px; top:132px; width:29px; height:39px;"><img id="t5" class="c-lightgrey" src="sm-q.png" style="left:-1073px;" /></div>
-  <div style="left:311px; top:132px; width:29px; height:39px;"><img id="t6" class="c-lightgrey" src="sm-q.png" style="left:-1073px;" /></div>
-  <div style="left:343px; top:132px; width:29px; height:39px;"><img id="t7" class="c-lightgrey" src="sm-q.png" style="left:-1073px;" /></div>
+  <!-- DATE: 8 windows onto sm-q.png (33 x 45 px cells), top 122 px. Columns 0,6,12 (weekday, theme colour),
+       20,26 (day), 34,40,46 (month), centred on the face. Start blank (cell 37 = 1221 px). -->
+  <div style="left:73px; top:122px; width:33px; height:45px;"><img id="t0" class="t-color" src="sm-q.png" style="left:-1221px;" /></div>
+  <div style="left:110px; top:122px; width:33px; height:45px;"><img id="t1" class="t-color" src="sm-q.png" style="left:-1221px;" /></div>
+  <div style="left:147px; top:122px; width:33px; height:45px;"><img id="t2" class="t-color" src="sm-q.png" style="left:-1221px;" /></div>
+  <div style="left:198px; top:122px; width:33px; height:45px;"><img id="t3" class="c-lightgrey" src="sm-q.png" style="left:-1221px;" /></div>
+  <div style="left:235px; top:122px; width:33px; height:45px;"><img id="t4" class="c-lightgrey" src="sm-q.png" style="left:-1221px;" /></div>
+  <div style="left:285px; top:122px; width:33px; height:45px;"><img id="t5" class="c-lightgrey" src="sm-q.png" style="left:-1221px;" /></div>
+  <div style="left:323px; top:122px; width:33px; height:45px;"><img id="t6" class="c-lightgrey" src="sm-q.png" style="left:-1221px;" /></div>
+  <div style="left:360px; top:122px; width:33px; height:45px;"><img id="t7" class="c-lightgrey" src="sm-q.png" style="left:-1221px;" /></div>
 
-  <!-- TIME: four 68 x 95 px windows onto the digit strip dig-q.png (white, class t-base) + the colon image
-       (class t-color = theme colour). x = 64 + column * 13.5 (digits at columns 0, 6, 14, 20; colon at
-       column 12), y = 186. Images start hidden and appear on the first time update. -->
-  <div style="left:64px; top:186px; width:68px; height:95px;">
+  <!-- TIME: four 78 x 109 px windows onto the digit strip dig-q.png (white, class t-base) + the colon image
+       (class t-color = theme colour). Dot columns 0,6,14,20 and colon column 12 at pitch 15.5 px, y = 181.
+       Images start hidden and appear on the first time update. -->
+  <div style="left:39px; top:181px; width:78px; height:109px;">
     <img id="H" class="t-base" src="dig-q.png" style="visibility:hidden;" /></div>
-  <div style="left:145px; top:186px; width:68px; height:95px;">
+  <div style="left:132px; top:181px; width:78px; height:109px;">
     <img id="h" class="t-base" src="dig-q.png" style="visibility:hidden;" /></div>
-  <img id="colon" class="t-color" src="col-q.png" style="left:226px; top:186px; visibility:hidden;" />
-  <div style="left:253px; top:186px; width:68px; height:95px;">
+  <img id="colon" class="t-color" src="col-q.png" style="left:225px; top:181px; visibility:hidden;" />
+  <div style="left:256px; top:181px; width:78px; height:109px;">
     <img id="M" class="t-base" src="dig-q.png" style="visibility:hidden;" /></div>
-  <div style="left:334px; top:186px; width:68px; height:95px;">
+  <div style="left:349px; top:181px; width:78px; height:109px;">
     <img id="m" class="t-base" src="dig-q.png" style="visibility:hidden;" /></div>
 
-  <!-- CHART: four 4-dot-wide bars (the last 4 weeks, this week on the right) at x = 129 + 56 * k, y = 292,
-       each made of two adjacent 20 x 50 px windows: g = grey bars-q.png (total on TOP/RUN, empty grid on ALL) with
+  <!-- CHART: four 4-dot-wide bars (the last 4 weeks, this week on the right) at x = 114 + 64 * k, y = 302,
+       each made of two adjacent 23 x 58 px windows: g = grey bars-q.png (total on TOP/RUN, empty grid on ALL) with
        c = theme-coloured barl-q.png (lit dots only) drawn over it (total on ALL, the sport's part on TOP/RUN). -->
-  <div style="left:129px; top:292px; width:20px; height:50px;"><img id="g0a" class="c-grey" src="bars-q.png" /><img id="c0a" class="t-color" src="barl-q.png" /></div>
-  <div style="left:149px; top:292px; width:20px; height:50px;"><img id="g0b" class="c-grey" src="bars-q.png" /><img id="c0b" class="t-color" src="barl-q.png" /></div>
-  <div style="left:185px; top:292px; width:20px; height:50px;"><img id="g1a" class="c-grey" src="bars-q.png" /><img id="c1a" class="t-color" src="barl-q.png" /></div>
-  <div style="left:205px; top:292px; width:20px; height:50px;"><img id="g1b" class="c-grey" src="bars-q.png" /><img id="c1b" class="t-color" src="barl-q.png" /></div>
-  <div style="left:241px; top:292px; width:20px; height:50px;"><img id="g2a" class="c-grey" src="bars-q.png" /><img id="c2a" class="t-color" src="barl-q.png" /></div>
-  <div style="left:261px; top:292px; width:20px; height:50px;"><img id="g2b" class="c-grey" src="bars-q.png" /><img id="c2b" class="t-color" src="barl-q.png" /></div>
-  <div style="left:297px; top:292px; width:20px; height:50px;"><img id="g3a" class="c-grey" src="bars-q.png" /><img id="c3a" class="t-color" src="barl-q.png" /></div>
-  <div style="left:317px; top:292px; width:20px; height:50px;"><img id="g3b" class="c-grey" src="bars-q.png" /><img id="c3b" class="t-color" src="barl-q.png" /></div>
+  <div style="left:114px; top:302px; width:23px; height:58px;"><img id="g0a" class="c-grey" src="bars-q.png" /><img id="c0a" class="t-color" src="barl-q.png" /></div>
+  <div style="left:137px; top:302px; width:23px; height:58px;"><img id="g0b" class="c-grey" src="bars-q.png" /><img id="c0b" class="t-color" src="barl-q.png" /></div>
+  <div style="left:178px; top:302px; width:23px; height:58px;"><img id="g1a" class="c-grey" src="bars-q.png" /><img id="c1a" class="t-color" src="barl-q.png" /></div>
+  <div style="left:201px; top:302px; width:23px; height:58px;"><img id="g1b" class="c-grey" src="bars-q.png" /><img id="c1b" class="t-color" src="barl-q.png" /></div>
+  <div style="left:242px; top:302px; width:23px; height:58px;"><img id="g2a" class="c-grey" src="bars-q.png" /><img id="c2a" class="t-color" src="barl-q.png" /></div>
+  <div style="left:265px; top:302px; width:23px; height:58px;"><img id="g2b" class="c-grey" src="bars-q.png" /><img id="c2b" class="t-color" src="barl-q.png" /></div>
+  <div style="left:306px; top:302px; width:23px; height:58px;"><img id="g3a" class="c-grey" src="bars-q.png" /><img id="c3a" class="t-color" src="barl-q.png" /></div>
+  <div style="left:329px; top:302px; width:23px; height:58px;"><img id="g3b" class="c-grey" src="bars-q.png" /><img id="c3b" class="t-color" src="barl-q.png" /></div>
 
-  <!-- CHART CAPTION, top 352 px, spanning the chart's width (x 125-341), windows onto xs-q.png (20 x 28,
-       advance 24 px): page name left-aligned (theme colour), time right-aligned (grey). Start blank (36 x 20 = 720 px). -->
-  <div style="left:125px; top:352px; width:20px; height:28px;"><img id="n0" class="t-color" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:149px; top:352px; width:20px; height:28px;"><img id="n1" class="t-color" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:173px; top:352px; width:20px; height:28px;"><img id="n2" class="t-color" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:197px; top:352px; width:20px; height:28px;"><img id="n3" class="t-color" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:225px; top:352px; width:20px; height:28px;"><img id="r0" class="c-lightgrey" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:249px; top:352px; width:20px; height:28px;"><img id="r1" class="c-lightgrey" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:273px; top:352px; width:20px; height:28px;"><img id="r2" class="c-lightgrey" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:297px; top:352px; width:20px; height:28px;"><img id="r3" class="c-lightgrey" src="xs-q.png" style="left:-720px;" /></div>
-  <div style="left:321px; top:352px; width:20px; height:28px;"><img id="r4" class="c-lightgrey" src="xs-q.png" style="left:-720px;" /></div>
+  <!-- CHART CAPTION, top 370 px, spanning x 110-356, windows onto xs-q.png (23 x 32, advance 27 px):
+       page name left-aligned (theme colour), time right-aligned (grey). Start blank (cell 36 = 828 px). -->
+  <div style="left:110px; top:370px; width:23px; height:32px;"><img id="n0" class="t-color" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:137px; top:370px; width:23px; height:32px;"><img id="n1" class="t-color" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:164px; top:370px; width:23px; height:32px;"><img id="n2" class="t-color" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:191px; top:370px; width:23px; height:32px;"><img id="n3" class="t-color" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:225px; top:370px; width:23px; height:32px;"><img id="r0" class="c-lightgrey" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:252px; top:370px; width:23px; height:32px;"><img id="r1" class="c-lightgrey" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:279px; top:370px; width:23px; height:32px;"><img id="r2" class="c-lightgrey" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:306px; top:370px; width:23px; height:32px;"><img id="r3" class="c-lightgrey" src="xs-q.png" style="left:-828px;" /></div>
+  <div style="left:333px; top:370px; width:23px; height:32px;"><img id="r4" class="c-lightgrey" src="xs-q.png" style="left:-828px;" /></div>
 
   <!-- TAP the chart (bars + caption) to cycle ALL -> TOP -> RUN -->
-  <div style="left:110px; top:282px; width:246px; height:108px;" onTap="nextPage();"></div>
+  <div style="left:104px; top:296px; width:258px; height:112px;" onTap="nextPage();"></div>
 
 
   <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
