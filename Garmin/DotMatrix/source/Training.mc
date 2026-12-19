@@ -12,11 +12,13 @@ class Training {
 
     const WEEK = 604800;
     const REFRESH = 600;   // read the history at most every 10 minutes
+    const MAX_READ = 400;  // the watch keeps about 200 activities; stop well before the watchdog limit
 
     var total as Array<Number> = [0, 0, 0, 0];   // all training per week, seconds
     var top as Array<Number> = [0, 0, 0, 0];     // the week's most-trained sport, seconds
     var run as Array<Number> = [0, 0, 0, 0];     // running per week, seconds (Suunto only had this week)
     var available as Boolean = false;
+    var version as Number = 0;                   // goes up when the numbers change, so the face redraws
 
     hidden var mLast as Number = 0;
 
@@ -47,7 +49,9 @@ class Training {
 
         var it = UserProfile.getUserActivityHistory();
         var a = it.next();
-        while (a != null) {
+        var read = 0;
+        while (a != null && read < MAX_READ) {
+            read++;
             var start = a.startTime;
             var dur = a.duration;
             if (start != null && dur != null) {
@@ -70,15 +74,21 @@ class Training {
         }
 
         var tp = [0, 0, 0, 0];
-        for (var w = 0; w < 4; w++) {
-            var values = perSport[w].values();
+        for (var j = 0; j < 4; j++) {
+            var values = perSport[j].values();
             for (var i = 0; i < values.size(); i++) {
-                if ((values[i] as Number) > tp[w]) {
-                    tp[w] = values[i] as Number;
+                if ((values[i] as Number) > tp[j]) {
+                    tp[j] = values[i] as Number;
                 }
             }
         }
 
+        for (var k = 0; k < 4; k++) {
+            if (t[k] != total[k] || tp[k] != top[k] || r[k] != run[k]) {
+                version++;
+                break;
+            }
+        }
         total = t;
         top = tp;
         run = r;

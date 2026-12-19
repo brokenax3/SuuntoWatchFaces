@@ -7,6 +7,8 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 DEVICE=${1:-vivoactive5}
 
 "$ROOT/scripts/build.sh" "$DEVICE"
-"$CONNECTIQ_SDK/bin/connectiq" >/dev/null 2>&1 &
-sleep 3
+if ! pgrep -f "$CONNECTIQ_SDK/bin/simulator" >/dev/null 2>&1; then
+    "$CONNECTIQ_SDK/bin/connectiq" >/dev/null 2>&1 &
+    sleep 3
+fi
 "$CONNECTIQ_SDK/bin/monkeydo" "$ROOT/bin/DotMatrix.prg" "$DEVICE"

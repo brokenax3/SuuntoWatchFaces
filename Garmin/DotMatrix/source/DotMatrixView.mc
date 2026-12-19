@@ -58,6 +58,14 @@ class DotMatrixView extends WatchUi.WatchFace {
     var mSleeping as Boolean = false;
     var mTraining as Training;
 
+    // Cached awake face. The watch calls onUpdate every second for about 10 s after a wrist raise, but nothing on
+    // the face changes within a minute unless the steps, chart page or status do. So the dots are drawn into this
+    // bitmap only when mKey changes, and every other onUpdate just copies it to the screen.
+    // 390 x 390 at 16 bits is about 300 KB of the 2 MB graphics pool; it is released while the watch sleeps.
+    hidden var mBufferRef = null;      // Graphics.BufferedBitmapReference
+    hidden var mBuffer = null;         // the BufferedBitmap, held while awake so the pool keeps it
+    hidden var mKey as String? = null; // what the buffer shows
+
     function initialize() {
         WatchFace.initialize();
         mTraining = new Training();
@@ -69,6 +77,7 @@ class DotMatrixView extends WatchUi.WatchFace {
         if (c instanceof Number) {
             mAccent = c;
         }
+        mKey = null;
     }
 
     function onLayout(dc as Graphics.Dc) as Void {
@@ -77,12 +86,17 @@ class DotMatrixView extends WatchUi.WatchFace {
 
     function onEnterSleep() as Void {
         mSleeping = true;
+        releaseBuffer();
         WatchUi.requestUpdate();
     }
 
     function onExitSleep() as Void {
         mSleeping = false;
         WatchUi.requestUpdate();
+    }
+
+    function onHide() as Void {
+        releaseBuffer();
     }
 
     // Press and hold (WatchFaceDelegate.onPress) cycles ALL -> TOP -> RUN, like tapping the chart on Suunto.
@@ -92,22 +106,78 @@ class DotMatrixView extends WatchUi.WatchFace {
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
+        var settings = System.getDeviceSettings();
+        if (mSleeping && (settings has :requiresBurnInProtection) && settings.requiresBurnInProtection) {
+            clearScreen(dc);
+            drawAlwaysOn(dc, settings);
+            return;
+        }
+
+        mTraining.refresh(false);
+        var key = contentKey(settings);
+        var buffer = getBuffer(dc);
+        if (buffer == null) {
+            // No room in the graphics pool: draw straight to the screen, as before.
+            drawFace(dc, settings);
+            return;
+        }
+        if (mKey == null || !key.equals(mKey)) {
+            drawFace(buffer.getDc(), settings);
+            mKey = key;
+        }
+        dc.drawBitmap(0, 0, buffer);
+    }
+
+    // Everything the awake face shows, except the weather. Weather is read when the face is redrawn, which happens
+    // at least once a minute, so a new forecast shows within a minute without being read every second.
+    hidden function contentKey(settings as System.DeviceSettings) as String {
+        var clock = System.getClockTime();
+        var steps = 0;
+        var info = ActivityMonitor.getInfo();
+        if (info != null && info.steps != null) {
+            steps = info.steps as Number;
+        }
+        var stats = System.getSystemStats();
+        var charging = (stats has :charging) && stats.charging;
+        var dnd = (settings has :doNotDisturb) && settings.doNotDisturb;
+        return clock.hour.toString() + ":" + clock.min.toString() + "|" + steps.toString() + "|" + mPage + "|" + mAccent + "|" + charging
+            + "|" + dnd + "|" + settings.is24Hour + "|" + mTraining.version;
+    }
+
+    hidden function getBuffer(dc as Graphics.Dc) {
+        if (mBuffer != null) {
+            return mBuffer;
+        }
+        if (mBufferRef == null) {
+            if (!(Graphics has :createBufferedBitmap)) {
+                return null;
+            }
+            mBufferRef = Graphics.createBufferedBitmap({ :width => dc.getWidth(), :height => dc.getHeight() });
+        }
+        mBuffer = mBufferRef.get();
+        mKey = null;   // a new or reloaded bitmap holds nothing yet
+        return mBuffer;
+    }
+
+    hidden function releaseBuffer() as Void {
+        mBuffer = null;
+        mBufferRef = null;
+        mKey = null;
+    }
+
+    hidden function clearScreen(dc as Graphics.Dc) as Void {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
         if (dc has :setAntiAlias) {
             dc.setAntiAlias(true);
         }
+    }
 
-        var settings = System.getDeviceSettings();
-        if (mSleeping && (settings has :requiresBurnInProtection) && settings.requiresBurnInProtection) {
-            drawAlwaysOn(dc, settings);
-            return;
-        }
-
+    hidden function drawFace(dc as Graphics.Dc, settings as System.DeviceSettings) as Void {
+        clearScreen(dc);
         drawTopRow(dc);
         drawDate(dc);
         drawTime(dc, settings);
-        mTraining.refresh(false);
         drawChart(dc);
         drawStatus(dc, settings);
     }
@@ -152,7 +222,7 @@ class DotMatrixView extends WatchUi.WatchFace {
         if ((Toybox has :Weather) && (Weather has :getCurrentConditions)) {
             var cond = Weather.getCurrentConditions();
             if (cond != null) {
-                var c = cond.condition;
+                var c = cond.condition as Number?;
                 if (c != null && c >= 0 && c < Glyphs.WEATHER_FOR_CONDITION.size()) {
                     icon = Glyphs.WEATHER_FOR_CONDITION[c] as Number;
                 }
@@ -262,9 +332,9 @@ class DotMatrixView extends WatchUi.WatchFace {
     hidden function drawChart(dc as Graphics.Dc) as Void {
         var t = mTraining;
         var mx = 3600;   // the scale never goes below 1 hour
-        for (var k = 0; k < 4; k++) {
-            if (t.total[k] > mx) {
-                mx = t.total[k];
+        for (var j = 0; j < 4; j++) {
+            if (t.total[j] > mx) {
+                mx = t.total[j];
             }
         }
         var r = BAR_DOT * mScale / 2.0;

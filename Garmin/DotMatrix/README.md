@@ -30,6 +30,15 @@ every dot is drawn with `fillCircle` from the glyph tables in `source/Glyphs.mc`
 `DotMatrix/mockup/make-digits.ps1`. There are no images apart from the launcher icon. All positions in
 `DotMatrixView.mc` are the Suunto face's pixel positions and are multiplied by `390 / 466` when drawn.
 
+### Battery: cached face
+
+While the screen is awake the watch calls `onUpdate` every second for about 10 s after a wrist raise, but the face
+only changes once a minute (or when the steps, chart page, charging or do-not-disturb change). The view draws the
+dots into a full-screen `BufferedBitmap` only when that state changes, and every other second just copies the
+bitmap to the screen. Weather is read only when the face is redrawn, not every second. The bitmap is about 300 KB of
+the 2 MB graphics pool and is released while the watch sleeps. If the pool has no room, the face draws straight to
+the screen as before.
+
 ### Training chart
 
 Connect IQ has no weekly training totals. `Training.mc` reads the activity list once every 10 minutes and adds up
@@ -70,8 +79,9 @@ on the watch; there is no equivalent of the Suunto phone-sync removal.
 ## To test first
 
 1. Does it compile? Written against API 4.2+ and built without strict type checking.
-2. Does the chart fill in on the watch (`getUserActivityHistory` in a watch face)?
+2. Does the chart fill in on the watch (`getUserActivityHistory` in a watch face)? It reads at most 400 activities,
+   once every 10 minutes, while the screen is awake.
 3. Does press and hold reach the face, or does the watch open its own menu?
 4. Always-on heat map in the simulator.
-5. Speed: the awake face draws about 700 dots per update, and updates every second for about 10 s after a wrist
-   raise. If that is slow, draw it into a `BufferedBitmap` only when the minute or data changes.
+5. The cached face: after a wrist raise the face should appear at once and not flicker; changing the accent colour
+   in Garmin Connect should redraw it.
