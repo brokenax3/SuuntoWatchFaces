@@ -1,0 +1,14 @@
+<resources>
+    <strings>
+        <string id="AppName">Dot Matrix</string>
+        <string id="AccentTitle">Accent colour</string>
+        <string id="Orange">Orange</string>
+        <string id="Red">Red</string>
+        <string id="Yellow">Yellow</string>
+        <string id="Green">Green</string>
+        <string id="Cyan">Cyan</string>
+        <string id="Blue">Blue</string>
+        <string id="Pink">Pink</string>
+        <string id="White">White</string>
+    </strings>
+</resources>
