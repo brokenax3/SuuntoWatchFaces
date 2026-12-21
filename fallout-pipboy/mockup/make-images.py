@@ -196,12 +196,12 @@ def sun(d, cx, cy, r, rays=True):
 
 
 def weather():
-    """Filled weather icons in 70 x 70 cells (as tall as the two temperature rows): 0 clear, 1 few clouds,
+    """Filled weather icons in 52 x 52 cells (as tall as the two temperature rows): 0 clear, 1 few clouds,
     2 scattered clouds, 3 broken clouds,
     4 shower rain, 5 rain, 6 thunderstorm, 7 snow, 8 mist, 9 no data. Where one shape sits in front of another,
     a thin dark gap is cut round the front one."""
     from PIL import ImageChops
-    cell = 70                                   # as tall as the two temperature rows together
+    cell = 52                                   # as tall as the two temperature rows together
     k = K * cell / 37.0
 
     def layer(fn):
@@ -314,10 +314,11 @@ MASCOT_X, MASCOT_Y = 133, 114   # the #bot window on the screen; the scan lines 
 
 def mascot_cells():
     """Cuts the six mascot figures out of mockup/mascot-strip.jpeg and returns one 200 x 252 white cell
-    each (4 alpha levels), bottom-aligned on a common baseline."""
+    each, bottom-aligned on a common baseline. The figure is fully opaque, so the screen's scan lines show
+    only round it, never through it."""
     src = Image.open(os.path.join(HERE, 'mascot-strip.jpeg')).convert('RGB')
-    lo, hi = 30, 205              # the black screen is far darker than the art, so this separates them cleanly
-    lut = [max(0, min(255, int((v - lo) * 255.0 / (hi - lo)))) for v in range(256)]
+    cut = 48                      # luminance above this is the figure; below it the black screen or an outline
+    lut = [255 if v > cut else 0 for v in range(256)]
     figs = [src.crop(b).convert('L').point(lut) for b in MASCOT_BOXES]
     scale = float(MASCOT_TOP) / max(f.height for f in figs)
     cells = []
@@ -339,8 +340,8 @@ def background():
     S = 466
     c = S / 2.0
     # Scan lines on every 8th row only, at opacity 1/3: in the middle all of them, further out every other one
-    # (every 16th row), and none near the edge, so the glow still fades. They are then cleared behind the
-    # mascot, so the lines stay in the background and don't show through its shaded parts.
+    # (every 16th row), and none near the edge, so the glow still fades. They run right across the screen;
+    # the mascot is opaque, so none show through it.
     lv = Image.new('L', (S, S), 0)
     q = lv.load()
     for y in range(S):
@@ -351,19 +352,6 @@ def background():
             r = math.hypot(x - c + 0.5, y - c + 0.5) / c
             if max(0.0, 1.0 - r ** 2.4) * 0.6 > need:
                 q[x, y] = 1
-    from PIL import ImageChops
-    bot = Image.open(os.path.join(ROOT, 'bot-q.png')).convert('RGBA')
-    union = Image.new('L', (MASCOT_W, MASCOT_H), 0)
-    for i in range(6):                              # every pose, so the cleared area covers them all
-        union = ImageChops.lighter(union, bot.crop((i * MASCOT_W, 0, (i + 1) * MASCOT_W, MASCOT_H)).getchannel('A'))
-    union = union.filter(ImageFilter.MaxFilter(9))  # a little wider than the ink
-    u = union.load()
-    for yy in range(MASCOT_H):
-        for xx in range(MASCOT_W):
-            if u[xx, yy]:
-                X, Y = MASCOT_X + xx, MASCOT_Y + yy
-                if 0 <= X < S and 0 <= Y < S:
-                    q[X, Y] = 0
     lay = json.load(open(os.path.join(HERE, 'screen-layout.json')))
     for x, y, w, h in lay['clear']:                     # dark box behind the sun times
         for yy in range(y, y + h):

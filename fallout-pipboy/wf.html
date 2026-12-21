@@ -14,13 +14,13 @@
      no canvases. All strips are white alpha2bit images made by mockup/make-images.py:
        big-q.png  time digits 0-9, cells 69 x 103      med-q.png  medium font, cells 22 x 35
        sml-q.png  small font, cells 16 x 26              sml-d-q.png the same, one level dimmer
-       wx-q.png   weather icons, cells 70 x 70 (0-8, 9 = no data), as tall as the two temperature rows
+       wx-q.png   weather icons, cells 52 x 52 (0-8, 9 = no data), as tall as the two small temperature rows
        bat-q.png  body resources bar, 11 cells of 110 x 24 (0-10 segments)
        arc-q.png  the step arc's 20 bright pieces, cells 24 x 24
        vt-q.png   the Vault-Tec emblem, cells 108 x 36, in the header
        bot-q.png  the mascot, cells 200 x 252 (0 full, 1 high, 2 normal, 3 low, 4 critical, 5 dead)
-       bg-q.png   the screen glow with scan lines (cleared behind the mascot), plus the dim step arc, lines,
-                  frames, ticks and the TEMP/NOTIF/RES labels baked in, 466 x 466 (places in screen-layout.json)
+       bg-q.png   the screen glow with scan lines, plus the dim step arc, lines, frames, ticks and the
+                  TEMP/NOTIF/RES labels baked in, 466 x 466 (places in mockup/screen-layout.json)
      Cells of med-q.png and sml-q.png: 0-9 digits, 10-35 A-Z, then the characters in CH below.
 
      Colour: every image has class t-color and no colour of its own, so the accent colour picked on the watch
@@ -192,7 +192,7 @@
       var t = raw(v);
       t = (t == null) ? 9 : Math.floor(+t);
       if (!(t >= 0 && t <= 8)) t = 9;
-      sty('#wi', 'left', (-70 * t) + 'px');
+      sty('#wi', 'left', (-52 * t) + 'px');
     }
     // whole degrees in the user's unit, as text ('' if no value)
     function deg(x) {
@@ -208,15 +208,15 @@
     }
     function onTemp(v) {
       var d = deg(raw(v));
-      med('p', 5, d == '' ? '--' : d + '~' + TUNIT);
+      med('p', 4, d == '' ? '--' : d + '~' + TUNIT);
     }
 
     // ---------- HIGH / LOW: today's forecast, fetched one hour at a time, refreshed every hour ----------
     var LO = null, HI = null, wxHour = -1;
     function showLoHi() {
       var l = deg(LO), h = deg(HI);
-      med('u', 4, '{' + (h == '' ? '--' : h + '~'));
-      med('l', 4, '}' + (l == '' ? '--' : l + '~'));
+      sml('u', 4, '{' + (h == '' ? '--' : h + '~'));
+      sml('l', 4, '}' + (l == '' ? '--' : l + '~'));
     }
     function addT(v) {
       var x = raw(v);
@@ -297,8 +297,8 @@
     // labels and fixed icons are positioned from code, like every window
     sml('c', 3, {SETTING_TIME_24H} ? '24H' : '12H');
     med('r', 4, '--*');
-    med('u', 4, '{--');
-    med('l', 4, '}--');
+    sml('u', 4, '{--');
+    sml('l', 4, '}--');
     sml('sr', 6, '^--:--');
     sml('ss', 6, '_--:--');
     med('n', 4, '--');
@@ -421,30 +421,29 @@
     <img id="bot" class="t-color" src="bot-q.png" style="" /></div>
 
   <!-- WEATHER: icon (no data = cell 9 = 333 px); today's high and low beside it, after triangles -->
-  <div style="left:280px; top:126px; width:70px; height:70px;"><img id="wi" class="t-color" src="wx-q.png" style="left:-630px;" /></div>
-  <div style="left:354px; top:126px; width:22px; height:35px;"><img id="u0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:375px; top:126px; width:22px; height:35px;"><img id="u1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:396px; top:126px; width:22px; height:35px;"><img id="u2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:417px; top:126px; width:22px; height:35px;"><img id="u3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:354px; top:160px; width:22px; height:35px;"><img id="l0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:375px; top:160px; width:22px; height:35px;"><img id="l1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:396px; top:160px; width:22px; height:35px;"><img id="l2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:417px; top:160px; width:22px; height:35px;"><img id="l3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:322px; top:126px; width:52px; height:52px;"><img id="wi" class="t-color" src="wx-q.png" style="left:-468px;" /></div>
+  <div style="left:378px; top:126px; width:16px; height:26px;"><img id="u0" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
+  <div style="left:393px; top:126px; width:16px; height:26px;"><img id="u1" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
+  <div style="left:408px; top:126px; width:16px; height:26px;"><img id="u2" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
+  <div style="left:423px; top:126px; width:16px; height:26px;"><img id="u3" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
+  <div style="left:378px; top:152px; width:16px; height:26px;"><img id="l0" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
+  <div style="left:393px; top:152px; width:16px; height:26px;"><img id="l1" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
+  <div style="left:408px; top:152px; width:16px; height:26px;"><img id="l2" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
+  <div style="left:423px; top:152px; width:16px; height:26px;"><img id="l3" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
 
   <!-- TEMP: label (dim) and value (medium font) -->
-  <div style="left:356px; top:235px; width:22px; height:35px;"><img id="p0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:377px; top:235px; width:22px; height:35px;"><img id="p1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:398px; top:235px; width:22px; height:35px;"><img id="p2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:419px; top:235px; width:22px; height:35px;"><img id="p3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:440px; top:235px; width:22px; height:35px;"><img id="p4" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:337px; top:233px; width:22px; height:35px;"><img id="p0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:358px; top:233px; width:22px; height:35px;"><img id="p1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:379px; top:233px; width:22px; height:35px;"><img id="p2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:400px; top:233px; width:22px; height:35px;"><img id="p3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
 
   <!-- DIVIDER between TEMP and NOTIF -->
 
   <!-- NOTIFICATIONS: label (dim) and count (medium font) -->
-  <div style="left:356px; top:319px; width:22px; height:35px;"><img id="n0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:377px; top:319px; width:22px; height:35px;"><img id="n1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:398px; top:319px; width:22px; height:35px;"><img id="n2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:419px; top:319px; width:22px; height:35px;"><img id="n3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:337px; top:321px; width:22px; height:35px;"><img id="n0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:358px; top:321px; width:22px; height:35px;"><img id="n1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:379px; top:321px; width:22px; height:35px;"><img id="n2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:400px; top:321px; width:22px; height:35px;"><img id="n3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
 
   <!-- SUN: sunrise (^) and sunset (_) side by side, below the clock, the mascot and the readings -->
   <div style="left:135px; top:379px; width:16px; height:26px;"><img id="sr0" class="t-color" src="sml-q.png" style="left:-592px;" /></div>

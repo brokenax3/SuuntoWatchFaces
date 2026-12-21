@@ -19,10 +19,10 @@ framed panel below everything.
 - **Middle:** the Vault Boy mascot, centred on the screen in a 200 × 252 window (x 133–333, between the header line and the sun times; draw each pose centred in its 200 px cell), whose pose follows your body resources: flexing at 88 % or more, a thumbs up at 62–87 %, hands on hips at
   37–61 %, slumped at 18–36 %, bandaged at 5–17 %, and a gravestone under 5 %. Without a resources reading it
   cycles normal / high / low. A tap shows the next pose until the minute changes.
-- **Right:** three readings stacked down the side with short divider lines between them: the filled weather icon
-  with today's high (▲) and low (▼) at the top (the icon is as tall as the two temperature rows together),
-  `TEMP` in the middle, then `NOTIF`, your notification count, at the bottom. `NOTIF` shows `--` until a data
-  path for it is known (see Data)
+- **Right:** three readings stacked down one column, centred on the same axis, with short divider lines between
+  them: the filled weather icon with today's high (▲) and low (▼) at the top (the icon is as tall as the two
+  small temperature rows together), `TEMP` in the middle, then `NOTIF`, your notification count, at the bottom.
+  `NOTIF` shows `--` until a data path for it is known (see Data)
 - **Bottom:** sunrise (arrow up) and sunset (arrow down) side by side in a dark box edged with corner brackets,
   then the `RES` bar for your body resources: 10 segments, one per 10 %, in a thin frame
 - **Always-on display:** plain time in the theme colour and the watch's own font, moved a little each minute (as DotMatrix)
@@ -68,17 +68,17 @@ All white on transparent, with only 4 opacity levels so `alpha2bit` loses nothin
 than dithered (a dotted dither pattern looked grainy on the watch); only the screen glow spreads its in-between
 levels over whole pixel rows. The glow round type is kept thin and the time digits have no scan lines: on the
 watch a wide glow rounded to the dimmest level showed as a hard outline, and the stripes made the digits look soft. The whole layout is 8 % larger than the first version, scaled about the centre and moved up 6 px so the gaps above and below match. The blocks around the mascot then move out until what they can light is 7 px from the round screen's edge (the generator works this out from the images), each block on its own, so the right-hand column follows the curve of the bezel: the clock 13 px left (and 6 up), steps 7 px left, the right-hand column 21 px right, the sun times and RES row 16 px down. The date, header and weather row were already at the edge. A window's empty corners may hang over the edge; `check-face.py` checks the lit part. Type is anti-aliased and gets a soft glow; the time digits and the screen also get
-scan lines (every third pixel row dimmer). The scan lines are cleared behind the mascot, so they stay in the
-background and don't show through its shaded parts.
+scan lines (every third pixel row dimmer). The scan lines run right across the screen; the mascot is fully
+opaque, so none show through it.
 
 | Image | Cells | Used for |
 | --- | --- | --- |
-| `bg-q.png` | 466 × 466 | The screen: faint scan lines (every 8th pixel row in the middle, every 16th further out, none at the edge) at opacity 1/3, cleared behind the mascot's poses, with every fixed part baked in: the dim step arc and its end ticks, the `[24H]` brackets, the dividers, the sun box's corner brackets, the `RES` frame, the scale ticks and the `TEMP`, `NOTIF` and `RES` labels. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
+| `bg-q.png` | 466 × 466 | The screen: faint scan lines (every 8th pixel row in the middle, every 16th further out, none at the edge) at opacity 1/3, running right across, with every fixed part baked in: the dim step arc and its end ticks, the `[24H]` brackets, the dividers, the sun box's corner brackets, the `RES` frame, the scale ticks and the `TEMP`, `NOTIF` and `RES` labels. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
 | `big-q.png` | 10 × (69 × 103) | Time digits 0–9 (Monofonto, thin glow, no scan lines) |
 | `med-q.png` | 51 × (22 × 35) | Steps, heart rate, high/low, temperature, notifications (Monofonto, wide glyphs squeezed to the cell) |
 | `sml-q.png` | 51 × (16 × 26) | Date, sun times, labels (Monofonto) |
 | `sml-d-q.png` | 51 × (16 × 26) | `sml-q.png` one alpha level dimmer, for `[24H]`/`[12H]` |
-| `wx-q.png` | 10 × (70 × 70) | Filled weather icons, types 0–8 (sun, sun behind a cloud, cloud, two clouds, shower, rain, storm, snow, mist), 9 = no data. 70 px tall, the two temperature rows together |
+| `wx-q.png` | 10 × (52 × 52) | Filled weather icons, types 0–8 (sun, sun behind a cloud, cloud, two clouds, shower, rain, storm, snow, mist), 9 = no data. 52 px tall, the two small temperature rows together |
 | `bat-q.png` | 11 × (110 × 24) | Body resources bar: 0–10 of 10 segments lit, the rest as dim blocks |
 | `arc-q.png` | 20 × (24 × 24) | The step arc's bright pieces; each window sits on its piece of the arc (places in `mockup/screen-layout.json`) and is shown or hidden |
 | `vt-q.png` | 1 × (108 × 36) | The Vault-Tec emblem (the winged circle, no wordmark) in the header, cut from `mockup/vault-tec-logo.png` by `make-images.py` |
@@ -102,9 +102,9 @@ the step arc) are baked into `bg-q.png`, and changing dim text uses `sml-d-q.png
 colour is the black background. Preview it in another colour with
 `python make-mockup.py styles.json preview.png FF8A1F`.
 
-The mascot is white on transparent like everything else, so it takes the accent colour too. Its dark suit, blonde
-hair and yellow trim were drawn in different colours in the source art; those become different opacity levels, so
-the mascot still reads as shaded rather than a flat silhouette.
+The mascot is white on transparent like everything else, so it takes the accent colour too. It is cut out fully
+opaque (the dark line art of the source becomes transparent, so the outlines show as dark), which keeps the
+screen's scan lines from showing through it.
 
 ## Data
 
