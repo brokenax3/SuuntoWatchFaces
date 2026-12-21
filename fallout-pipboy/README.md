@@ -63,13 +63,12 @@ python make-mockup.py styles.json preview.png
 All white on transparent, with only 4 opacity levels so `alpha2bit` loses nothing. Levels are rounded rather
 than dithered (a dotted dither pattern looked grainy on the watch); only the screen glow spreads its in-between
 levels over whole pixel rows. The glow round type is kept thin and the time digits have no scan lines: on the
-watch a wide glow rounded to the dimmest level showed as a hard outline, and the stripes made the digits look soft. The whole layout is 8 % larger than the first version, scaled about the centre and moved up 6 px so the gaps above and below match. The blocks around the mascot then moved out towards the edge as far as the round screen allows: the clock 10 px left (and 6 up), the right-hand readings 5 px right, the sun times and RES row 14 px down; the mascot keeps its place and window. Type is anti-aliased and gets a soft glow; the time digits and the screen also get
-scan lines (every third pixel row dimmer). The mascot is cut from a supplied sprite strip and shaded by its own
-luminance, so the dark suit reads dimmer than the bright trim under the accent colour.
+watch a wide glow rounded to the dimmest level showed as a hard outline, and the stripes made the digits look soft. The whole layout is 8 % larger than the first version, scaled about the centre and moved up 6 px so the gaps above and below match. The blocks around the mascot then move out until what they can light is 7 px from the round screen's edge (the generator works this out from the images), each block on its own, so the right-hand column follows the curve of the bezel: the clock 13 px left (and 6 up), steps 7 px left, TEMP and GOAL 21 px right, the goal bar 17 px right, the sun times and RES row 16 px down. The date, header and weather row were already at the edge. A window's empty corners may hang over the edge; `check-face.py` checks the lit part. Type is anti-aliased and gets a soft glow; the time digits and the screen also get
+scan lines (every third pixel row dimmer).
 
 | Image | Cells | Used for |
 | --- | --- | --- |
-| `bg-q.png` | 466 × 466 | The screen: glow in the middle fading to the edges, shaded with whole rows (scan lines) at opacity 1/3, with every fixed dim part baked in one level below the bright text: header line, scale ticks, sun frame, RES frame, the `TEMP`, `GOAL` and `RES` labels and the walking figure. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
+| `bg-q.png` | 466 × 466 | The screen: faint scan lines (every 4th pixel row in the middle, every 8th further out, none at the edge) at opacity 1/3, with every fixed dim part baked in one level below the bright text: header line, scale ticks, sun frame, RES frame, the `TEMP`, `GOAL` and `RES` labels and the walking figure. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
 | `big-q.png` | 10 × (69 × 103) | Time digits 0–9 (Monofonto, thin glow, no scan lines) |
 | `med-q.png` | 49 × (22 × 35) | Steps, heart rate, temperature, goal % (Monofonto, wide glyphs squeezed to the cell) |
 | `sml-q.png` | 49 × (16 × 26) | Date, today's high, sun times (Monofonto) |
@@ -124,8 +123,8 @@ other than Hz (values under 5 are taken as Hz and multiplied by 60), adjust `onH
 ## Power
 
 On AMOLED, only lit pixels draw power, roughly in proportion to their light. Measured on the mock-up, the screen
-glow (`bg-q.png`) was about **23 %** of the face's light at its first strength. It is now dimmed to about half (lit rows at
-opacity 1/3, fewer of them towards the edges), about 12 % less light for the whole face. The
+glow (`bg-q.png`) was about **23 %** of the face's light at its first strength. It was dimmed to about half, and the scan lines were
+later spaced out to every 4th row (every 8th further out), which roughly halves its light again. The
 full face only shows for the seconds after you raise your wrist; the always-on view is plain dim time either way.
 So removing the glow altogether would cut the display's light-dependent draw by roughly another eighth while the face is up, which
 over a day is likely too small to notice. The scan lines in the type *remove* light, so dropping them
