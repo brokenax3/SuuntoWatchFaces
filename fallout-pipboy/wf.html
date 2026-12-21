@@ -1,24 +1,26 @@
 <!-- WATCH FACE : FALLOUT PIP-BOY
      A Fallout Pip-Boy-style green CRT face for the Race S (466 x 466):
-       top        status icons; date (MON 21.12); clock mode (24H / 12H) on the left, heart rate on the right
+       top        an arc that fills with your steps towards the daily target; status icons; date (MON 21.12);
+                  [24H] / [12H] on the left, heart rate on the right, over a divider
        left       steps, then the time in tall block digits, hours above minutes, then a small Vault-Tec mark
-                  centred under the 24H label
+                  centred under the [24H] label
        middle     the Vault Boy mascot, whose pose follows your body resources: flexing at full, thumbs up when
                   high, hands on hips when normal, slumped when low, bandaged when critical, a gravestone when
                   nearly empty; a tap shows the next pose
        look       an old green CRT: glowing Monofonto terminal type, scan lines, a screen that fades at the edges
-       right      weather icon with today's high and low, TEMP, step GOAL % with a bar
-       bottom     sunrise and sunset side by side below everything, then the body resources (RES) bar
+       right      three same-size readings on a slight arc: weather icon + high/low, TEMP, then NOTIF
+       bottom     sunrise and sunset side by side in a bracketed box, then the body resources (RES) bar in 10 segments
 
      Drawn like DotMatrix: image strips slid inside small clipping windows with setStyle('#id', 'left', ...),
      no canvases. All strips are white alpha2bit images made by mockup/make-images.py:
        big-q.png  time digits 0-9, cells 69 x 103      med-q.png  medium font, cells 22 x 35
        sml-q.png  small font, cells 16 x 26              sml-d-q.png the same, one level dimmer
        wx-q.png   weather icons, cells 37 x 37 (0-8, 9 = no data)
-       bat-q.png  body resources bar, 220 x 24    goal-q.png step goal bar, cells 82 x 16 (0-5)
+       bat-q.png  body resources bar, 11 cells of 110 x 24 (0-10 segments)
+       arc-q.png  the step arc's 20 bright pieces, cells 24 x 24
        bot-q.png  the mascot, cells 200 x 252 (0 full, 1 high, 2 normal, 3 low, 4 critical, 5 dead)
-       bg-q.png   the screen glow with scan lines, plus the dim lines, frames, ticks, TEMP/GOAL/RES and the
-                  walking figure baked in, 466 x 466 (their places are in mockup/screen-layout.json)
+       bg-q.png   the screen glow with scan lines, plus the dim step arc, lines, frames, ticks and the
+                  TEMP/NOTIF/RES labels baked in, 466 x 466 (their places are in mockup/screen-layout.json)
      Cells of med-q.png and sml-q.png: 0-9 digits, 10-35 A-Z, then the characters in CH below.
 
      Colour: every image has class t-color and no colour of its own, so the accent colour picked on the watch
@@ -34,6 +36,9 @@
     // Set to 0 to leave heart rate out.
     var HR_ON = 1;
     var HR_PATH = '/Activity/Move/-1/HeartRate/Current';
+    // Notifications: no data path for the notification count has turned up in working faces yet, so the count
+    // shows -- until one is set here. It is requested last of all, so a wrong path can only lose the count.
+    var NOTIF_PATH = '';
 
     var now = 0;
     var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
@@ -48,8 +53,9 @@
       n: 'N', o: 'O', p: 'P', q: 'Q', r: 'R', s: 'S', t: 'T', u: 'U', v: 'V', w: 'W', x: 'X', y: 'Y', z: 'Z'
     };
     // Symbols, written in strings as: ~ degree, ^ arrow up, _ arrow down, * heart, @ walking figure, # block,
-    // ! Vault-Tec
-    var CH = { ':': 36, ' ': 37, '-': 38, '~': 39, '%': 40, '/': 41, '>': 42, '.': 43, '^': 44, '_': 45, '*': 46, '@': 47, '#': 48, '!': 49 };
+    // ! Vault-Tec, { triangle up, } triangle down
+    var CH = { ':': 36, ' ': 37, '-': 38, '~': 39, '%': 40, '/': 41, '>': 42, '.': 43, '^': 44, '_': 45, '*': 46, '@': 47, '#': 48,
+      '!': 49, '{': 50, '}': 51 };
 
     function cell(ch) {
       if (ch >= '0' && ch <= '9') return +ch;
@@ -158,15 +164,13 @@
     function onRise(v) { RISE = +raw(v); setSun(); }
     function onSet(v) { SET = +raw(v); setSun(); }
 
-    // ---------- STEPS and STEP GOAL ----------
-    var STEPS = 0, GOAL = 0;
+    // ---------- STEPS, and the arc over the top: 20 pieces, one per 5 % of the daily step target ----------
+    var STEPS = 0, GOAL = 0, ARC_N = 20;
     function showGoal() {
-      var p;
-      if (!(GOAL > 0)) { med('g', 4, '--'); sty('#gb', 'left', '0px'); return; }
-      p = Math.floor(STEPS / GOAL * 100);
-      if (p > 999) p = 999;
-      med('g', 4, p + '%');
-      sty('#gb', 'left', (-82 * (p >= 100 ? 5 : Math.floor(p / 20))) + 'px');
+      var lit = 0, i;
+      if (GOAL > 0) lit = Math.floor(STEPS / GOAL * ARC_N);
+      if (lit > ARC_N) lit = ARC_N;
+      for (i = 0; i < ARC_N; i++) sty('#k' + i, 'visibility', i < lit ? 'VISIBLE' : 'HIDDEN');
     }
     function onSteps(v) {
       var n = Math.floor(+raw(v));
@@ -211,8 +215,8 @@
     var LO = null, HI = null, wxHour = -1;
     function showLoHi() {
       var l = deg(LO), h = deg(HI);
-      sml('u', 4, '^' + (h == '' ? '--' : h));
-      sml('l', 4, '_' + (l == '' ? '--' : l));
+      med('u', 4, '{' + (h == '' ? '--' : h + '~'));
+      med('l', 4, '}' + (l == '' ? '--' : l + '~'));
     }
     function addT(v) {
       var x = raw(v);
@@ -243,7 +247,7 @@
     }
     function showRes() {
       var p = RES != null ? RES : RES_HRV;
-      sty('#bar', 'left', (p == null ? -110 : -110 + Math.round(p * 1.1)) + 'px');   // continuous: 1.1 px per %
+      sty('#bar', 'left', (-110 * (p == null ? 0 : Math.round(p / 10))) + 'px');   // 10 segments, one per 10 %
       setBot();
     }
     function onRes(v) {
@@ -255,6 +259,15 @@
       else if (v && v.recovery != null) v = v.recovery;
       RES_HRV = pct(v);
       showRes();
+    }
+
+    // ---------- NOTIFICATIONS ----------
+    function onNotif(v) {
+      var x = raw(v);
+      if (x && x.count != null) x = x.count;
+      if (bad(x) || +x < 0) { med('n', 4, '--'); return; }
+      x = Math.floor(+x);
+      med('n', 4, x > 99 ? '99+' : '' + x);
     }
 
     // ---------- HEART RATE (experimental) ----------
@@ -285,11 +298,12 @@
     sml('c', 3, {SETTING_TIME_24H} ? '24H' : '12H');
     med('vt', 1, '!');
     med('r', 4, '--*');
-    sml('u', 4, '^--');
-    sml('l', 4, '_--');
+    med('u', 4, '{--');
+    med('l', 4, '}--');
     sml('sr', 6, '^--:--');
     sml('ss', 6, '_--:--');
-    med('g', 4, '--');
+    med('n', 4, '--');
+    med('w', 1, '@');
     onWxType(null);
     onTemp(null);
     // time, date and steps first, so a failing request can't blank them
@@ -317,6 +331,10 @@
       $.get(HR_PATH, onHr);
       $.subscribe(HR_PATH, onHr);
     }
+    if (NOTIF_PATH != '') {
+      $.get(NOTIF_PATH, onNotif);
+      $.subscribe(NOTIF_PATH, onNotif);
+    }
   "
   onDeactivate="
     setStyle('#H, #h, #M, #m', 'visibility', 'HIDDEN');
@@ -327,10 +345,35 @@
   <import src="#c-helper" />
 
   <!-- SCREEN: black background, then bg-q.png in the theme colour: the CRT glow with scan lines and every fixed
-       dim part (header line, scale ticks, sun frame, RES label and frame, TEMP and GOAL labels, walking figure) -->
+       dim part (step arc, header brackets and divider, scale ticks, sun frame, RES label and frame, TEMP and NOTIF
+       labels and their divider) -->
 
   <div style="left:0px; top:0px; width:466px; height:466px; background-color:#000000;"></div>
   <img id="crt" class="t-color" src="bg-q.png" style="left:0px; top:0px;" />
+
+  <!-- STEP ARC: dim in bg-q.png; 20 bright pieces (arc-q.png, 24 x 24 cells) shown as your steps reach the target -->
+  <div style="left:89px; top:52px; width:24px; height:24px;"><img id="k0" class="t-color" src="arc-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:101px; top:44px; width:24px; height:24px;"><img id="k1" class="t-color" src="arc-q.png" style="left:-24px; visibility:hidden;" /></div>
+  <div style="left:114px; top:36px; width:24px; height:24px;"><img id="k2" class="t-color" src="arc-q.png" style="left:-48px; visibility:hidden;" /></div>
+  <div style="left:127px; top:29px; width:24px; height:24px;"><img id="k3" class="t-color" src="arc-q.png" style="left:-72px; visibility:hidden;" /></div>
+  <div style="left:141px; top:23px; width:24px; height:24px;"><img id="k4" class="t-color" src="arc-q.png" style="left:-96px; visibility:hidden;" /></div>
+  <div style="left:155px; top:17px; width:24px; height:24px;"><img id="k5" class="t-color" src="arc-q.png" style="left:-120px; visibility:hidden;" /></div>
+  <div style="left:169px; top:13px; width:24px; height:24px;"><img id="k6" class="t-color" src="arc-q.png" style="left:-144px; visibility:hidden;" /></div>
+  <div style="left:184px; top:10px; width:24px; height:24px;"><img id="k7" class="t-color" src="arc-q.png" style="left:-168px; visibility:hidden;" /></div>
+  <div style="left:199px; top:8px; width:24px; height:24px;"><img id="k8" class="t-color" src="arc-q.png" style="left:-192px; visibility:hidden;" /></div>
+  <div style="left:214px; top:7px; width:24px; height:24px;"><img id="k9" class="t-color" src="arc-q.png" style="left:-216px; visibility:hidden;" /></div>
+  <div style="left:228px; top:7px; width:24px; height:24px;"><img id="k10" class="t-color" src="arc-q.png" style="left:-240px; visibility:hidden;" /></div>
+  <div style="left:243px; top:8px; width:24px; height:24px;"><img id="k11" class="t-color" src="arc-q.png" style="left:-264px; visibility:hidden;" /></div>
+  <div style="left:258px; top:10px; width:24px; height:24px;"><img id="k12" class="t-color" src="arc-q.png" style="left:-288px; visibility:hidden;" /></div>
+  <div style="left:273px; top:13px; width:24px; height:24px;"><img id="k13" class="t-color" src="arc-q.png" style="left:-312px; visibility:hidden;" /></div>
+  <div style="left:287px; top:17px; width:24px; height:24px;"><img id="k14" class="t-color" src="arc-q.png" style="left:-336px; visibility:hidden;" /></div>
+  <div style="left:301px; top:23px; width:24px; height:24px;"><img id="k15" class="t-color" src="arc-q.png" style="left:-360px; visibility:hidden;" /></div>
+  <div style="left:315px; top:29px; width:24px; height:24px;"><img id="k16" class="t-color" src="arc-q.png" style="left:-384px; visibility:hidden;" /></div>
+  <div style="left:328px; top:36px; width:24px; height:24px;"><img id="k17" class="t-color" src="arc-q.png" style="left:-408px; visibility:hidden;" /></div>
+  <div style="left:341px; top:44px; width:24px; height:24px;"><img id="k18" class="t-color" src="arc-q.png" style="left:-432px; visibility:hidden;" /></div>
+  <div style="left:353px; top:52px; width:24px; height:24px;"><img id="k19" class="t-color" src="arc-q.png" style="left:-456px; visibility:hidden;" /></div>
+
+  <!-- HEADER: [24H] in brackets, then a divider running to the right under the heart rate -->
 
   <!-- DATE: 9 small windows (16 x 26, advance 15), centred -->
   <div style="left:165px; top:30px; width:16px; height:26px;"><img id="d0" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
@@ -344,20 +387,21 @@
   <div style="left:285px; top:30px; width:16px; height:26px;"><img id="d8" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
 
   <!-- CLOCK MODE (24H / 12H), dim, left; HEART RATE: value + heart in 4 medium windows (22 x 35), right -->
-  <div style="left:62px; top:77px; width:16px; height:26px;"><img id="c0" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
-  <div style="left:77px; top:77px; width:16px; height:26px;"><img id="c1" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
-  <div style="left:92px; top:77px; width:16px; height:26px;"><img id="c2" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
-  <div style="left:310px; top:70px; width:22px; height:35px;"><img id="r0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:331px; top:70px; width:22px; height:35px;"><img id="r1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:352px; top:70px; width:22px; height:35px;"><img id="r2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:373px; top:70px; width:22px; height:35px;"><img id="r3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:83px; top:81px; width:16px; height:26px;"><img id="c0" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
+  <div style="left:98px; top:81px; width:16px; height:26px;"><img id="c1" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
+  <div style="left:113px; top:81px; width:16px; height:26px;"><img id="c2" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
+  <div style="left:310px; top:72px; width:22px; height:35px;"><img id="r0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:331px; top:72px; width:22px; height:35px;"><img id="r1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:352px; top:72px; width:22px; height:35px;"><img id="r2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:373px; top:72px; width:22px; height:35px;"><img id="r3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
 
-  <!-- STEPS: walking figure (dim) + 5 digits, medium font -->
-  <div style="left:58px; top:112px; width:22px; height:35px;"><img id="s0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:79px; top:112px; width:22px; height:35px;"><img id="s1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:100px; top:112px; width:22px; height:35px;"><img id="s2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:121px; top:112px; width:22px; height:35px;"><img id="s3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:142px; top:112px; width:22px; height:35px;"><img id="s4" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <!-- STEPS: walking figure + 5 digits, medium font -->
+  <div style="left:37px; top:118px; width:22px; height:35px;"><img id="w0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:58px; top:118px; width:22px; height:35px;"><img id="s0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:79px; top:118px; width:22px; height:35px;"><img id="s1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:100px; top:118px; width:22px; height:35px;"><img id="s2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:121px; top:118px; width:22px; height:35px;"><img id="s3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:142px; top:118px; width:22px; height:35px;"><img id="s4" class="t-color" src="med-q.png" style="left:-814px;" /></div>
 
   <!-- TIME: hours above minutes, 69 x 103 windows onto big-q.png. Hidden until the first update. -->
   <div style="left:27px; top:156px; width:69px; height:103px;">
@@ -377,30 +421,31 @@
   <div style="left:133px; top:114px; width:200px; height:252px;">
     <img id="bot" class="t-color" src="bot-q.png" style="" /></div>
 
-  <!-- WEATHER: icon (no data = cell 9 = 333 px); today's high (^) and low (_) beside it -->
-  <div style="left:330px; top:125px; width:37px; height:37px;"><img id="wi" class="t-color" src="wx-q.png" style="left:-333px;" /></div>
-  <div style="left:371px; top:122px; width:16px; height:26px;"><img id="u0" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
-  <div style="left:386px; top:122px; width:16px; height:26px;"><img id="u1" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
-  <div style="left:401px; top:122px; width:16px; height:26px;"><img id="u2" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
-  <div style="left:416px; top:122px; width:16px; height:26px;"><img id="u3" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
-  <div style="left:371px; top:146px; width:16px; height:26px;"><img id="l0" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
-  <div style="left:386px; top:146px; width:16px; height:26px;"><img id="l1" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
-  <div style="left:401px; top:146px; width:16px; height:26px;"><img id="l2" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
-  <div style="left:416px; top:146px; width:16px; height:26px;"><img id="l3" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
+  <!-- WEATHER: icon (no data = cell 9 = 333 px); today's high and low beside it, after triangles -->
+  <div style="left:303px; top:125px; width:37px; height:37px;"><img id="wi" class="t-color" src="wx-q.png" style="left:-333px;" /></div>
+  <div style="left:342px; top:120px; width:22px; height:35px;"><img id="u0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:363px; top:120px; width:22px; height:35px;"><img id="u1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:384px; top:120px; width:22px; height:35px;"><img id="u2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:405px; top:120px; width:22px; height:35px;"><img id="u3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:342px; top:154px; width:22px; height:35px;"><img id="l0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:363px; top:154px; width:22px; height:35px;"><img id="l1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:384px; top:154px; width:22px; height:35px;"><img id="l2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:405px; top:154px; width:22px; height:35px;"><img id="l3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
 
   <!-- TEMP: label (dim) and value (medium font) -->
-  <div style="left:351px; top:206px; width:22px; height:35px;"><img id="p0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:372px; top:206px; width:22px; height:35px;"><img id="p1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:393px; top:206px; width:22px; height:35px;"><img id="p2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:414px; top:206px; width:22px; height:35px;"><img id="p3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:435px; top:206px; width:22px; height:35px;"><img id="p4" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:356px; top:206px; width:22px; height:35px;"><img id="p0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:377px; top:206px; width:22px; height:35px;"><img id="p1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:398px; top:206px; width:22px; height:35px;"><img id="p2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:419px; top:206px; width:22px; height:35px;"><img id="p3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:440px; top:206px; width:22px; height:35px;"><img id="p4" class="t-color" src="med-q.png" style="left:-814px;" /></div>
 
-  <!-- STEP GOAL: label, % (medium font) and a 5-segment bar (goal-q.png 82 x 16) -->
-  <div style="left:351px; top:280px; width:22px; height:35px;"><img id="g0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:372px; top:280px; width:22px; height:35px;"><img id="g1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:393px; top:280px; width:22px; height:35px;"><img id="g2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:414px; top:280px; width:22px; height:35px;"><img id="g3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:347px; top:329px; width:82px; height:16px;"><img id="gb" class="t-color" src="goal-q.png" style="" /></div>
+  <!-- DIVIDER between TEMP and NOTIF -->
+
+  <!-- NOTIFICATIONS: label (dim) and count (medium font) -->
+  <div style="left:356px; top:280px; width:22px; height:35px;"><img id="n0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:377px; top:280px; width:22px; height:35px;"><img id="n1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:398px; top:280px; width:22px; height:35px;"><img id="n2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:419px; top:280px; width:22px; height:35px;"><img id="n3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
 
   <!-- SUN: sunrise (^) and sunset (_) side by side, below the clock, the mascot and the readings -->
   <div style="left:135px; top:379px; width:16px; height:26px;"><img id="sr0" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
@@ -416,10 +461,9 @@
   <div style="left:301px; top:379px; width:16px; height:26px;"><img id="ss4" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
   <div style="left:316px; top:379px; width:16px; height:26px;"><img id="ss5" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
 
-  <!-- BODY RESOURCES BAR: label RES (dim), a thin frame, and a 110 x 24 window onto bat-q.png (a full bar then empty space);
-       left = -(110 - resources px), so the bar grows continuously. The row is centred and narrower than the sun row above,
-       since the circle narrows there -->
-  <div style="left:202px; top:418px; width:110px; height:24px;"><img id="bar" class="t-color" src="bat-q.png" style="left:-110px;" /></div>
+  <!-- BODY RESOURCES BAR: label RES (dim), a thin frame, and a 110 x 24 window onto bat-q.png: 10 segments, one per
+       10 %. The row is centred and narrower than the sun row above, since the circle narrows there -->
+  <div style="left:202px; top:418px; width:110px; height:24px;"><img id="bar" class="t-color" src="bat-q.png" style="left:0px;" /></div>
 
   <!-- TAP the robot to make it wave (a separate empty div on top, as DotMatrix's chart tap) -->
   <div style="left:133px; top:114px; width:200px; height:252px;" onTap="tapBot();"></div>
