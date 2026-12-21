@@ -76,10 +76,21 @@ win = re.compile(r'<div style="left:(\d+)px; top:(\d+)px; width:(\d+)px; height:
 windows = {m.group(5): (int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4)), m.group(6))
            for m in win.finditer(html)}
 for wid, (x, y, w, h, src) in windows.items():
-    # every window must sit inside the round screen
-    for cx, cy in ((x, y), (x + w, y), (x, y + h), (x + w, y + h)):
-        if (cx - 233) ** 2 + (cy - 233) ** 2 > 233 ** 2:
-            problems.append('window %s has a corner outside the round screen' % wid)
+    # every window must sit on the 466 x 466 screen, and whatever any of its cells can light must fall on the
+    # round screen (a window's empty corners may hang over the edge)
+    if x < 0 or y < 0 or x + w > 466 or y + h > 466:
+        problems.append('window %s goes off the screen' % wid)
+    a = Image.open(os.path.join(ROOT, src)).getchannel('A')
+    box = None
+    for n in range(max(1, a.width // w)):
+        bb = a.crop((n * w, 0, n * w + w, h)).getbbox()
+        if bb:
+            box = bb if box is None else (min(box[0], bb[0]), min(box[1], bb[1]), max(box[2], bb[2]), max(box[3], bb[3]))
+    if box:
+        for cx, cy in ((x + box[0], y + box[1]), (x + box[2], y + box[3]), (x + box[0], y + box[3]), (x + box[2], y + box[1])):
+            if (cx - 233) ** 2 + (cy - 233) ** 2 > 233 ** 2:
+                problems.append('window %s can light pixels outside the round screen' % wid)
+                break
             break
 bad_offsets = set()
 for hm in ('00:00', '06:40', '09:59', '11:09', '12:34', '15:02', '19:07', '23:30', '23:59'):
