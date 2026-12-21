@@ -1,7 +1,7 @@
 # Fallout Pip-Boy watch face (Suunto Race S)
 
 A SuuntoPlus watch face for the Suunto Race S (466 × 466 AMOLED, display id `q`) that looks like an old
-CRT wrist computer in the accent colour you pick on the watch (green gives the phosphor look): glowing condensed type with scan lines, a screen that glows in the middle and fades
+CRT wrist computer in the accent colour you pick on the watch (green gives the phosphor look): glowing terminal type with scan lines, a screen that glows in the middle and fades
 at the edges, and a Vault Boy mascot in the middle whose pose follows your body resources, drawn in the accent
 colour like everything else. The right-hand readings sit straight on the screen, and the sun times in a dark
 framed panel below everything.
@@ -44,7 +44,7 @@ still installs and updates as before.
 | `*-q.png` | Image strips, made by `mockup/make-images.py` (don't edit by hand) |
 | `mockup/make-images.py` | Draws every strip (Python 3 + Pillow) |
 | `mockup/mascot-strip.jpeg` | The supplied Vault Boy sprite strip the mascot is cut from |
-| `mockup/fonts/` | Oswald, SIL Open Font License (licence next to it) |
+| `mockup/fonts/` | Monofonto, Typodermic Desktop EULA (the PDF is next to it), as on a Pip-Boy terminal |
 | `mockup/run-face.js` | Runs `wf.html`'s own JavaScript in Node with sample data and prints the styles it sets |
 | `mockup/make-mockup.py` | Draws a mock-up PNG from `wf.html`'s windows and those styles |
 | `mockup/check-face.py` | Checks the face against what DotMatrix found the build and watch accept (see below) |
@@ -70,9 +70,9 @@ luminance, so the dark suit reads dimmer than the bright trim under the accent c
 | Image | Cells | Used for |
 | --- | --- | --- |
 | `bg-q.png` | 466 × 466 | The screen: glow in the middle fading to the edges, shaded with whole rows (scan lines) at opacity 1/3, with every fixed dim part baked in one level below the bright text: header line, scale ticks, sun frame, RES frame, the `TEMP`, `GOAL` and `RES` labels and the walking figure. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
-| `big-q.png` | 10 × (69 × 103) | Time digits 0–9 (Oswald SemiBold, thin glow, no scan lines) |
-| `med-q.png` | 49 × (22 × 35) | Steps, heart rate, temperature, goal % (Oswald Medium, wide glyphs squeezed to the cell) |
-| `sml-q.png` | 49 × (16 × 26) | Date, today's high, sun times (Oswald Regular) |
+| `big-q.png` | 10 × (69 × 103) | Time digits 0–9 (Monofonto, thin glow, no scan lines) |
+| `med-q.png` | 49 × (22 × 35) | Steps, heart rate, temperature, goal % (Monofonto, wide glyphs squeezed to the cell) |
+| `sml-q.png` | 49 × (16 × 26) | Date, today's high, sun times (Monofonto) |
 | `sml-d-q.png` | 49 × (16 × 26) | `sml-q.png` one alpha level dimmer, for `24H`/`12H` and today's low |
 | `wx-q.png` | 10 × (37 × 37) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
 | `bat-q.png` | 220 × 24 | Body resources bar: a full 110 px bar, then 110 px of nothing. It slides in a 110 px window (left = −(110 − resources px)), so the bar grows continuously, 1.1 px per %. The RES row is centred and narrower than the sun row, since the circle narrows there |

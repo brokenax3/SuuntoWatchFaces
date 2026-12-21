@@ -1,14 +1,14 @@
 """Renders the image strips for the Fallout Pip-Boy face (Suunto Race S, 466 x 466, display id q).
 
-Look: an old green CRT. Smooth condensed type with a thin glow (kept thin so edges stay sharp on the watch),
+Look: an old green CRT. Monofonto terminal type with a thin glow (kept thin so edges stay sharp on the watch),
 a dark screen that glows a little in the middle and fades at the edges, and the Vault Boy mascot, cut from
 the supplied sprite strip (mockup/mascot-strip.jpeg).
 
 Every image is white on a transparent background with only 4 opacity levels (0, 85, 170, 255), so it can be
 stored as alpha2bit: levels are rounded, and only the screen glow spreads in-between levels over whole rows. The watch tints each image by its colour.
 
-Font (SIL Open Font License, copy and licence in fonts/): Oswald, SemiBold for the time, Medium and
-Regular for the rest. Symbols (degree, arrows, heart, walking figure) are drawn here.
+Font (Typodermic Desktop EULA, PDF next to it in fonts/): Monofonto, one weight for everything, as on a
+Pip-Boy terminal. Symbols (degree, arrows, heart, walking figure) are drawn here.
 
 Run with Python 3 and Pillow:  python make-images.py
 Writes into the folder above this one:
@@ -32,6 +32,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 FONTS = os.path.join(HERE, 'fonts')
+FONT = os.path.join(FONTS, 'Monofonto-Regular.otf')
 K = 4   # supersampling
 
 # Cells of med-q.png and sml-q.png (keep in step with CH in wf.html):
@@ -139,11 +140,10 @@ def symbol(d, name, x0, y0, s, stroke):
         d.rectangle([x0 + s * 0.1, y0, x0 + s * 0.9, y0 + s], fill=255)
 
 
-def text_strip(size, variation, cell_w, cell_h, baseline, name, glow, strength):
-    """One cell per entry of CHARS, in Oswald. A glyph wider than the cell (less 2 px) is squeezed to fit.
+def text_strip(size, cell_w, cell_h, baseline, name, glow, strength):
+    """One cell per entry of CHARS, in Monofonto. A glyph wider than the cell (less 2 px) is squeezed to fit.
     Symbols are drawn."""
-    font = ImageFont.truetype(os.path.join(FONTS, 'Oswald-Variable.ttf'), size * K)
-    font.set_variation_by_name(variation)
+    font = ImageFont.truetype(FONT, size * K)
     bb = font.getbbox('H')
     cap = bb[3] - bb[1]
     maxw = (cell_w - 2) * K
@@ -166,8 +166,7 @@ def text_strip(size, variation, cell_w, cell_h, baseline, name, glow, strength):
 
 
 def big_digits():
-    font = ImageFont.truetype(os.path.join(FONTS, 'Oswald-Variable.ttf'), 106 * K)
-    font.set_variation_by_name('SemiBold')
+    font = ImageFont.truetype(FONT, 106 * K)
     cells = []
     for n in range(10):
         im, d = canvas(69, 103)
@@ -308,8 +307,8 @@ def dim_copy(src, dst):
 
 def main():
     big_digits()
-    text_strip(30, 'Medium', 22, 35, 29, 'med-q.png', 1, 0.5)
-    text_strip(23, 'Regular', 16, 26, 22, 'sml-q.png', 1, 0.45)
+    text_strip(30, 22, 35, 29, 'med-q.png', 1, 0.5)
+    text_strip(23, 16, 26, 22, 'sml-q.png', 1, 0.45)
     weather()
     battery()
     bar('goal-q.png', 82, 16, 14, 2, 2)
