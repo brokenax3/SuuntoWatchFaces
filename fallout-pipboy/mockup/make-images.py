@@ -1,6 +1,6 @@
 """Renders the image strips for the Fallout Pip-Boy face (Suunto Race S, 466 x 466, display id q).
 
-Look: an old green CRT. Smooth condensed type with a soft glow, scan lines (every third pixel row dimmer),
+Look: an old green CRT. Smooth condensed type with a thin glow (kept thin so edges stay sharp on the watch),
 a dark screen that glows a little in the middle and fades at the edges, and the Vault Boy mascot, cut from
 the supplied sprite strip (mockup/mascot-strip.jpeg).
 
@@ -16,11 +16,13 @@ Writes into the folder above this one:
   med-q.png   medium font, cells 22 x 35, CHARS below
   sml-q.png   small font, cells 16 x 26, CHARS below
   wx-q.png    weather icons, cells 37 x 37: Suunto weather types 0-8, 9 = no data
-  bat-q.png   body resources bar, 346 x 24: a full 173 px bar, then 173 px of nothing
-  goal-q.png  step goal bar, cells 102 x 16: 0-10 lit segments
+  bat-q.png   body resources bar, 220 x 24: a full 110 px bar, then 110 px of nothing
+  goal-q.png  step goal bar, cells 102 x 16: 0-5 lit segments
   bot-q.png   the Vault Boy mascot, cells 179 x 226: 0 full, 1 high, 2 normal, 3 low, 4 critical,
               5 dead, cut from mockup/mascot-strip.jpeg
-  bg-q.png    the screen: 466 x 466, centre glow fading to the edges, with scan lines
+  sml-d-q.png sml-q.png one alpha level dimmer (24H/12H, today's low)
+  bg-q.png    the screen: 466 x 466, centre glow fading to the edges in scan lines, with the fixed dim parts
+              (lines, frames, ticks, TEMP/GOAL/RES, walking figure) baked in at the places in screen-layout.json
 """
 import math
 import os
@@ -170,7 +172,7 @@ def big_digits():
     for n in range(10):
         im, d = canvas(69, 103)
         d.text((34.5 * K, 96 * K), str(n), font=font, fill=255, anchor='ms')
-        cells.append(finish(down(im, 69, 103), 5, 1.0, True))
+        cells.append(finish(down(im, 69, 103), 2, 0.55, False))
     save_strip(cells, 'big-q.png')
 
 
@@ -183,14 +185,14 @@ def weather():
                 if (icon[row] >> (6 - col)) & 1:
                     x0, y0 = (3.2 + col * 4.3) * K, (3.2 + row * 4.3) * K
                     d.rounded_rectangle([x0, y0, x0 + 3.3 * K, y0 + 3.3 * K], radius=K, fill=255)
-        cells.append(finish(down(im, 37, 37), 2, 0.7, False))
+        cells.append(finish(down(im, 37, 37), 1, 0.5, False))
     save_strip(cells, 'wx-q.png')
 
 
-def bar(name, w, h, seg_w, gap, pad):
-    """11 cells: 0-10 lit segments with a glow; unlit segments as faint outlines."""
+def bar(name, w, h, seg_w, gap, pad, n=5):
+    """n + 1 cells: 0-n lit segments with a glow; unlit segments as faint outlines."""
     cells = []
-    for lit in range(11):
+    for lit in range(n + 1):
         im, d = canvas(w, h)
         for s in range(lit):
             x0 = pad + s * (seg_w + gap)
@@ -198,7 +200,7 @@ def bar(name, w, h, seg_w, gap, pad):
         cell = finish(down(im, w, h), 2, 0.7, False)
         a = cell.getchannel('A')
         al = a.load()
-        for s in range(lit, 10):
+        for s in range(lit, n):
             x0 = pad + s * (seg_w + gap)
             for x in range(x0, x0 + seg_w):
                 for y in range(pad, h - pad):
@@ -210,20 +212,20 @@ def bar(name, w, h, seg_w, gap, pad):
 
 
 def battery():
-    """One continuous bar: the left 173 px are the full bar, the right 173 px are empty. wf.html slides it inside
-    a 173 px window, so the lit part shows as long as the value (left = -(173 - value in px))."""
-    im, d = canvas(346, 24)
-    d.rectangle([2 * K, 5 * K, 170 * K, 19 * K - 1], fill=255)
-    save_strip([finish(down(im, 346, 24), 2, 0.7, True)], 'bat-q.png')
+    """One continuous bar: the left 110 px are the full bar, the right 110 px are empty. wf.html slides it inside
+    a 110 px window, so the lit part shows as long as the value (left = -(110 - value in px))."""
+    im, d = canvas(220, 24)
+    d.rectangle([2 * K, 5 * K, 107 * K, 19 * K - 1], fill=255)
+    save_strip([finish(down(im, 220, 24), 2, 0.7, True)], 'bat-q.png')
 
 
 # ---------- The mascot: Vault Boy, cut from mockup/mascot-strip.jpeg ----------
 # The source is a strip of six illustrated panels (100 % FULL, 75 % HIGH, 50 % NORMAL, 25 % LOW,
 # 10 % CRITICAL, 0 % DEAD) drawn on a black screen. Each panel is cropped to just its figure, the black
 # screen is turned into transparency, and the six figures are scaled by one factor (so their relative sizes
-# are kept) and centred, standing on a common baseline. Unlike every other strip this one keeps its own
-# colours (the blue vault suit, yellow trim, blonde hair, white bandages), so bot-q.png is stored as c64
-# rather than alpha2bit and is not tinted by the watch.
+# are kept) and centred, standing on a common baseline. Like every other strip it is white on transparent,
+# so the watch tints it with the accent colour; the art's own shading (dark suit, bright trim) comes out
+# as different opacity levels.
 MASCOT_BOXES = [
     (70, 470, 450, 1108),     # 0 full: flexing
     (512, 490, 866, 1108),    # 1 high: thumbs up
@@ -238,30 +240,29 @@ MASCOT_BASE = 6                   # px of space under the feet
 
 
 def mascot_cells():
-    """Cuts the six mascot figures out of mockup/mascot-strip.jpeg and returns one 179 x 226 full-colour
-    RGBA cell each, bottom-aligned on a common baseline. The black screen becomes transparent; the art
-    keeps its own colours."""
+    """Cuts the six mascot figures out of mockup/mascot-strip.jpeg and returns one 179 x 226 white cell
+    each (4 alpha levels), bottom-aligned on a common baseline."""
     src = Image.open(os.path.join(HERE, 'mascot-strip.jpeg')).convert('RGB')
-    lo, hi = 22, 150              # the black screen is far darker than the art, so this separates them cleanly
+    lo, hi = 30, 205              # the black screen is far darker than the art, so this separates them cleanly
     lut = [max(0, min(255, int((v - lo) * 255.0 / (hi - lo)))) for v in range(256)]
-    figs = []
-    for b in MASCOT_BOXES:
-        rgb = src.crop(b)
-        f = rgb.convert('RGBA')
-        f.putalpha(rgb.convert('L').point(lut))
-        figs.append(f)
+    figs = [src.crop(b).convert('L').point(lut) for b in MASCOT_BOXES]
     scale = float(MASCOT_TOP) / max(f.height for f in figs)
     cells = []
     for f in figs:
         w = max(1, int(round(f.width * scale)))
         h = max(1, int(round(f.height * scale)))
-        cell = Image.new('RGBA', (MASCOT_W, MASCOT_H), (0, 0, 0, 0))
+        cell = Image.new('L', (MASCOT_W, MASCOT_H), 0)
         cell.paste(f.resize((w, h), Image.LANCZOS), ((MASCOT_W - w) // 2, MASCOT_H - MASCOT_BASE - h))
-        cells.append(cell)
+        cells.append(finish(cell, 0, 0.0, False))
     return cells
 
 
 def background():
+    """The screen in one image, all in the theme colour: a glow fading to the edges, spread over whole pixel rows
+    (scan lines) and kept faint (at most opacity 1/3 on the rows that are lit), with the fixed dim parts baked in
+    one alpha level down from the bright text: the lines, frames, scale ticks, TEMP/GOAL/RES and the walking figure.
+    Their places come from screen-layout.json, which wf.html's generator writes."""
+    import json
     S = 466
     im = Image.new('L', (S, S), 0)
     p = im.load()
@@ -269,18 +270,51 @@ def background():
     for y in range(S):
         for x in range(S):
             r = math.hypot(x - c + 0.5, y - c + 0.5) / c
-            p[x, y] = int(max(0.0, 1.0 - r ** 2.4) * 0.6 * 255)   # at most opacity 170
-    return finish(im, 0, 0, False, rows=True)
+            p[x, y] = int(max(0.0, 1.0 - r ** 2.4) * 0.2 * 255)
+    lv = finish(im, 0, 0, False, rows=True).getchannel('A').point(lambda a: a // 85)
+    q = lv.load()
+    lay = json.load(open(os.path.join(HERE, 'screen-layout.json')))
+    for x, y, w, h in lay['clear']:                     # dark box behind the sun times
+        for yy in range(y, y + h):
+            for xx in range(x, x + w):
+                q[xx, yy] = 0
+    for x, y, w, h, level in lay['lines']:
+        for yy in range(y, y + h):
+            for xx in range(x, x + w):
+                q[xx, yy] = max(q[xx, yy], level)
+    strips = {'sml': (Image.open(os.path.join(ROOT, 'sml-q.png')), 16), 'med': (Image.open(os.path.join(ROOT, 'med-q.png')), 22)}
+    for t in lay['text']:
+        strip, cw = strips[t['strip']]
+        n = CHARS.index(t['ch'])
+        cell = strip.crop((n * cw, 0, (n + 1) * cw, strip.height)).getchannel('A').load()
+        for yy in range(strip.height):
+            for xx in range(cw):
+                v = max(0, cell[xx, yy] // 85 - 1)      # one level dimmer
+                X, Y = t['x'] + xx, t['y'] + yy
+                if 0 <= X < S and 0 <= Y < S:
+                    q[X, Y] = max(q[X, Y], v)
+    out = Image.new('RGBA', (S, S), (255, 255, 255, 0))
+    out.putalpha(lv.point(lambda v: v * 85))
+    return out
+
+
+def dim_copy(src, dst):
+    """The same strip one alpha level down (glow gone, edges and cores dimmer), for dim text that changes."""
+    im = Image.open(os.path.join(ROOT, src)).convert('RGBA')
+    im.putalpha(im.getchannel('A').point(lambda a: max(0, a // 85 - 1) * 85))
+    im.save(os.path.join(ROOT, dst))
+    print('%-10s dim copy of %s' % (dst, src))
 
 
 def main():
     big_digits()
-    text_strip(30, 'Medium', 22, 35, 29, 'med-q.png', 2, 0.75)
-    text_strip(23, 'Regular', 16, 26, 22, 'sml-q.png', 2, 0.65)
+    text_strip(30, 'Medium', 22, 35, 29, 'med-q.png', 1, 0.5)
+    text_strip(23, 'Regular', 16, 26, 22, 'sml-q.png', 1, 0.45)
     weather()
     battery()
-    bar('goal-q.png', 102, 16, 8, 2, 2)
+    bar('goal-q.png', 102, 16, 18, 2, 2)
     save_strip(mascot_cells(), 'bot-q.png')
+    dim_copy('sml-q.png', 'sml-d-q.png')
     save_strip([background()], 'bg-q.png')
 
 

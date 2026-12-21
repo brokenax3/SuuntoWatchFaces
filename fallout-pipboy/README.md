@@ -1,9 +1,10 @@
 # Fallout Pip-Boy watch face (Suunto Race S)
 
 A SuuntoPlus watch face for the Suunto Race S (466 × 466 AMOLED, display id `q`) that looks like an old
-green CRT wrist computer: glowing lime-green condensed type with scan lines, a screen that glows in the middle and fades
-at the edges, and a full-colour Vault Boy mascot in the middle whose pose follows your body resources. The
-right-hand readings sit straight on the screen, and the sun times in a dark framed panel below everything.
+CRT wrist computer in the accent colour you pick on the watch (green gives the phosphor look): glowing lime-green condensed type with scan lines, a screen that glows in the middle and fades
+at the edges, and a Vault Boy mascot in the middle whose pose follows your body resources, drawn in the accent
+colour like everything else. The right-hand readings sit straight on the screen, and the sun times in a dark
+framed panel below everything.
 
 ![Mock-ups at body resources 95 %, 68 %, 45 %, 22 %, 8 % and 0 %: the mascot flexing, giving a thumbs up, hands on hips, slumped, bandaged and finally a gravestone](mockup/sample.png)
 
@@ -13,14 +14,15 @@ right-hand readings sit straight on the screen, and the sun times in a dark fram
 - **Top:** system status icons, the date (`MON 21.12`), then the clock mode (`24H` / `12H`) on the left and
   heart rate on the right (experimental, see below), above a thin header line
 - **Left:** steps, then the time in tall block digits, hours above minutes
-- **Middle:** the Vault Boy mascot, whose pose follows your body resources: flexing at 88 % or more, a thumbs up
-  at 62–87 %, hands on hips at 37–61 %, slumped at 18–36 %, bandaged at 5–17 %, and a gravestone under 5 %.
-  The thresholds sit between the labels on the source art (100 / 75 / 50 / 25 / 10 / 0 %). Without a resources
-  reading it cycles normal / high / low. A tap shows the next pose until the minute changes.
+- **Middle:** the Vault Boy mascot, centred on the screen (window x 144–323), whose pose follows your body
+  resources: flexing at 88 % or more, a thumbs up at 62–87 %, hands on hips at 37–61 %, slumped at 18–36 %,
+  bandaged at 5–17 %, and a gravestone under 5 %. The thresholds sit between the labels on the source art
+  (100 / 75 / 50 / 25 / 10 / 0 %). Without a resources reading it cycles normal / high / low. A tap shows the
+  next pose until the minute changes.
 - **Right:** weather icon with today's high and low, `TEMP`, and `GOAL` (% of your daily step target) with a bar
 - **Bottom:** sunrise (arrow up) and sunset (arrow down) side by side in a framed panel below the clock, the mascot
   and the readings, then a continuous `RES` bar for your body resources in a thin frame
-- **Always-on display:** plain dim green time in the watch's own font, moved a little each minute (as DotMatrix)
+- **Always-on display:** plain time in the theme colour and the watch's own font, moved a little each minute (as DotMatrix)
 
 Package id `zwphos01`, app id `phosph01`, its own ids rather than an official face's, so it doesn't replace
 anything on the watch. That also means the phone app removes it on sync; see
@@ -33,7 +35,7 @@ still installs and updates as before.
 
 | File | What it is |
 | --- | --- |
-| `manifest.json` | App type `watchface`, templates, images (all `alpha2bit` except the mascot's `c64`), empty `complications`, default theme green |
+| `manifest.json` | App type `watchface`, templates, images (all `alpha2bit`), empty `complications`, default theme green |
 | `main.js` | Chooses the view (same as DotMatrix) |
 | `wf.html` | The face |
 | `wf-lowp-q.html` | Always-on view |
@@ -58,42 +60,45 @@ python make-mockup.py styles.json preview.png
 
 ### Images
 
-All the type and bars are white on transparent, with only 4 opacity levels so `alpha2bit` loses nothing. Levels
-are rounded rather than dithered (a dotted dither pattern looked grainy on the watch); only the screen glow
-spreads its in-between levels over whole pixel rows. The whole layout is 8 % larger than the first version,
-scaled about the centre. Type is anti-aliased and gets a soft glow; the time digits and the screen also get
-scan lines (every third pixel row dimmer). The mascot is the one exception: it keeps its own colours and is
-stored as `c64`, not `alpha2bit`.
+All white on transparent, with only 4 opacity levels so `alpha2bit` loses nothing. Levels are rounded rather
+than dithered (a dotted dither pattern looked grainy on the watch); only the screen glow spreads its in-between
+levels over whole pixel rows. The glow round type is kept thin and the time digits have no scan lines: on the
+watch a wide glow rounded to the dimmest level showed as a hard outline, and the stripes made the digits look soft. The whole layout is 8 % larger than the first version, scaled about the centre and moved up 6 px so the gaps above and below match (content runs y 38–428). Type is anti-aliased and gets a soft glow; the time digits and the screen also get
+scan lines (every third pixel row dimmer). The mascot is cut from a supplied sprite strip and shaded by its own
+luminance, so the dark suit reads dimmer than the bright trim under the accent colour.
 
 | Image | Cells | Used for |
 | --- | --- | --- |
-| `bg-q.png` | 466 × 466 | The screen: glow in the middle fading to the edges, shaded with whole rows (scan lines) rather than a dotted pattern (at most opacity 170) |
-| `big-q.png` | 10 × (69 × 103) | Time digits 0–9 (Oswald SemiBold, strong glow) |
+| `bg-q.png` | 466 × 466 | The screen: glow in the middle fading to the edges, shaded with whole rows (scan lines) at opacity 1/3, with every fixed dim part baked in one level below the bright text: header line, scale ticks, sun frame, RES frame, the `TEMP`, `GOAL` and `RES` labels and the walking figure. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
+| `big-q.png` | 10 × (69 × 103) | Time digits 0–9 (Oswald SemiBold, thin glow, no scan lines) |
 | `med-q.png` | 49 × (22 × 35) | Steps, heart rate, temperature, goal % (Oswald Medium, wide glyphs squeezed to the cell) |
-| `sml-q.png` | 49 × (16 × 26) | Date, labels, high/low, sun times (Oswald Regular) |
+| `sml-q.png` | 49 × (16 × 26) | Date, today's high, sun times (Oswald Regular) |
+| `sml-d-q.png` | 49 × (16 × 26) | `sml-q.png` one alpha level dimmer, for `24H`/`12H` and today's low |
 | `wx-q.png` | 10 × (37 × 37) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
-| `bat-q.png` | 346 × 24 | Body resources bar: a full 173 px bar, then 173 px of nothing. It slides in a 173 px window (left = −(173 − resources px)), so the bar grows continuously, 1.73 px per % |
-| `goal-q.png` | 11 × (102 × 16) | Step goal bar, 0–10 lit segments |
-| `bot-q.png` | 6 × (179 × 226) | The Vault Boy mascot in full colour (stored as `c64`), cut from `mockup/mascot-strip.jpeg`: full, high, normal, low, critical, dead |
+| `bat-q.png` | 220 × 24 | Body resources bar: a full 110 px bar, then 110 px of nothing. It slides in a 110 px window (left = −(110 − resources px)), so the bar grows continuously, 1.1 px per %. The RES row is centred and narrower than the sun row, since the circle narrows there |
+| `goal-q.png` | 6 × (102 × 16) | Step goal bar, 0–5 lit segments, one per 20 % |
+| `bot-q.png` | 6 × (179 × 226) | The Vault Boy mascot, cut from `mockup/mascot-strip.jpeg`: full, high, normal, low, critical, dead |
 
 `med-q.png` and `sml-q.png` cells: 0–9 digits, 10–35 A–Z, 36 `:`, 37 blank, 38 `-`, 39 degree sign, 40 `%`,
 41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block. In `wf.html` strings
 the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart, `@` walking figure, `#` block.
 
-**Size:** stored as alpha2bit the other images take about 96 KB, and the full-colour mascot converts to about
-52 KB as `c64`; the built face is about 190 KB. The screen image alone is 54 KB. If the face is slow or runs
-out of memory, delete the `<img id="crt" ...>` line in `wf.html` (and `bg-q.png` from the manifest) first: the
-face still works on the plain dark background.
+**Size:** stored as alpha2bit the images take about 159 KB, about three times DotMatrix's; the screen image alone is
+54 KB. If the face is slow or runs out of memory, delete the `<img id="crt" ...>` line in `wf.html` (and
+`bg-q.png` from the manifest) first: the face still works on the plain dark background.
 
 ### Colour
 
-Every image has an inline colour: bright `#66FF3D`, dim `#2F9E22`, screen glow `#1F5910`. Suunto's own Race 2
-face sets a colour on an image this way, but it hasn't been tried in this repo. As a fallback the images also
-have class `t-color` (the theme colour, so choose the green theme), and the screen image `c-grey`. The base
-background, frame lines and panels (`#041203` with `#1E6A16` edges) are `<div>`s with `background-color`.
+Every image has class `t-color` and no colour of its own, so the accent colour you pick for the face on the watch
+colours all of it (green gives the phosphor look; the default theme is green). The images are white, so a part
+can't take a second colour: the dim parts are dim in the images instead. Fixed ones (lines, frames, ticks, labels,
+the walking figure) are baked into `bg-q.png`, and changing dim text uses `sml-d-q.png`. The only `<div>` with a
+colour is the black background. Preview it in another colour with
+`python make-mockup.py styles.json preview.png FF8A1F`.
 
-The mascot (`bot-q.png`) is the exception: it is a full-colour `c64` image given a white colour, so the watch
-should draw it in its own colours rather than tint it.
+The mascot is white on transparent like everything else, so it takes the accent colour too. Its dark suit, blonde
+hair and yellow trim were drawn in different colours in the source art; those become different opacity levels, so
+the mascot still reads as shaded rather than a flat silhouette.
 
 ## Data
 
@@ -119,8 +124,8 @@ other than Hz (values under 5 are taken as Hz and multiplied by 60), adjust `onH
 ## Power
 
 On AMOLED, only lit pixels draw power, roughly in proportion to their light. Measured on the mock-up, the screen
-glow (`bg-q.png`) was about **23 %** of the face's light at its first strength. It is now dimmed to half its light (each colour
-channel × 0.73) (about 12 % less light for the whole face). The
+glow (`bg-q.png`) was about **23 %** of the face's light at its first strength. It is now dimmed to about half (lit rows at
+opacity 1/3, fewer of them towards the edges), about 12 % less light for the whole face. The
 full face only shows for the seconds after you raise your wrist; the always-on view is plain dim time either way.
 So removing the glow altogether would cut the display's light-dependent draw by roughly another eighth while the face is up, which
 over a day is likely too small to notice. The scan lines in the type *remove* light, so dropping them
@@ -152,6 +157,9 @@ goal, sunrise/sunset and body resources all show. Heart rate shows `--`, so that
 
 ## Not tried on the watch yet
 
-- The full-colour mascot: `bot-q.png` is stored as `c64` instead of `alpha2bit`, and the watch is asked not to tint it (white `color`). If it shows tinted or blank, the fallback is an `alpha2bit` mascot
-- The heart rate path, and the forecast / sunrise / sunset / body resources paths on the Race S (seen working on a Vertical 2 face). Body resources are requested after everything but heart rate, so if the watch rejects them, only the bar stays empty and the mascot falls back to cycling normal / high / low
+- This larger version (about 159 KB of images)
+- The accent colour on every part (before, the colours were fixed in the face)
+- The mascot tinted with the accent colour (it used to be a full-colour `c64` image). Its shading comes from
+  luminance, so a very dark accent could make the dark suit hard to see; the fallback is to lighten the mascot's
+  cut-out (`lo`/`hi` in `mascot_cells()`)
 - The status icons moved to the top (`top:20px`)

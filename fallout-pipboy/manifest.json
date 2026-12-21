@@ -65,6 +65,10 @@
       "type": "alpha2bit"
     },
     {
+      "name": "sml-d-q.png",
+      "type": "alpha2bit"
+    },
+    {
       "name": "wx-q.png",
       "type": "alpha2bit"
     },
@@ -78,7 +82,7 @@
     },
     {
       "name": "bot-q.png",
-      "type": "c64"
+      "type": "alpha2bit"
     }
   ],
   "complications": [],
