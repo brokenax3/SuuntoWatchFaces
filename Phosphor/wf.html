@@ -6,7 +6,7 @@
                   is reached, asleep from 23:00 to 06:00; a tap shows the next pose
        look       an old green CRT: glowing condensed type, scan lines, a screen that fades at the edges
        right      weather icon with today's high and low, TEMP, step GOAL % with a bar
-       bottom     sunrise and sunset side by side, then the BAT bar along the bottom
+       bottom     sunrise and sunset side by side below everything, then the BAT bar
 
      Drawn like DotMatrix: image strips slid inside small clipping windows with setStyle('#id', 'left', ...),
      no canvases. All strips are white alpha2bit images made by mockup/make-images.py:
@@ -309,16 +309,12 @@
   <div style="left:82px; top:124px; width:2px; height:12px; background-color:#2F9E22;"></div>
   <div style="left:382px; top:110px; width:2px; height:16px; background-color:#2F9E22;"></div>
 
-  <!-- PANELS: a thin frame round the right-hand readings, a dark framed box behind the sun times -->
-  <div style="left:328px; top:126px; width:112px; height:1px; background-color:#1E6A16;"></div>
-  <div style="left:328px; top:323px; width:112px; height:1px; background-color:#1E6A16;"></div>
-  <div style="left:328px; top:126px; width:1px; height:198px; background-color:#1E6A16;"></div>
-  <div style="left:439px; top:126px; width:1px; height:198px; background-color:#1E6A16;"></div>
-  <div style="left:206px; top:332px; width:198px; height:36px; background-color:#041203;"></div>
-  <div style="left:206px; top:332px; width:198px; height:1px; background-color:#1E6A16;"></div>
-  <div style="left:206px; top:367px; width:198px; height:1px; background-color:#1E6A16;"></div>
-  <div style="left:206px; top:332px; width:1px; height:36px; background-color:#1E6A16;"></div>
-  <div style="left:403px; top:332px; width:1px; height:36px; background-color:#1E6A16;"></div>
+  <!-- PANEL: a dark framed box behind the sun times -->
+  <div style="left:132px; top:371px; width:202px; height:36px; background-color:#041203;"></div>
+  <div style="left:132px; top:371px; width:202px; height:1px; background-color:#1E6A16;"></div>
+  <div style="left:132px; top:406px; width:202px; height:1px; background-color:#1E6A16;"></div>
+  <div style="left:132px; top:371px; width:1px; height:36px; background-color:#1E6A16;"></div>
+  <div style="left:333px; top:371px; width:1px; height:36px; background-color:#1E6A16;"></div>
 
   <!-- SCALE: tick marks down the left edge, longer in the middle -->
   <div style="left:56px; top:200px; width:7px; height:2px; background-color:#2F9E22;"></div>
@@ -406,30 +402,30 @@
   <div style="left:393px; top:266px; width:20px; height:32px;"><img id="g3" class="t-color" src="med-q.png" style="left:-740px; color:#66FF3D;" /></div>
   <div style="left:336px; top:300px; width:102px; height:16px;"><img id="gb" class="t-color" src="goal-q.png" style="color:#66FF3D;" /></div>
 
-  <!-- SUN: sunrise (^) and sunset (_) side by side, top 338, in their panel -->
-  <div style="left:214px; top:338px; width:15px; height:24px;"><img id="sr0" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
-  <div style="left:228px; top:338px; width:15px; height:24px;"><img id="sr1" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
-  <div style="left:242px; top:338px; width:15px; height:24px;"><img id="sr2" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
-  <div style="left:256px; top:338px; width:15px; height:24px;"><img id="sr3" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
-  <div style="left:270px; top:338px; width:15px; height:24px;"><img id="sr4" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
-  <div style="left:284px; top:338px; width:15px; height:24px;"><img id="sr5" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
-  <div style="left:312px; top:338px; width:15px; height:24px;"><img id="ss0" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
-  <div style="left:326px; top:338px; width:15px; height:24px;"><img id="ss1" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
-  <div style="left:340px; top:338px; width:15px; height:24px;"><img id="ss2" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
-  <div style="left:354px; top:338px; width:15px; height:24px;"><img id="ss3" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
-  <div style="left:368px; top:338px; width:15px; height:24px;"><img id="ss4" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
-  <div style="left:382px; top:338px; width:15px; height:24px;"><img id="ss5" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
+  <!-- SUN: sunrise (^) and sunset (_) side by side, top 377, below the clock, Blip and the readings -->
+  <div style="left:142px; top:377px; width:15px; height:24px;"><img id="sr0" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
+  <div style="left:156px; top:377px; width:15px; height:24px;"><img id="sr1" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
+  <div style="left:170px; top:377px; width:15px; height:24px;"><img id="sr2" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
+  <div style="left:184px; top:377px; width:15px; height:24px;"><img id="sr3" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
+  <div style="left:198px; top:377px; width:15px; height:24px;"><img id="sr4" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
+  <div style="left:212px; top:377px; width:15px; height:24px;"><img id="sr5" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
+  <div style="left:240px; top:377px; width:15px; height:24px;"><img id="ss0" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
+  <div style="left:254px; top:377px; width:15px; height:24px;"><img id="ss1" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
+  <div style="left:268px; top:377px; width:15px; height:24px;"><img id="ss2" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
+  <div style="left:282px; top:377px; width:15px; height:24px;"><img id="ss3" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
+  <div style="left:296px; top:377px; width:15px; height:24px;"><img id="ss4" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
+  <div style="left:310px; top:377px; width:15px; height:24px;"><img id="ss5" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
 
-  <!-- BATTERY BAR: label (dim), a thin frame, and a 160 x 22 window onto bat-q.png (a full bar then empty space);
+  <!-- BATTERY BAR (top 415): label (dim), a thin frame, and a 160 x 22 window onto bat-q.png (a full bar then empty space);
        left = -(160 - charge px), so the bar grows continuously -->
-  <div style="left:132px; top:398px; width:15px; height:24px;"><img id="a20" class="t-color" src="sml-q.png" style="left:-555px; color:#2F9E22;" /></div>
-  <div style="left:146px; top:398px; width:15px; height:24px;"><img id="a21" class="t-color" src="sml-q.png" style="left:-555px; color:#2F9E22;" /></div>
-  <div style="left:160px; top:398px; width:15px; height:24px;"><img id="a22" class="t-color" src="sml-q.png" style="left:-555px; color:#2F9E22;" /></div>
-  <div style="left:178px; top:397px; width:164px; height:1px; background-color:#2F9E22;"></div>
-  <div style="left:178px; top:418px; width:164px; height:1px; background-color:#2F9E22;"></div>
-  <div style="left:178px; top:397px; width:1px; height:22px; background-color:#2F9E22;"></div>
-  <div style="left:341px; top:397px; width:1px; height:22px; background-color:#2F9E22;"></div>
-  <div style="left:180px; top:396px; width:160px; height:22px;"><img id="bar" class="t-color" src="bat-q.png" style="left:-160px; color:#66FF3D;" /></div>
+  <div style="left:132px; top:415px; width:15px; height:24px;"><img id="a20" class="t-color" src="sml-q.png" style="left:-555px; color:#2F9E22;" /></div>
+  <div style="left:146px; top:415px; width:15px; height:24px;"><img id="a21" class="t-color" src="sml-q.png" style="left:-555px; color:#2F9E22;" /></div>
+  <div style="left:160px; top:415px; width:15px; height:24px;"><img id="a22" class="t-color" src="sml-q.png" style="left:-555px; color:#2F9E22;" /></div>
+  <div style="left:178px; top:416px; width:164px; height:1px; background-color:#2F9E22;"></div>
+  <div style="left:178px; top:437px; width:164px; height:1px; background-color:#2F9E22;"></div>
+  <div style="left:178px; top:416px; width:1px; height:22px; background-color:#2F9E22;"></div>
+  <div style="left:341px; top:416px; width:1px; height:22px; background-color:#2F9E22;"></div>
+  <div style="left:180px; top:415px; width:160px; height:22px;"><img id="bar" class="t-color" src="bat-q.png" style="left:-160px; color:#66FF3D;" /></div>
 
   <!-- TAP the robot to make it wave (a separate empty div on top, as DotMatrix's chart tap) -->
   <div style="left:178px; top:124px; width:156px; height:196px;" onTap="tapBot();"></div>

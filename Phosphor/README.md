@@ -3,7 +3,7 @@
 A SuuntoPlus watch face for the Suunto Race S (466 × 466 AMOLED, display id `q`) that looks like an old
 green CRT wrist computer: glowing lime-green condensed type with scan lines, a screen that glows in the middle and fades
 at the edges, and Blip, a 1950s-style tin-toy robot of our own, drawn solid like a cartoon, in the middle. The right-hand
-readings sit in a thin frame, and the sun times in a dark framed panel.
+readings sit straight on the screen, and the sun times in a dark framed panel below everything.
 
 ![Mock-up at 11:09, 6:40 (12 h clock), 15:02 and 23:30, showing four of Blip's poses](mockup/sample.png)
 
@@ -16,7 +16,8 @@ readings sit in a thin frame, and the sun times in a dark framed panel.
 - **Middle:** Blip the robot, in five poses: idle, waving or walking (changing each minute), jumping for joy once
   you reach your step goal, and asleep from 23:00 to 06:00. A tap shows the next pose until the minute changes.
 - **Right:** weather icon with today's high and low, `TEMP`, and `GOAL` (% of your daily step target) with a bar
-- **Bottom:** sunrise (arrow up) and sunset (arrow down) side by side, then a continuous `BAT` bar in a thin frame
+- **Bottom:** sunrise (arrow up) and sunset (arrow down) side by side in a framed panel below the clock, Blip and
+  the readings, then a continuous `BAT` bar in a thin frame
 - **Always-on display:** plain dim green time in the watch's own font, moved a little each minute (as DotMatrix)
 
 Package id `zwphos01`, app id `phosph01`, its own ids rather than an official face's, so it doesn't replace
