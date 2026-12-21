@@ -120,7 +120,7 @@ The same as DotMatrix (see its README for the editor patch and the command line)
 
 ## Not tried on the watch yet
 
-- That the build accepts it, and how fast it draws (75 image windows against DotMatrix's 42, and twice the image memory, see Size above)
+- That the build accepts it, and how fast it draws (71 image windows against DotMatrix's 42, and twice the image memory, see Size above)
 - Inline colours on images, the full-screen screen image and background `<div>`
 - The heart rate path, and the forecast / sunrise / sunset / battery paths on the Race S
 - The status icons moved to the top (`top:20px`)
