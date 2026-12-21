@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 S = 466
+COLOR_STRIPS = {'bot-q.png'}   # stored as c64, not tinted
 
 
 def px(style, prop):
@@ -50,8 +51,11 @@ def main(styles_path, out_path):
         if w is None:
             w, h = im.size
         crop = im.crop((int(-left), 0, int(-left) + w, h))
-        tint = Image.new('RGB', (w, h), colour(style))
-        img.paste(tint, (int(x), int(y)), crop.getchannel('A'))
+        if src in COLOR_STRIPS:                      # c64 strips keep their own colours
+            img.paste(crop, (int(x), int(y)), crop)
+        else:
+            tint = Image.new('RGB', (w, h), colour(style))
+            img.paste(tint, (int(x), int(y)), crop.getchannel('A'))
 
     # windows (div + img), plain images and background divs, in document order
     pat = re.compile(r'<div style="([^"]*)"[^>]*>\s*<img id="([^"]+)"[^>]*src="([^"]+)" style="([^"]*)"\s*/>\s*</div>'

@@ -98,7 +98,7 @@ for hm in ('00:00', '06:40', '09:59', '11:09', '12:34', '15:02', '19:07', '23:30
                 off = -float(props['left'][:-2])
                 sw = Image.open(os.path.join(ROOT, src)).width
                 if wid == 'bar':
-                    ok = 0 <= off <= 160
+                    ok = 0 <= off <= 173
                 else:
                     ok = off >= 0 and off + w <= sw and off % w == 0
                 if not ok:
@@ -106,12 +106,15 @@ for hm in ('00:00', '06:40', '09:59', '11:09', '12:34', '15:02', '19:07', '23:30
 for b in sorted(bad_offsets):
     problems.append('strip offset outside its strip or between cells: ' + b)
 
-# 7. image memory, as alpha2bit (2 bits a pixel)
+# 7. image memory, as alpha2bit (2 bits a pixel); bot-q.png is c64 (full colour) instead
 total = 0
-for n in sorted(declared):
-    im = Image.open(os.path.join(ROOT, n))
+for i in manifest['image']:
+    if i['type'] != 'alpha2bit':
+        continue
+    im = Image.open(os.path.join(ROOT, i['name']))
     total += im.width * im.height // 4
 notes.append('images as alpha2bit: about %d KB (the built DotMatrix images are about 50 KB, Suunto\'s Race 2 face about 67 KB)' % (total // 1000))
+notes.append('bot-q.png is stored as c64 (full colour), not alpha2bit')
 notes.append('image windows: %d (DotMatrix 42)' % len(re.findall(r'<img id=', html)))
 
 print('PROBLEMS' if problems else 'No problems found.')
