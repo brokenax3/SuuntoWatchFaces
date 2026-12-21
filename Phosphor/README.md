@@ -13,7 +13,7 @@ readings sit straight on the screen, and the sun times in a dark framed panel be
 - **Top:** system status icons, the date (`MON 21.12`), then the clock mode (`24H` / `12H`) on the left and
   heart rate on the right (experimental, see below), above a thin header line
 - **Left:** steps, then the time in tall block digits, hours above minutes
-- **Middle:** Blip the robot, centred on the screen (window x 144–323; draw each pose centred in its 179 px cell), whose pose follows your body resources: waving or jumping for joy at 75 % or more,
+- **Middle:** Blip the robot, centred on the screen in a 200 × 252 window (x 133–333, between the header line and the sun times; draw each pose centred in its 200 px cell), whose pose follows your body resources: waving or jumping for joy at 75 % or more,
   idle or walking at 50–74 %, tired (heavy eyelids, a drooping antenna, a bead of sweat) at 25–49 %, and asleep
   under 25 %. Without a resources reading it stands, waves and walks in turn. A tap shows the next pose until the
   minute changes.
@@ -70,7 +70,7 @@ scan lines (every third pixel row dimmer).
 | `wx-q.png` | 10 × (37 × 37) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
 | `bat-q.png` | 220 × 24 | Body resources bar: a full 110 px bar, then 110 px of nothing. It slides in a 110 px window (left = −(110 − resources px)), so the bar grows continuously, 1.1 px per %. The RES row is centred and narrower than the sun row, since the circle narrows there |
 | `goal-q.png` | 6 × (82 × 16) | Step goal bar, 0–5 lit segments, one per 20 % |
-| `bot-q.png` | 6 × (179 × 226) | Blip, solid with dark details: idle, waving, jumping, walking, asleep, tired |
+| `bot-q.png` | 6 × (200 × 252) | The mascot, one pose per cell: idle, waving, jumping, walking, asleep, tired. `make-images.py` never writes it; it draws Blip, solid with dark details, to `mockup/blip-q.png`, so copy that over to use Blip |
 
 `med-q.png` and `sml-q.png` cells: 0–9 digits, 10–35 A–Z, 36 `:`, 37 blank, 38 `-`, 39 degree sign, 40 `%`,
 41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block. In `wf.html` strings

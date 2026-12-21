@@ -14,7 +14,7 @@
        sml-q.png  small font, cells 16 x 26              sml-d-q.png the same, one level dimmer
        wx-q.png   weather icons, cells 37 x 37 (0-8, 9 = no data)
        bat-q.png  body resources bar, 220 x 24    goal-q.png step goal bar, cells 82 x 16 (0-5)
-       bot-q.png  the robot, cells 179 x 226 (0 idle, 1 waving, 2 jumping, 3 walking, 4 asleep, 5 tired)
+       bot-q.png  the mascot, cells 200 x 252 (Blip's poses: 0 idle, 1 waving, 2 jumping, 3 walking, 4 asleep, 5 tired)
        bg-q.png   the screen glow with scan lines, plus the dim lines, frames, ticks, TEMP/GOAL/RES and the
                   walking figure baked in, 466 x 466 (their places are in mockup/screen-layout.json)
      Cells of med-q.png and sml-q.png: 0-9 digits, 10-35 A-Z, then the characters in CH below.
@@ -131,7 +131,7 @@
     }
     function setBot() {
       if (!now) return;
-      sty('#bot', 'left', (-179 * pose()) + 'px');
+      sty('#bot', 'left', (-200 * pose()) + 'px');
     }
     function tapBot() {
       TAPN = TAPN + 1;
@@ -362,8 +362,9 @@
   <div style="left:86px; top:243px; width:69px; height:103px;">
     <img id="m" class="t-color" src="big-q.png" style="visibility:hidden;" /></div>
 
-  <!-- ROBOT: 179 x 226 window onto bot-q.png (6 poses), centred on the screen (x 144-323) -->
-  <div style="left:144px; top:127px; width:179px; height:226px;">
+  <!-- MASCOT: 200 x 252 window onto bot-q.png (6 poses), centred on the screen (x 133-333), filling the gap between
+       the header line and the sun times -->
+  <div style="left:133px; top:114px; width:200px; height:252px;">
     <img id="bot" class="t-color" src="bot-q.png" style="" /></div>
 
   <!-- WEATHER: icon (no data = cell 9 = 333 px); today's high (^) and low (_) beside it -->
@@ -411,7 +412,7 @@
   <div style="left:202px; top:416px; width:110px; height:24px;"><img id="bar" class="t-color" src="bat-q.png" style="left:-110px;" /></div>
 
   <!-- TAP the robot to make it wave (a separate empty div on top, as DotMatrix's chart tap) -->
-  <div style="left:144px; top:126px; width:179px; height:226px;" onTap="tapBot();"></div>
+  <div style="left:133px; top:114px; width:200px; height:252px;" onTap="tapBot();"></div>
 
   <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
   <:statusIcons style="#positionStyle{top:20px;left:218px;}" />

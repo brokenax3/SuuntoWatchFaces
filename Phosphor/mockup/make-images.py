@@ -18,7 +18,8 @@ Writes into the folder above this one:
   wx-q.png    weather icons, cells 37 x 37: Suunto weather types 0-8, 9 = no data
   bat-q.png   body resources bar, 220 x 24: a full 110 px bar, then 110 px of nothing
   goal-q.png  step goal bar, cells 82 x 16: 0-5 lit segments
-  bot-q.png   Blip the robot, cells 179 x 226: 0 idle, 1 waving, 2 jumping for joy, 3 walking, 4 asleep,
+  blip-q.png  Blip the robot, cells 200 x 252, written to mockup/ (never over ../bot-q.png, which may hold your own
+              mascot; copy it there to use Blip): 0 idle, 1 waving, 2 jumping for joy, 3 walking, 4 asleep,
               5 tired
   sml-d-q.png sml-q.png one alpha level dimmer (24H/12H, today's low)
   bg-q.png    the screen: 466 x 466, centre glow fading to the edges in scan lines, with the fixed dim parts
@@ -97,12 +98,12 @@ def down(im, w, h):
     return im.resize((w, h), Image.LANCZOS)
 
 
-def save_strip(cells, name):
+def save_strip(cells, name, folder=ROOT):
     w, h = cells[0].size
     out = Image.new('RGBA', (w * len(cells), h), (255, 255, 255, 0))
     for i, c in enumerate(cells):
         out.paste(c, (i * w, 0))
-    out.save(os.path.join(ROOT, name))
+    out.save(os.path.join(folder, name))
     print('%-10s %d cells of %d x %d' % (name, len(cells), w, h))
 
 
@@ -220,11 +221,11 @@ def battery():
 
 
 # ---------- Blip: a 1950s tin-toy robot, our own design, drawn solid with dark details ----------
-# Six poses in one strip (cells 179 x 226): 0 idle (hand on hip), 1 waving, 2 jumping for joy,
+# Six poses in one strip (cells 200 x 252): 0 idle (hand on hip), 1 waving, 2 jumping for joy,
 # 3 walking, 4 asleep, 5 tired. Each is built from the same parts: a head (tilted per pose), a body, arms and legs
 # given as point lists, and extras (motion lines, sparkles, Zzz).
 BW, BH = 156, 196      # drawing units
-OUT_W, OUT_H = 179, 226   # the cells, drawn about 15 % larger than the units
+OUT_W, OUT_H = 200, 252   # the cells, drawn about 28 % larger than the units
 ON, OFF = 255, 0
 
 POSES = {
@@ -441,7 +442,7 @@ def main():
     weather()
     battery()
     bar('goal-q.png', 82, 16, 14, 2, 2)
-    save_strip([robot(n) for n in range(6)], 'bot-q.png')
+    save_strip([robot(n) for n in range(6)], 'blip-q.png', HERE)   # not bot-q.png: that is the face's mascot
     dim_copy('sml-q.png', 'sml-d-q.png')
     save_strip([background()], 'bg-q.png')
 
