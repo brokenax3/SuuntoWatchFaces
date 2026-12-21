@@ -3,9 +3,8 @@
 This folder is for a backup of the **official Modern analog watch face** that came on the Suunto Race S,
 package id **`zw6qqp01`**.
 
-Keep the official bundle here as `zw6qqp01.wfa` (alongside this file), the way the official Race 2 face is kept
-in `../Race2/zwxa3h01.wfa`. It is **not** in the repository yet, because the package only lives on the watch;
-download it once from the watch as below and it will be safe here.
+The official bundle is kept here as `zw6qqp01.wfa`, alongside this file, the way the official Race 2 face is
+kept in `../Race2/zwxa3h01.wfa`. It was downloaded from the watch (see below).
 
 ## Why
 
