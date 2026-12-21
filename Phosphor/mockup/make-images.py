@@ -2,13 +2,13 @@
 
 Look: an old green CRT. Smooth condensed type with a soft glow, scan lines (every third pixel row dimmer),
 a dark screen that glows a little in the middle and fades at the edges, and Blip, a 1950s-style tin-toy
-robot drawn as line art with dim fills.
+robot drawn solid with dark details.
 
 Every image is white on a transparent background with only 4 opacity levels (0, 85, 170, 255), so it can be
 stored as alpha2bit; soft parts (glow, background) are dithered. The watch tints each image by its colour.
 
-Fonts (SIL Open Font License, copies and licences in fonts/): Oswald for the time, Share Tech Mono for
-everything else. Symbols (degree, arrows, heart, walking figure) are drawn here.
+Font (SIL Open Font License, copy and licence in fonts/): Oswald, SemiBold for the time, Medium and
+Regular for the rest. Symbols (degree, arrows, heart, walking figure) are drawn here.
 
 Run with Python 3 and Pillow:  python make-images.py
 Writes into the folder above this one:
@@ -128,17 +128,26 @@ def symbol(d, name, x0, y0, s, stroke):
         d.rectangle([x0 + s * 0.1, y0, x0 + s * 0.9, y0 + s], fill=255)
 
 
-def text_strip(font_file, size, cell_w, cell_h, baseline, name, glow, strength):
-    """One cell per entry of CHARS. Letters come from the font, symbols are drawn."""
-    font = ImageFont.truetype(os.path.join(FONTS, font_file), size * K)
+def text_strip(size, variation, cell_w, cell_h, baseline, name, glow, strength):
+    """One cell per entry of CHARS, in Oswald. A glyph wider than the cell (less 2 px) is squeezed to fit.
+    Symbols are drawn."""
+    font = ImageFont.truetype(os.path.join(FONTS, 'Oswald-Variable.ttf'), size * K)
+    font.set_variation_by_name(variation)
     bb = font.getbbox('H')
     cap = bb[3] - bb[1]
+    maxw = (cell_w - 2) * K
     cells = []
     for ch in CHARS:
         im, d = canvas(cell_w, cell_h)
         if len(ch) == 1:
             if ch != ' ':
-                d.text((cell_w * K / 2, baseline * K), ch, font=font, fill=255, anchor='ms')
+                wide = Image.new('L', (cell_w * K * 3, cell_h * K), 0)
+                ImageDraw.Draw(wide).text((cell_w * K * 1.5, baseline * K), ch, font=font, fill=255, anchor='ms')
+                box = wide.getbbox()
+                g = wide.crop((box[0], 0, box[2], cell_h * K))
+                if g.width > maxw:
+                    g = g.resize((maxw, g.height), Image.LANCZOS)
+                im.paste(g, ((cell_w * K - g.width) // 2, 0))
         else:
             symbol(d, ch, cell_w * K / 2 - cap / 2, baseline * K - cap, cap, max(K, int(size * K * 0.09)))
         cells.append(finish(down(im, cell_w, cell_h), glow, strength, False))
@@ -152,7 +161,7 @@ def big_digits():
     for n in range(10):
         im, d = canvas(68, 101)
         d.text((34 * K, 94 * K), str(n), font=font, fill=255, anchor='ms')
-        cells.append(finish(down(im, 68, 101), 4, 0.85, True))
+        cells.append(finish(down(im, 68, 101), 5, 1.0, True))
     save_strip(cells, 'big-q.png')
 
 
@@ -199,76 +208,76 @@ def battery():
     save_strip([finish(down(im, 320, 22), 2, 0.7, True)], 'bat-q.png')
 
 
-# ---------- Blip: a 1950s tin-toy robot, our own design ----------
+# ---------- Blip: a 1950s tin-toy robot, our own design, drawn solid with dark details ----------
 def robot(waving):
     W, H = 130, 160
     im, d = canvas(W, H)
-    fill_im, fd = canvas(W, H)            # dim fills, kept apart so the outlines stay bright
     k = K
-    lw = 3 * k
 
     def P(*pts):
         return [v * k for v in pts]
 
-    # antenna with a ball on top
-    d.line(P(65, 24, 65, 11), fill=255, width=2 * k)
-    fd.ellipse(P(60, 2, 70, 12), fill=255)
-    d.ellipse(P(60, 2, 70, 12), outline=255, width=2 * k)
-    # ear bolts
+    ON, OFF = 255, 0
+    # antenna with a ball
+    d.line(P(65, 24, 65, 10), fill=ON, width=3 * k)
+    d.ellipse(P(59, 1, 71, 13), fill=ON)
+    d.ellipse(P(62, 4, 66, 8), fill=OFF)                     # shine
+    # ear bolts and head
     for cx in (30, 100):
-        d.ellipse(P(cx - 5, 39, cx + 5, 49), outline=255, width=2 * k)
-    # head
-    fd.rounded_rectangle(P(35, 23, 95, 67), radius=13 * k, fill=255)
-    d.rounded_rectangle(P(35, 23, 95, 67), radius=13 * k, outline=255, width=lw)
-    # eyes: round with pupils, or happy arcs while waving
+        d.ellipse(P(cx - 6, 38, cx + 6, 50), fill=ON)
+        d.line(P(cx - 3, 44, cx + 3, 44), fill=OFF, width=k)
+    d.rounded_rectangle(P(35, 22, 95, 68), radius=13 * k, fill=ON)
+    d.line(P(41, 28, 52, 26), fill=OFF, width=2 * k)          # shine on the head
+    # eyes
     for cx in (52, 78):
         if waving:
-            d.arc(P(cx - 9, 34, cx + 9, 52), 200, 340, fill=255, width=lw)
+            d.arc(P(cx - 9, 33, cx + 9, 53), 200, 340, fill=OFF, width=3 * k)
         else:
-            d.ellipse(P(cx - 9, 31, cx + 9, 49), outline=255, width=lw)
-            d.ellipse(P(cx - 2, 37, cx + 6, 45), fill=255)
-    # grin with teeth
-    d.rounded_rectangle(P(46, 53, 84, 62), radius=4 * k, outline=255, width=2 * k)
-    for x in (54, 61, 69, 76):
-        d.line(P(x, 54, x, 61), fill=255, width=2 * k)
-    # neck
-    d.rectangle(P(58, 67, 72, 73), outline=255, width=2 * k)
-    # body with a chest panel, two dials and a grille
-    fd.rounded_rectangle(P(30, 73, 100, 128), radius=15 * k, fill=255)
-    d.rounded_rectangle(P(30, 73, 100, 128), radius=15 * k, outline=255, width=lw)
-    d.rounded_rectangle(P(42, 82, 88, 104), radius=5 * k, outline=255, width=2 * k)
-    for cx, ang in ((54, 220), (76, 320)):
-        d.ellipse(P(cx - 7, 86, cx + 7, 100), outline=255, width=2 * k)
-        a = math.radians(ang)
-        d.line(P(cx, 93, cx + 6 * math.cos(a), 93 + 6 * math.sin(a)), fill=255, width=2 * k)
-    for y in (111, 116, 121):
-        d.line(P(44, y, 86, y), fill=255, width=2 * k)
-    # left arm hanging, claw hand
-    d.line(P(32, 82, 18, 106, 20, 113), fill=255, width=6 * k, joint='curve')
-    d.arc(P(10, 110, 30, 130), 300, 240, fill=255, width=3 * k)
-    # right arm: on the hip, or raised and waving
+            d.ellipse(P(cx - 9, 31, cx + 9, 49), fill=OFF)
+            d.ellipse(P(cx - 2, 36, cx + 6, 44), fill=ON)
+    # big grin with teeth
     if waving:
-        d.line(P(98, 82, 114, 64, 118, 44), fill=255, width=6 * k, joint='curve')
-        d.ellipse(P(110, 28, 126, 44), outline=255, width=3 * k)
-        for ang in (-150, -110, -70):
-            a = math.radians(ang)
-            d.line(P(118 + 12 * math.cos(a), 36 + 12 * math.sin(a), 118 + 17 * math.cos(a), 36 + 17 * math.sin(a)),
-                   fill=255, width=2 * k)
+        d.chord(P(44, 46, 86, 66), 0, 180, fill=OFF)
+        for x in (54, 61, 69, 76):
+            d.line(P(x, 56, x, 62), fill=ON, width=k)
     else:
-        d.line(P(98, 82, 116, 98, 102, 113), fill=255, width=6 * k, joint='curve')
+        d.rounded_rectangle(P(45, 53, 85, 63), radius=4 * k, fill=OFF)
+        for x in (53, 61, 69, 77):
+            d.line(P(x, 54, x, 62), fill=ON, width=2 * k)
+    # neck
+    d.rectangle(P(57, 68, 73, 75), fill=ON)
+    d.line(P(57, 71, 73, 71), fill=OFF, width=k)
+    # body with a chest panel, two dials and a grille cut in
+    d.rounded_rectangle(P(29, 74, 101, 129), radius=15 * k, fill=ON)
+    d.rounded_rectangle(P(41, 82, 89, 105), radius=5 * k, outline=OFF, width=2 * k)
+    for cx, ang in ((54, 220), (76, 320)):
+        d.ellipse(P(cx - 7, 86, cx + 7, 100), fill=OFF)
+        a = math.radians(ang)
+        d.line(P(cx, 93, cx + 6 * math.cos(a), 93 + 6 * math.sin(a)), fill=ON, width=2 * k)
+    for y in (112, 117, 122):
+        d.line(P(44, y, 86, y), fill=OFF, width=2 * k)
+    # left arm hanging with a claw hand
+    d.line(P(32, 84, 16, 106, 18, 114), fill=ON, width=8 * k, joint='curve')
+    d.ellipse(P(8, 110, 28, 130), fill=ON)
+    d.pieslice(P(12, 116, 24, 132), 240, 300, fill=OFF)
+    # right arm: on the hip, or raised and waving with motion lines
+    if waving:
+        d.line(P(98, 84, 114, 64, 118, 46), fill=ON, width=8 * k, joint='curve')
+        d.ellipse(P(108, 26, 128, 46), fill=ON)
+        for ang in (-160, -120, -80, -40):
+            a = math.radians(ang)
+            d.line(P(118 + 14 * math.cos(a), 36 + 14 * math.sin(a), 118 + 20 * math.cos(a), 36 + 20 * math.sin(a)),
+                   fill=ON, width=2 * k)
+    else:
+        d.line(P(98, 84, 118, 99, 102, 115), fill=ON, width=8 * k, joint='curve')
     # legs and boots
     for x0 in (42, 74):
-        fd.rectangle(P(x0, 128, x0 + 14, 145), fill=255)
-        d.rectangle(P(x0, 128, x0 + 14, 145), outline=255, width=2 * k)
-    d.rounded_rectangle(P(36, 145, 60, 157), radius=5 * k, fill=255)
-    d.rounded_rectangle(P(70, 145, 94, 157), radius=5 * k, fill=255)
-    core = down(im, W, H)
-    fills = down(fill_im, W, H)
-    cp, fp = core.load(), fills.load()
-    for y in range(H):
-        for x in range(W):
-            cp[x, y] = max(cp[x, y], int(fp[x, y] * 0.3))
-    return finish(core, 3, 0.6, True)
+        d.rectangle(P(x0, 129, x0 + 14, 146), fill=ON)
+        d.line(P(x0, 137, x0 + 14, 137), fill=OFF, width=k)
+    d.rounded_rectangle(P(35, 146, 61, 158), radius=5 * k, fill=ON)
+    d.rounded_rectangle(P(69, 146, 95, 158), radius=5 * k, fill=ON)
+    d.line(P(29, 146, 101, 146), fill=OFF, width=k)
+    return finish(down(im, W, H), 3, 0.7, True)
 
 
 def background():
@@ -285,8 +294,8 @@ def background():
 
 def main():
     big_digits()
-    text_strip('ShareTechMono-Regular.ttf', 30, 20, 32, 26, 'med-q.png', 2, 0.7)
-    text_strip('ShareTechMono-Regular.ttf', 22, 15, 24, 19, 'sml-q.png', 2, 0.6)
+    text_strip(28, 'Medium', 20, 32, 27, 'med-q.png', 2, 0.75)
+    text_strip(21, 'Regular', 15, 24, 20, 'sml-q.png', 2, 0.65)
     weather()
     battery()
     bar('goal-q.png', 102, 16, 8, 2, 2)

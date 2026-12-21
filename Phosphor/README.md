@@ -1,8 +1,9 @@
 # Phosphor watch face (Suunto Race S)
 
 A SuuntoPlus watch face for the Suunto Race S (466 × 466 AMOLED, display id `q`) that looks like an old
-green CRT wrist computer: glowing condensed type with scan lines, a screen that glows in the middle and fades
-at the edges, and Blip, a 1950s-style tin-toy robot of our own, in the middle.
+green CRT wrist computer: glowing lime-green condensed type with scan lines, a screen that glows in the middle and fades
+at the edges, and Blip, a 1950s-style tin-toy robot of our own, drawn solid like a cartoon, in the middle. The right-hand
+readings and the sun times sit in dark framed panels.
 
 ![Mock-up: 24 h clock at 11:09, and 12 h clock at 6:40 with Blip waving](mockup/sample.png)
 
@@ -33,7 +34,7 @@ anything on the watch. That also means the phone app removes it on sync; see
 | `en.json` | Name and description |
 | `*-q.png` | Image strips, made by `mockup/make-images.py` (don't edit by hand) |
 | `mockup/make-images.py` | Draws every strip (Python 3 + Pillow) |
-| `mockup/fonts/` | Oswald and Share Tech Mono, both SIL Open Font License (licences next to them) |
+| `mockup/fonts/` | Oswald, SIL Open Font License (licence next to it) |
 | `mockup/run-face.js` | Runs `wf.html`'s own JavaScript in Node with sample data and prints the styles it sets |
 | `mockup/make-mockup.py` | Draws a mock-up PNG from `wf.html`'s windows and those styles |
 
@@ -55,13 +56,13 @@ scan lines (every third pixel row dimmer).
 | Image | Cells | Used for |
 | --- | --- | --- |
 | `bg-q.png` | 466 × 466 | The screen: glow in the middle fading to the edges, with scan lines (at most opacity 170) |
-| `big-q.png` | 10 × (68 × 101) | Time digits 0–9 (Oswald SemiBold) |
-| `med-q.png` | 49 × (20 × 32) | Steps, heart rate, temperature, goal % (Share Tech Mono) |
-| `sml-q.png` | 49 × (15 × 24) | Date, labels, high/low, sun times (Share Tech Mono) |
+| `big-q.png` | 10 × (68 × 101) | Time digits 0–9 (Oswald SemiBold, strong glow) |
+| `med-q.png` | 49 × (20 × 32) | Steps, heart rate, temperature, goal % (Oswald Medium, wide glyphs squeezed to the cell) |
+| `sml-q.png` | 49 × (15 × 24) | Date, labels, high/low, sun times (Oswald Regular) |
 | `wx-q.png` | 10 × (34 × 34) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
 | `bat-q.png` | 320 × 22 | Battery bar: a full 160 px bar, then 160 px of nothing. It slides in a 160 px window (left = −(160 − charge px)), so the bar grows continuously, 1.6 px per % |
 | `goal-q.png` | 11 × (102 × 16) | Step goal bar, 0–10 lit segments |
-| `bot-q.png` | 2 × (130 × 160) | Blip: hand on hip, waving |
+| `bot-q.png` | 2 × (130 × 160) | Blip, solid with dark details: hand on hip, waving with a big grin |
 
 `med-q.png` and `sml-q.png` cells: 0–9 digits, 10–35 A–Z, 36 `:`, 37 blank, 38 `-`, 39 degree sign, 40 `%`,
 41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block. In `wf.html` strings
@@ -73,10 +74,10 @@ the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart, `@`
 
 ### Colour
 
-Every image has an inline colour: bright `#39FF6E`, dim `#1C9A43`, screen glow `#10552A`. Suunto's own Race 2
+Every image has an inline colour: bright `#66FF3D`, dim `#2F9E22`, screen glow `#1F5910`. Suunto's own Race 2
 face sets a colour on an image this way, but it hasn't been tried in this repo. As a fallback the images also
 have class `t-color` (the theme colour, so choose the green theme), and the screen image `c-grey`. The base
-background and the frame lines are `<div>`s with `background-color`.
+background, frame lines and panels (`#041203` with `#1E6A16` edges) are `<div>`s with `background-color`.
 
 ## Data
 
@@ -101,8 +102,8 @@ other than Hz (values under 5 are taken as Hz and multiplied by 60), adjust `onH
 ## Power
 
 On AMOLED, only lit pixels draw power, roughly in proportion to their light. Measured on the mock-up, the screen
-glow (`bg-q.png`) was about **23 %** of the face's light at its first colour (`#16753A`). It is now dimmed to
-`#10552A`, which halves its light (about 12 % less light for the whole face). The
+glow (`bg-q.png`) was about **23 %** of the face's light at its first strength. It is now dimmed to half its light (each colour
+channel × 0.73) (about 12 % less light for the whole face). The
 full face only shows for the seconds after you raise your wrist; the always-on view is plain dim time either way.
 So removing the glow altogether would cut the display's light-dependent draw by roughly another eighth while the face is up, which
 over a day is likely too small to notice. The scan lines in the type and Blip *remove* light, so dropping them
