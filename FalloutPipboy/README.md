@@ -121,7 +121,7 @@ small lettering on the stone stays legible once it is scaled to the cell.
 | `/Outdoor/Sunrise/Today`, `/Outdoor/Sunset/Today` | Today's sunrise and sunset | Grid WF |
 | `/Activity/TrainingLab/StressBalance` | Body resources (0–1 or 0–100): the `RES` bar and the mascot's pose | Grid WF, which labels it RES |
 | `/Hrv/RecoveryData` (`recovery`) | Fallback for body resources | Grid WF |
-| `/Activity/Move/-1/HeartRate/Current` | Heart rate | Sports apps during exercise only. **On the Race S face it shows `--`**: it doesn't work here |
+| `/Activity/Move/-1/HeartRate/Current` | Heart rate | Sports apps during exercise only. **On the Race S face it shows `--`**: it doesn't work here, so it is off (`HR_ON = 0` in `wf.html`) |
 | (not known yet) | Notification count, `NOTIF` | No path for it has turned up in working faces. Set `NOTIF_PATH` at the top of the script in `wf.html` if you find one; it is requested last, so a wrong path only loses the count |
 
 **Heart rate:** no watch face seen so far reads heart rate, and DotMatrix found that an unknown data path can
