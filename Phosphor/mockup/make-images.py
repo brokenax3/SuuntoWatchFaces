@@ -386,7 +386,8 @@ def robot(n):
 
 
 def background():
-    """The screen in one image, all in the theme colour: a glow fading to the edges, spread over whole pixel rows
+    """The screen in one image, all in the theme colour: a glow filling the whole round screen, a little fainter at
+    the edge, spread over whole pixel rows
     (scan lines) and kept faint (at most opacity 1/3 on the rows that are lit), with the fixed dim parts baked in
     one alpha level down from the bright text: the lines, frames, scale ticks, TEMP/GOAL/RES and the walking figure.
     Their places come from screen-layout.json, which wf.html's generator writes."""
@@ -398,7 +399,7 @@ def background():
     for y in range(S):
         for x in range(S):
             r = math.hypot(x - c + 0.5, y - c + 0.5) / c
-            p[x, y] = int(max(0.0, 1.0 - r ** 2.4) * 0.2 * 255)
+            p[x, y] = int((1.0 - 0.4 * r ** 3) * 0.2 * 255) if r <= 1.0 else 0   # reaches the edge, a little fainter there
     lv = finish(im, 0, 0, False, rows=True).getchannel('A').point(lambda a: a // 85)
     q = lv.load()
     lay = json.load(open(os.path.join(HERE, 'screen-layout.json')))
