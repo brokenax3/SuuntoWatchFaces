@@ -1,6 +1,6 @@
 // Runs the onLoad and onActivate code of ../wf.html in Node with sample watch data and prints the
 // resulting styles (left / visibility per #id) as JSON. make-mockup.py draws them.
-// Usage: node run-face.js [HH:MM] [weatherType] [24h 0/1] [body resources %]
+// Usage: node run-face.js [HH:MM] [weatherType] [24h 0/1] [body resources %] [steps]
 var fs = require('fs'), path = require('path');
 var html = fs.readFileSync(path.join(__dirname, '..', 'wf.html'), 'utf8');
 function attr(name) {
@@ -8,19 +8,19 @@ function attr(name) {
   return html.substring(i + name.length + 2, j);
 }
 var args = process.argv.slice(2), hm = (args[0] || '11:09').split(':'), wxType = +(args[1] || 1), h24 = args[2] == null ? 1 : +args[2];
-var res = args[3] == null ? 62 : +args[3];
+var res = args[3] == null ? 62 : +args[3], steps = args[4] == null ? 4504 : +args[4];
 var NOW = new Date(2026, 11, 21, +hm[0], +hm[1]).getTime();
 var DATA = {
   '/Dev/Time/LocalTime/Min': NOW,
-  '/Activity/ActivityMonitor/StepsCount': { value: 4504 },
+  '/Activity/ActivityMonitor/StepsCount': { value: steps },
   '/Activity/TrainingLab/StressBalance': { value: res / 100 },
-  '/Hrv/RecoveryData': { data: { recovery: res / 100 } },
   '/Weather/Current/ValidWeatherData.weatherType': wxType,
   '/Weather/Current/ValidWeatherData.temp': 301.55,                     // 28.4 C
   '/Outdoor/Sunrise/Today': new Date(2026, 11, 21, 7, 9).getTime(),
   '/Outdoor/Sunset/Today': new Date(2026, 11, 21, 19, 7).getTime(),
   '/Settings/User/Target/Steps': 10000,
-  '/Activity/Move/-1/HeartRate/Current': 1.12                          // Hz = 67 bpm
+  '/Message/History/Size': 3,
+  '/Device/Measurement/Ohr/HeartRateData.average': 1.12                // Hz = 67 bpm
 };
 for (var i = 0; i < 12; i++) DATA['/Weather/Future/' + i + '.temp'] = 296.15 + 8 * Math.sin(i / 3);
 var styles = {};
@@ -31,6 +31,7 @@ function formatValue(t, f) {
   var d = new Date(t), p = function (n) { return (n < 10 ? '0' : '') + n; };
   if (f == 'time HHmm') return p(d.getHours()) + p(d.getMinutes());
   if (f == 'Temperature_Fourdigits') return (t - 273.15).toFixed(1);
+  if (f == 'HeartRate_Fourdigits') return '' + Math.round(t > 10 ? t : t * 60);
   if (f == 'time MM') return p(d.getMonth() + 1);
   if (f == 'time dd') return p(d.getDate());
   if (f == 'time ddd') return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];

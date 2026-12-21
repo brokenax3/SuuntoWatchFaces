@@ -72,45 +72,56 @@ notes.append('data paths: ' + ', '.join(paths) + ' (+ /Weather/Future/0..11.temp
 notes.append('subscriptions: %d (a sports app hit a limit near 15)' % subs)
 
 # 6. windows: on the round screen, and every strip offset the script sets lands on a whole cell inside its strip
-win = re.compile(r'<div style="left:(\d+)px; top:(\d+)px; width:(\d+)px; height:(\d+)px;">\s*<img id="([^"]+)"[^>]*src="([^"]+)"')
-windows = {m.group(5): (int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4)), m.group(6))
-           for m in win.finditer(html)}
+win = re.compile(r'<div style="left:(\d+)px; top:(\d+)px; width:(\d+)px; height:(\d+)px;">\s*<img id="([^"]+)"[^>]*src="([^"]+)"(?: style="([^"]*)")?')
+windows, static_left = {}, {}
+for m in win.finditer(html):
+    windows[m.group(5)] = (int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4)), m.group(6))
+    sl = re.search(r'left:\s*(-?\d+)px', m.group(7) or '')
+    static_left[m.group(5)] = -int(sl.group(1)) if sl else 0
 for wid, (x, y, w, h, src) in windows.items():
-    # every window must sit on the 466 x 466 screen, and whatever any of its cells can light must fall on the
-    # round screen (a window's empty corners may hang over the edge)
+    # every window must sit on the 466 x 466 screen (what it lights must also be on the round screen: see below)
     if x < 0 or y < 0 or x + w > 466 or y + h > 466:
         problems.append('window %s goes off the screen' % wid)
-    a = Image.open(os.path.join(ROOT, src)).getchannel('A')
-    box = None
-    for n in range(max(1, a.width // w)):
-        bb = a.crop((n * w, 0, n * w + w, h)).getbbox()
-        if bb:
-            box = bb if box is None else (min(box[0], bb[0]), min(box[1], bb[1]), max(box[2], bb[2]), max(box[3], bb[3]))
-    if box:
-        for cx, cy in ((x + box[0], y + box[1]), (x + box[2], y + box[3]), (x + box[0], y + box[3]), (x + box[2], y + box[1])):
-            if (cx - 233) ** 2 + (cy - 233) ** 2 > 233 ** 2:
-                problems.append('window %s can light pixels outside the round screen' % wid)
-                break
-            break
 bad_offsets = set()
-for hm in ('00:00', '06:40', '09:59', '11:09', '12:34', '15:02', '19:07', '23:30', '23:59'):
-    for wx in ('0', '5', '9'):
-        for h24 in ('1', '0'):
-            out = subprocess.run(['node', os.path.join(HERE, 'run-face.js'), hm, wx, h24], capture_output=True, text=True)
-            if out.returncode:
-                problems.append('script error at %s: %s' % (hm, out.stderr.strip()[:200]))
-                continue
-            st = json.loads(out.stdout)['styles']
-            for sel, props in st.items():
-                wid = sel[1:]
-                if wid not in windows or 'left' not in props:
-                    continue
-                x, y, w, h, src = windows[wid]
-                off = -float(props['left'][:-2])
-                sw = Image.open(os.path.join(ROOT, src)).width
-                ok = off >= 0 and off + w <= sw and off % w == 0
-                if not ok:
-                    bad_offsets.add('%s -> %s' % (wid, props['left']))
+shown = {}   # window id -> the cell offsets the script set for it
+runs = [(hm, wx, h24, '62', '4504') for hm in ('00:00', '06:40', '09:59', '11:09', '12:34', '15:02', '19:07', '23:30', '23:59')
+        for wx in ('0', '5', '9') for h24 in ('1', '0')]
+runs += [('11:09', '1', '1', res, st) for res in ('0', '35', '100')
+         for st in ('0', '499', '500', '2500', '2999', '5000', '7499', '7777', '9999', '10000', '25000')]
+for hm, wx, h24, res, st in runs:
+    out = subprocess.run(['node', os.path.join(HERE, 'run-face.js'), hm, wx, h24, res, st], capture_output=True, text=True)
+    if out.returncode:
+        problems.append('script error at %s: %s' % (hm, out.stderr.strip()[:200]))
+        continue
+    styles = json.loads(out.stdout)['styles']
+    for sel, props in styles.items():
+        wid = sel[1:]
+        if wid not in windows or 'left' not in props:
+            continue
+        x, y, w, h, src = windows[wid]
+        off = -float(props['left'][:-2])
+        sw = Image.open(os.path.join(ROOT, src)).width
+        ok = off >= 0 and off + w <= sw and off % w == 0
+        if not ok:
+            bad_offsets.add('%s -> %s' % (wid, props['left']))
+        else:
+            shown.setdefault(wid, set()).add(int(off) // w)
+# every lit pixel of the cells a window shows (all its cells if the script never moves it) must fall on the round
+# screen; a curved shape's empty box corners don't count, nor the cells of a strip that another window shows
+for wid, (x, y, w, h, src) in windows.items():
+    a = Image.open(os.path.join(ROOT, src)).getchannel('A')
+    px = a.load()
+    # offsets in px: the cells the script showed, or, for a window it never moves, the place its HTML sets
+    # (a sheet of different-sized pieces, like fix-q.png, is not a strip of equal cells)
+    offs = [n * w for n in shown[wid]] if wid in shown else [static_left[wid]]
+    for off in offs:
+        if off < 0 or off + w > a.width:
+            problems.append('window %s shows past the end of %s' % (wid, src))
+            break
+        if any(px[off + lx, ly] and (x + lx + 0.5 - 233) ** 2 + (y + ly + 0.5 - 233) ** 2 > 233 ** 2
+               for ly in range(h) for lx in range(w)):
+            problems.append('window %s can light pixels outside the round screen' % wid)
+            break
 # the mascot strip must be 6 cells the size of its window
 if 'bot' in windows:
     bw, bh = windows['bot'][2], windows['bot'][3]

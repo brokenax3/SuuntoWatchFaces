@@ -19,9 +19,10 @@
        arc-q.png  the step arc's 20 bright pieces, cells 24 x 24
        vt-q.png   the Vault-Tec emblem, cells 108 x 36, in the header
        bot-q.png  the mascot, cells 200 x 252 (0 full, 1 high, 2 normal, 3 low, 4 critical, 5 dead)
-       bg-q.png   the screen glow with scan lines, plus the dim step arc, lines, frames, ticks and the
-                  TEMP/NOTIF/RES labels baked in, 466 x 466 (places in mockup/screen-layout.json)
-     Cells of med-q.png and sml-q.png: 0-9 digits, 10-35 A-Z, then the characters in CH below.
+       scan-q.png the faint scan lines: one 466 x 1 line, shown in 49 thin windows
+       fix-q.png  the dim step arc, lines, frames, ticks and TEMP/NOTIF/RES labels, cut into 23 pieces side by side
+                  (bg-q.png, the full-screen version with scan lines, is not used: see FIXED PARTS below)
+     Cells of med-q.png and sml-q.png: 0-9 digits, 10-35 A-Z, then the symbols in the string in makeCells below.
 
      Colour: every image has class t-color and no colour of its own, so the accent colour picked on the watch
      colours the whole face (green gives the phosphor look). Dim parts are dimmer in the images themselves.
@@ -31,40 +32,39 @@
      setStyle only when a value changes (sty), and ids that don't clash with Suunto's imported parts. -->
 <uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
   onLoad="
-    // Heart rate isn't in the data paths seen in working watch faces. The path below is the one sports
-    // apps use during exercise. It is requested last, so if the watch rejects it only the heart rate is lost.
-    // Set to 0 to leave heart rate out. Off: on the Race S the path only ever gave --, and a request that can't
-    // be answered still costs time on every wake.
-    var HR_ON = 0;
-    var HR_PATH = '/Activity/Move/-1/HeartRate/Current';
-    // Notifications: no data path for the notification count has turned up in working faces yet, so the count
-    // shows -- until one is set here. It is requested last of all, so a wrong path can only lose the count.
-    var NOTIF_PATH = '';
+    // Heart rate: the wrist sensor's reading, the path the Nuka-Cola face uses (works on the Race S).
+    // The earlier path, /Activity/Move/-1/HeartRate/Current, only answers during a recorded exercise and gave --.
+    // Subscribed (the sensor sends about one reading a second), but only shown on wake and then once a minute
+    // from onTime: the callback just keeps the latest reading. A one-off $.get each minute instead made the
+    // measurement thread block the whole watch for about 0.9 s (ERR WBMAIN ... mea 884 DPC in the watch log).
+    // It is requested last, so if the watch rejects it only the heart rate is lost. Set to 0 to leave it out.
+    var HR_ON = 1;
+    var HR_PATH = '/Device/Measurement/Ohr/HeartRateData.average';
+    // Notifications: the number in the watch's notification history, the path Suunto's own notification
+    // complications read (cc-s-notif.html evaluates it with the output format Count_Twodigits).
+    // It is requested last of all, so if the watch rejects it only the count is lost. Set to '' to leave it out.
+    var NOTIF_PATH = '/Message/History/Size';
 
     var now = 0;
+    var HHMM = '';     // formatValue(now, 'time HHmm'), worked out once a minute in onTime
     var started = 0;   // placeholders are written on the first wake only, so a wake doesn't blank known values
     var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
     var BL = 37;   // blank cell
 
-    var LET = {
-      A: 10, B: 11, C: 12, D: 13, E: 14, F: 15, G: 16, H: 17, I: 18, J: 19, K: 20, L: 21, M: 22,
-      N: 23, O: 24, P: 25, Q: 26, R: 27, S: 28, T: 29, U: 30, V: 31, W: 32, X: 33, Y: 34, Z: 35
-    };
-    var UP = {
-      a: 'A', b: 'B', c: 'C', d: 'D', e: 'E', f: 'F', g: 'G', h: 'H', i: 'I', j: 'J', k: 'K', l: 'L', m: 'M',
-      n: 'N', o: 'O', p: 'P', q: 'Q', r: 'R', s: 'S', t: 'T', u: 'U', v: 'V', w: 'W', x: 'X', y: 'Y', z: 'Z'
-    };
-    // Symbols, written in strings as: ~ degree, ^ arrow up, _ arrow down, * heart, @ walking figure, # block,
-    // { triangle up, } triangle down
-    var CH = { ':': 36, ' ': 37, '-': 38, '~': 39, '%': 40, '/': 41, '>': 42, '.': 43, '^': 44, '_': 45, '*': 46, '@': 47, '#': 48,
-      '{': 49, '}': 50 };
+    // Cell of each character in med-q.png / sml-q.png, built once from the strips' order: digits, A-Z, then the
+    // symbols, written in strings as: ~ degree, ^ arrow up, _ arrow down, * heart, @ walking figure, # block,
+    // { triangle up, } triangle down. Lower case letters use the capitals' cells.
+    var CELL = {};
+    function makeCells() {
+      var all = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ: -~%/>.^_*@#{}', low = 'abcdefghijklmnopqrstuvwxyz', i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+      for (i = 0; i < low.length; i++) CELL[low.substr(i, 1)] = 10 + i;
+    }
+    makeCells();
 
     function cell(ch) {
-      if (ch >= '0' && ch <= '9') return +ch;
-      if (LET[ch] != null) return LET[ch];
-      if (UP[ch]) return LET[UP[ch]];
-      if (CH[ch] != null) return CH[ch];
-      return BL;
+      var c = CELL[ch];
+      return c == null ? BL : c;
     }
 
     var ST = {};
@@ -95,9 +95,8 @@
 
     // ---------- TIME: hours above minutes ----------
     function setTime() {
-      var hhmm, H, h1;
+      var hhmm = HHMM, H, h1;
       if (!now) return;
-      hhmm = formatValue(now, 'time HHmm');
       H = +hhmm.substr(0, 2);
       if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
       h1 = Math.floor(H / 10);
@@ -112,6 +111,7 @@
     }
 
     // ---------- DATE: MON 21.12 ----------
+    // Checked on each wake and when the hour changes (so at midnight), not every minute
     var dateKey = '';
     function setDate() {
       var w, dd, mm, key;
@@ -132,7 +132,7 @@
     // Without a resources reading it cycles normal / high / low. A tap shows the next pose until the minute changes.
     var TAPN = 0;
     function pose() {
-      var s = formatValue(now, 'time HHmm'), mi = +s.substr(2, 2), r = RES != null ? RES : RES_HRV, p;
+      var mi = +HHMM.substr(2, 2), r = RES, p;
       if (r == null) p = [2, 1, 3][mi % 3];
       else if (r >= 90) p = 0;
       else if (r >= 70) p = 1;
@@ -158,7 +158,12 @@
       if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
       return (H < 10 ? ' ' : '') + H + ':' + s.substr(2, 2);
     }
+    // redrawn only when sunrise or sunset changes (not every minute: nothing in it depends on the time)
+    var sunKey = '';
     function setSun() {
+      var key = RISE + ' ' + SET;
+      if (key == sunKey) return;
+      sunKey = key;
       sml('sr', 6, '^' + (RISE > 0 ? hm(RISE) : '--:--'));
       sml('ss', 6, '_' + (SET > 0 ? hm(SET) : '--:--'));
     }
@@ -239,9 +244,8 @@
     }
 
     // ---------- BODY RESOURCES: the bar along the bottom, and the mascot's pose ----------
-    // As read by a working community face (Grid WF): /Activity/TrainingLab/StressBalance (0-1 or 0-100), with
-    // /Hrv/RecoveryData's recovery as a fallback.
-    var RES = null, RES_HRV = null;
+    // As read by a working community face (Grid WF): /Activity/TrainingLab/StressBalance (0-1 or 0-100).
+    var RES = null;
     function pct(v) {
       if (bad(v) || +v < 0) return null;
       v = +v;
@@ -250,18 +254,11 @@
       return Math.round(v);
     }
     function showRes() {
-      var p = RES != null ? RES : RES_HRV;
-      sty('#bar', 'left', (-110 * (p == null ? 0 : Math.round(p / 10))) + 'px');   // 10 segments, one per 10 %
+      sty('#bar', 'left', (-110 * (RES == null ? 0 : Math.round(RES / 10))) + 'px');   // 10 segments, one per 10 %
       setBot();
     }
     function onRes(v) {
       RES = pct(raw(v));
-      showRes();
-    }
-    function onRec(v) {
-      if (v && v.data) v = v.data.recovery;
-      else if (v && v.recovery != null) v = v.recovery;
-      RES_HRV = pct(v);
       showRes();
     }
 
@@ -274,27 +271,50 @@
       med('n', 4, x > 99 ? '99+' : '' + x);
     }
 
-    // ---------- HEART RATE (experimental) ----------
+    // ---------- HEART RATE ----------
+    // onHr keeps the latest reading; showHr draws it: the first reading after a wake, then once a minute
+    var HR_V = null, hrShown = 0;
     function onHr(v) {
-      var x = +raw(v);
-      if (!(x > 0)) { med('r', 4, '--*'); return; }
-      if (x < 5) x = x * 60;          // Suunto reports heart rate in Hz
-      med('r', 4, Math.round(x) + '*');
+      HR_V = v;
+      if (!hrShown) {
+        hrShown = 1;
+        showHr();
+      }
+    }
+    // formatValue turns the raw value (Hz) into beats per minute; only its digits are kept, at most 3
+    function showHr() {
+      var x = raw(HR_V), str, s = '', i, ch;
+      if (x != null) {
+        str = '' + formatValue(x, 'HeartRate_Fourdigits');
+        for (i = 0; i < str.length && s.length < 3; i++) {
+          ch = str.substr(i, 1);
+          if (ch >= '0' && ch <= '9') s = s + ch;
+        }
+      }
+      if (s == '' || +s == 0) { med('r', 4, '--*'); return; }
+      med('r', 4, s + '*');
     }
 
+    // the one formatValue call a minute; the date is looked at on a wake (dateHour reset) or a new hour
+    var dateHour = -1;
     function onTime(t) {
       var hr;
       now = t;
+      HHMM = formatValue(t, 'time HHmm');
+      hr = +HHMM.substr(0, 2);
       TAPN = 0;
       setTime();
-      setDate();
+      if (hr != dateHour) {
+        dateHour = hr;
+        setDate();
+      }
       setBot();
-      setSun();
-      hr = +formatValue(t, 'time HHmm').substr(0, 2);
       if (hr != wxHour) {
         if (wxHour >= 0) loadLoHi();
         wxHour = hr;
       }
+      // heart rate: show the latest reading once a minute (no request: the subscription keeps HR_V up to date)
+      if (HR_ON && hrShown) showHr();
     }
   "
   onActivate="
@@ -313,7 +333,8 @@
       onWxType(null);
       onTemp(null);
     }
-    // time, date and steps first, so a failing request can't blank them
+    // time, date and steps first, so a failing request can't blank them; the date is checked again on every wake
+    dateHour = -1;
     $.get('/Dev/Time/LocalTime/Min', onTime);
     $.subscribe('/Dev/Time/LocalTime/Min', onTime);
     $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
@@ -332,9 +353,11 @@
     // body resources after everything else but heart rate, so if the watch rejects them only the bar and pose wait
     $.get('/Activity/TrainingLab/StressBalance', onRes);
     $.subscribe('/Activity/TrainingLab/StressBalance', onRes);
-    $.get('/Hrv/RecoveryData', onRec);
-    $.subscribe('/Hrv/RecoveryData', onRec);
+    // /Hrv/RecoveryData is not requested: on the Race S it answers 404, and the failed $.get throws
+    // (ERR DUKTAPE WB:get), which stopped onActivate before the heart rate was ever requested
+    // heart rate last of all; its first reading is shown at once, later ones only by onTime, once a minute
     if (HR_ON) {
+      hrShown = 0;
       $.get(HR_PATH, onHr);
       $.subscribe(HR_PATH, onHr);
     }
@@ -351,12 +374,91 @@
   <!-- import helper scripts and onActivate/onDeactivate -->
   <import src="#c-helper" />
 
-  <!-- SCREEN: black background, then bg-q.png in the theme colour: the CRT glow with scan lines and every fixed
-       dim part (step arc, header brackets and divider, scale ticks, sun frame, RES label and frame, TEMP and NOTIF
-       labels and their divider) -->
-
-  <div style="left:0px; top:0px; width:466px; height:466px; background-color:#000000;"></div>
-  <img id="crt" class="t-color" src="bg-q.png" style="left:0px; top:0px;" />
+  <!-- SCREEN: no background image or fill. The screen is already black (DotMatrix has no fill either), and a
+       466 x 466 black div and the full-screen glow image bg-q.png were 78 % of all the pixels drawn on each wake.
+       FIXED PARTS: every fixed dim part (step arc and its end ticks, header brackets and divider, scale ticks, sun
+       frame, RES label and frame, TEMP and NOTIF labels and their divider) in 23 small windows onto fix-q.png,
+       without bg-q.png's scan lines: about 23 000 px drawn instead of 217 000. Made by fixed_parts() in
+       mockup/make-images.py, which writes these lines to mockup/fixed-windows.html; paste them back here. -->
+  <!-- SCAN LINES: bg-q.png's faint CRT scan lines, as 49 windows 1 px tall onto scan-q.png (a 466 x 1 line at
+       opacity 1/3): about 15 000 px drawn instead of the 217 000 of a full-screen image. Made by scan_lines() in
+       mockup/make-images.py, which writes these lines to mockup/scan-windows.html; paste them back here. -->
+  <!-- SCAN LINES start -->
+  <div style="left:176px; top:17px; width:114px; height:1px;"><img id="sl0" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:133px; top:33px; width:200px; height:1px;"><img id="sl1" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:106px; top:49px; width:254px; height:1px;"><img id="sl2" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:86px; top:65px; width:294px; height:1px;"><img id="sl3" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:162px; top:73px; width:142px; height:1px;"><img id="sl4" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:69px; top:81px; width:328px; height:1px;"><img id="sl5" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:134px; top:89px; width:198px; height:1px;"><img id="sl6" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:56px; top:97px; width:354px; height:1px;"><img id="sl7" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:114px; top:105px; width:238px; height:1px;"><img id="sl8" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:45px; top:113px; width:376px; height:1px;"><img id="sl9" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:99px; top:121px; width:268px; height:1px;"><img id="sl10" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:35px; top:129px; width:396px; height:1px;"><img id="sl11" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:87px; top:137px; width:292px; height:1px;"><img id="sl12" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:28px; top:145px; width:410px; height:1px;"><img id="sl13" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:78px; top:153px; width:310px; height:1px;"><img id="sl14" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:22px; top:161px; width:422px; height:1px;"><img id="sl15" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:70px; top:169px; width:326px; height:1px;"><img id="sl16" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:17px; top:177px; width:432px; height:1px;"><img id="sl17" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:65px; top:185px; width:336px; height:1px;"><img id="sl18" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:14px; top:193px; width:438px; height:1px;"><img id="sl19" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:61px; top:201px; width:344px; height:1px;"><img id="sl20" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:11px; top:209px; width:444px; height:1px;"><img id="sl21" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:59px; top:217px; width:348px; height:1px;"><img id="sl22" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:10px; top:225px; width:446px; height:1px;"><img id="sl23" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:58px; top:233px; width:350px; height:1px;"><img id="sl24" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:10px; top:241px; width:446px; height:1px;"><img id="sl25" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:59px; top:249px; width:348px; height:1px;"><img id="sl26" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:11px; top:257px; width:444px; height:1px;"><img id="sl27" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:61px; top:265px; width:344px; height:1px;"><img id="sl28" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:14px; top:273px; width:438px; height:1px;"><img id="sl29" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:65px; top:281px; width:336px; height:1px;"><img id="sl30" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:17px; top:289px; width:432px; height:1px;"><img id="sl31" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:71px; top:297px; width:324px; height:1px;"><img id="sl32" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:22px; top:305px; width:422px; height:1px;"><img id="sl33" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:78px; top:313px; width:310px; height:1px;"><img id="sl34" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:28px; top:321px; width:410px; height:1px;"><img id="sl35" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:88px; top:329px; width:290px; height:1px;"><img id="sl36" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:36px; top:337px; width:394px; height:1px;"><img id="sl37" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:100px; top:345px; width:266px; height:1px;"><img id="sl38" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:45px; top:353px; width:376px; height:1px;"><img id="sl39" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:115px; top:361px; width:236px; height:1px;"><img id="sl40" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:57px; top:369px; width:352px; height:1px;"><img id="sl41" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:70px; top:385px; width:54px; height:1px;"><img id="sl42" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:342px; top:385px; width:54px; height:1px;"><img id="sl43" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:87px; top:401px; width:37px; height:1px;"><img id="sl44" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:342px; top:401px; width:37px; height:1px;"><img id="sl45" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:108px; top:417px; width:250px; height:1px;"><img id="sl46" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:135px; top:433px; width:196px; height:1px;"><img id="sl47" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <div style="left:180px; top:449px; width:106px; height:1px;"><img id="sl48" class="t-color" src="scan-q.png" style="left:0px;" /></div>
+  <!-- SCAN LINES end -->
+  <!-- FIXED PARTS start -->
+  <div style="left:154px; top:17px; width:158px; height:15px;"><img id="f0" class="t-color" src="fix-q.png" style="left:0px;" /></div>
+  <div style="left:98px; top:32px; width:68px; height:32px;"><img id="f1" class="t-color" src="fix-q.png" style="left:-158px;" /></div>
+  <div style="left:300px; top:32px; width:68px; height:32px;"><img id="f2" class="t-color" src="fix-q.png" style="left:-226px;" /></div>
+  <div style="left:78px; top:64px; width:27px; height:32px;"><img id="f3" class="t-color" src="fix-q.png" style="left:-294px;" /></div>
+  <div style="left:128px; top:84px; width:4px; height:12px;"><img id="f4" class="t-color" src="fix-q.png" style="left:-321px;" /></div>
+  <div style="left:361px; top:64px; width:12px; height:15px;"><img id="f5" class="t-color" src="fix-q.png" style="left:-325px;" /></div>
+  <div style="left:78px; top:96px; width:4px; height:10px;"><img id="f6" class="t-color" src="fix-q.png" style="left:-337px;" /></div>
+  <div style="left:128px; top:96px; width:272px; height:18px;"><img id="f7" class="t-color" src="fix-q.png" style="left:-341px;" /></div>
+  <div style="left:16px; top:172px; width:8px; height:17px;"><img id="f8" class="t-color" src="fix-q.png" style="left:-613px;" /></div>
+  <div style="left:16px; top:202px; width:8px; height:17px;"><img id="f9" class="t-color" src="fix-q.png" style="left:-621px;" /></div>
+  <div style="left:353px; top:195px; width:55px; height:29px;"><img id="f10" class="t-color" src="fix-q.png" style="left:-629px;" /></div>
+  <div style="left:9px; top:232px; width:15px; height:17px;"><img id="f11" class="t-color" src="fix-q.png" style="left:-684px;" /></div>
+  <div style="left:357px; top:224px; width:51px; height:10px;"><img id="f12" class="t-color" src="fix-q.png" style="left:-699px;" /></div>
+  <div style="left:16px; top:262px; width:8px; height:17px;"><img id="f13" class="t-color" src="fix-q.png" style="left:-750px;" /></div>
+  <div style="left:355px; top:284px; width:50px; height:2px;"><img id="f14" class="t-color" src="fix-q.png" style="left:-758px;" /></div>
+  <div style="left:16px; top:292px; width:8px; height:2px;"><img id="f15" class="t-color" src="fix-q.png" style="left:-808px;" /></div>
+  <div style="left:345px; top:305px; width:70px; height:15px;"><img id="f16" class="t-color" src="fix-q.png" style="left:-816px;" /></div>
+  <div style="left:345px; top:320px; width:36px; height:2px;"><img id="f17" class="t-color" src="fix-q.png" style="left:-886px;" /></div>
+  <div style="left:391px; top:320px; width:17px; height:2px;"><img id="f18" class="t-color" src="fix-q.png" style="left:-922px;" /></div>
+  <div style="left:124px; top:373px; width:218px; height:10px;"><img id="f19" class="t-color" src="fix-q.png" style="left:-939px;" /></div>
+  <div style="left:124px; top:402px; width:14px; height:10px;"><img id="f20" class="t-color" src="fix-q.png" style="left:-1157px;" /></div>
+  <div style="left:328px; top:402px; width:14px; height:10px;"><img id="f21" class="t-color" src="fix-q.png" style="left:-1171px;" /></div>
+  <div style="left:156px; top:418px; width:158px; height:25px;"><img id="f22" class="t-color" src="fix-q.png" style="left:-1185px;" /></div>
+  <!-- FIXED PARTS end -->
 
   <!-- STEP ARC: dim in bg-q.png; 20 bright pieces (arc-q.png, 24 x 24 cells) shown as your steps reach the target -->
   <div style="left:89px; top:52px; width:24px; height:24px;"><img id="k0" class="t-color" src="arc-q.png" style="left:0px; visibility:hidden;" /></div>

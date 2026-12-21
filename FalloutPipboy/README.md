@@ -22,7 +22,7 @@ framed panel below everything.
 - **Right:** three readings stacked down one column, centred on the same axis, with short divider lines between
   them: the filled weather icon with today's high (▲) and low (▼) at the top (the icon is as tall as the two
   small temperature rows together), `TEMP` in the middle, then `NOTIF`, your notification count, at the bottom.
-  `NOTIF` shows `--` until a data path for it is known (see Data)
+  `NOTIF` is the number in the watch's notification history (see Data)
 - **Bottom:** sunrise (arrow up) and sunset (arrow down) side by side in a dark box edged with corner brackets,
   then the `RES` bar for your body resources: 10 segments, one per 10 %, in a thin frame
 - **Always-on display:** plain time in the theme colour and the watch's own font, moved a little each minute (as DotMatrix)
@@ -75,14 +75,16 @@ opaque, so none show through it.
 
 | Image | Cells | Used for |
 | --- | --- | --- |
-| `bg-q.png` | 466 × 466 | The screen: faint scan lines (every 8th pixel row in the middle, every 16th further out, none at the edge) at opacity 1/3, running right across, with every fixed part baked in: the dim step arc and its end ticks, the `[24H]` brackets, the dividers, the sun box's corner brackets, the `RES` frame, the scale ticks and the `TEMP`, `NOTIF` and `RES` labels. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
+| `scan-q.png` | 466 × 1 | The faint CRT scan lines (a line at opacity 1/3), shown in 49 windows 1 px tall made by `scan_lines()` in `make-images.py` (the lines between the `SCAN LINES` comments in `wf.html`, written to `mockup/scan-windows.html`): the same rule and look as `bg-q.png`'s lines, about 15 000 px drawn instead of 217 000 |
+| `fix-q.png` | 23 pieces, 1343 × 32 in all | Every fixed dim part (the unlit step arc and its end ticks, lines, frames, scale ticks, TEMP/NOTIF/RES labels), cut by `fixed_parts()` in `make-images.py` into 23 small windows (the lines between the `FIXED PARTS` comments in `wf.html`, written to `mockup/fixed-windows.html`). About 23 000 px drawn on a wake instead of 217 000 |
+| `bg-q.png` | 466 × 466 | **Not used at the moment** (kept for going back). The screen as one image: faint scan lines (every 8th pixel row in the middle, every 16th further out, none at the edge) at opacity 1/3, running right across, with every fixed part baked in: the dim step arc and its end ticks, the `[24H]` brackets, the dividers, the sun box's corner brackets, the `RES` frame, the scale ticks and the `TEMP`, `NOTIF` and `RES` labels. Their places are in `mockup/screen-layout.json`, written with `wf.html` | Drawing it on every wake, with a black 466 × 466 div under it, was 78 % of all the pixels the face drew; without them the face is smoother |
 | `big-q.png` | 10 × (69 × 103) | Time digits 0–9 (Monofonto, thin glow, no scan lines) |
 | `med-q.png` | 51 × (22 × 35) | Steps, heart rate, high/low, temperature, notifications (Monofonto, wide glyphs squeezed to the cell) |
 | `sml-q.png` | 51 × (16 × 26) | Date, sun times, labels (Monofonto) |
 | `sml-d-q.png` | 51 × (16 × 26) | `sml-q.png` one alpha level dimmer, for `[24H]`/`[12H]` |
 | `wx-q.png` | 10 × (52 × 52) | Filled weather icons, types 0–8 (sun, sun behind a cloud, cloud, two clouds, shower, rain, storm, snow, mist), 9 = no data. 52 px tall, the two small temperature rows together |
 | `bat-q.png` | 11 × (110 × 24) | Body resources bar: 0–10 of 10 segments lit, the rest as dim blocks |
-| `arc-q.png` | 20 × (24 × 24) | The step arc's bright pieces; each window sits on its piece of the arc (places in `mockup/screen-layout.json`) and is shown or hidden |
+| `arc-q.png` | 20 × (24 × 24) | The step arc's bright pieces; each window sits on its piece of the arc (places in `mockup/screen-layout.json`) and is shown or hidden. Merging them into 4 windows of 5 (70 × 43 and 78 × 19 cells) made the face clearly laggier on the watch, so they stay as 20 small windows |
 | `vt-q.png` | 1 × (108 × 36) | The Vault-Tec emblem (the winged circle, no wordmark) in the header, cut from `mockup/vault-tec-logo.png` by `make-images.py` |
 | `bot-q.png` | 6 × (200 × 252) | The Vault Boy mascot, cut from `mockup/mascot-strip.jpeg` by `make-images.py`: full, high, normal, low, critical, dead |
 
@@ -120,14 +122,15 @@ small lettering on the stone stays legible once it is scaled to the cell.
 | `/Weather/Future/0` … `11.temp` | Today's high / low (with the current temperature), refreshed each hour, one request at a time | A community face (Grid WF for the Vertical 2) |
 | `/Outdoor/Sunrise/Today`, `/Outdoor/Sunset/Today` | Today's sunrise and sunset | Grid WF |
 | `/Activity/TrainingLab/StressBalance` | Body resources (0–1 or 0–100): the `RES` bar and the mascot's pose | Grid WF, which labels it RES |
-| `/Hrv/RecoveryData` (`recovery`) | Fallback for body resources | Grid WF |
-| `/Activity/Move/-1/HeartRate/Current` | Heart rate | Sports apps during exercise only. **On the Race S face it shows `--`**: it doesn't work here, so it is off (`HR_ON = 0` in `wf.html`) |
-| (not known yet) | Notification count, `NOTIF` | No path for it has turned up in working faces. Set `NOTIF_PATH` at the top of the script in `wf.html` if you find one; it is requested last, so a wrong path only loses the count |
+| `/Hrv/RecoveryData` (`recovery`) | Not requested | Grid WF. **On the Race S it answers 404**, and the failed `$.get` throws and stops the rest of `onActivate` (the heart rate after it was never requested) |
+| `/Device/Measurement/Ohr/HeartRateData.average` | Heart rate, through `formatValue(..., 'HeartRate_Fourdigits')` | The Nuka-Cola face. Works on the Race S (22 Dec 2026). Subscribed (about one reading a second), but shown only on wake and then once a minute; a one-off `$.get` every minute instead stalled the watch (see below). The earlier path, `/Activity/Move/-1/HeartRate/Current`, only answers during a recorded exercise and showed `--` on the Race S |
+| `/Message/History/Size` | Notification count, `NOTIF` | Suunto's own notification complications (`cc-s-notif.html` in the editor). Requested last, so if the watch rejects it only the count is lost. Not yet tried on the watch |
 
 **Heart rate:** no watch face seen so far reads heart rate, and DotMatrix found that an unknown data path can
 stop the rest of `onActivate`. So it is requested **last**: if the watch rejects it, only the heart rate stays at
-`--`. To leave it out, set `HR_ON = 0` at the top of `wf.html`'s `onLoad`. If the watch reports something
-other than Hz (values under 5 are taken as Hz and multiplied by 60), adjust `onHr`.
+`--`. To leave it out, set `HR_ON = 0` at the top of `wf.html`'s `onLoad`. `onHr` keeps only the digits of
+`formatValue`'s answer (at most 3). Outside an exercise the wrist sensor measures only now and then, so the value
+is a recent average, not a live reading.
 
 **Not available:** a UV index. No data path for it has turned up, so the face doesn't show one.
 
@@ -182,12 +185,16 @@ images and templates match the files, `complications` is `[]`, ids are unique an
 the script has no regular expressions, bitwise operators, `toString()` or `isNaN`, every position is in px, every
 window sits on the round screen, and every strip offset the script sets (at many times of day, both clock modes,
 several weather types) lands on a whole cell inside its strip. It also lists the data paths, the number of
-subscriptions (10) and the image memory.
+subscriptions (9) and the image memory.
 
 ## Tried on the watch (Race S, 21 Dec 2026)
 
 It builds and runs. The inline green colours, the screen glow, date, steps, weather and today's high/low, step
-goal, sunrise/sunset and body resources all show. Heart rate shows `--`, so that path doesn't work in a face.
+goal, sunrise/sunset and body resources all show. Heart rate showed `--` with `/Activity/Move/-1/HeartRate/Current` (exercise only); with Nuka-Cola's
+`/Device/Measurement/Ohr/HeartRateData.average` it works (22 Dec 2026, once `/Hrv/RecoveryData` was no longer requested).
+Subscribed, it updated about every second. Reading it with a one-off `$.get` once a minute instead made the face lag: the watch log showed
+`ERR WBMAIN ... *1: mea 884 DPC` with `app` and `ui` waiting 872, the measurement thread holding up the whole watch for about
+0.9 s. It is now subscribed again, the callback only keeps the latest reading, and the display is updated once a minute.
 
 ## Not tried on the watch yet
 

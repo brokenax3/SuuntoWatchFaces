@@ -80,6 +80,17 @@ Don't use these ids: `si`, `circ-mask`, `c-wf`, `charging-icon`, `syncing-icon`,
 | `alpha8bit` images | `alpha2bit`, like Suunto's own digit fonts: about 4× smaller, and the same look for dots |
 | Every wake re-ran 13 forecast requests and reset every reading to `--` before the real values came back (about 23 requests and 46 `setStyle` calls per wake in the Pip-Boy face) | Write placeholders on the first wake only, fetch slow-changing data (the day's high and low) once and then hourly, and keep the last values on screen until new ones arrive: 9 requests and 4 `setStyle` calls per wake |
 | A data path that never answers in a face (heart rate) requested on every wake | Leave it out |
+| A full-screen fill (`<div>` with `background-color:#000000`) and a full-screen 466 × 466 glow image drawn on every wake: 78 % of all the pixels the Pip-Boy face drew | Leave out the fill (the screen is black already); cut fixed parts into small windows that hold only their own pixels |
+| Faint full-width scan lines wanted back without the full-screen image | 1 px tall windows onto a 466 × 1 line image, one per line (49 in the Pip-Boy face, about 15 000 px): same look, and smooth on the watch |
+| The step arc's 20 small windows (24 × 24, hidden when unlit) merged into 4 larger windows of 5 (70 × 43 and 78 × 19, always shown, a cell per number of lit pieces): 32 fewer elements, but the Pip-Boy face was clearly laggier on the watch | Keep many small windows that are hidden when unused; fewer elements is not worth bigger always-drawn images |
+| A sensor value (heart rate) read with a one-off `$.get` every minute: the measurement thread blocked the watch for about 0.9 s (`ERR WBMAIN ... *1: mea 884 DPC` in the watch log, with `app` and `ui` waiting) | Subscribe, keep the latest value in the callback, and draw it on the minute tick |
+| A path that answers 404 (`/Hrv/RecoveryData` on the Race S): `$.get` throws (`ERR DUKTAPE : WB:get` in the watch log) and nothing after it in `onActivate` runs | Leave the path out; check the watch log for `WBAPI ... 404` lines |
+
+## Script inside HTML attributes
+
+| Cause | Fix |
+| --- | --- |
+| A double quote (`"`) anywhere in `onLoad`, `onActivate` or `onDeactivate`, even in a `//` comment, ends the attribute there: the rest of the script is cut off (the Pip-Boy mock-up failed with `sml is not defined`) | Use only single quotes in the script and its comments. `run-face.js` / `check-face.py` show it as a script error |
 
 ## Platform limits (not bugs)
 
