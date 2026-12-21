@@ -74,7 +74,7 @@ the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart, `@`
 
 ### Colour
 
-Every image has an inline colour: bright `#39FF6E`, dim `#1C9A43`, screen glow `#16753A`. Suunto's own Race 2
+Every image has an inline colour: bright `#39FF6E`, dim `#1C9A43`, screen glow `#10552A`. Suunto's own Race 2
 face sets a colour on an image this way, but it hasn't been tried in this repo. As a fallback the images also
 have class `t-color` (the theme colour, so choose the green theme), and the screen image `c-grey`. The base
 background and the frame lines are `<div>`s with `background-color`.
@@ -102,9 +102,10 @@ other than Hz (values under 5 are taken as Hz and multiplied by 60), adjust `onH
 ## Power
 
 On AMOLED, only lit pixels draw power, roughly in proportion to their light. Measured on the mock-up, the screen
-glow (`bg-q.png`) is about **23 %** of the face's light; everything else is the type, Blip and the bars. The
+glow (`bg-q.png`) was about **23 %** of the face's light at its first colour (`#16753A`). It is now dimmed to
+`#10552A`, which halves its light (about 12 % less light for the whole face). The
 full face only shows for the seconds after you raise your wrist; the always-on view is plain dim time either way.
-So removing the glow cuts the display's light-dependent draw by about a quarter while the face is up, which
+So removing the glow altogether would cut the display's light-dependent draw by roughly another eighth while the face is up, which
 over a day is likely too small to notice. The scan lines in the type and Blip *remove* light, so dropping them
 would use slightly more power, not less.
 
