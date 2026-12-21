@@ -1,0 +1,123 @@
+"""Checks the Phosphor face against what DotMatrix found the Race S build and watch accept (see
+../../DotMatrix/README.md) and against its own image strips. Needs Python 3, Pillow and Node.
+
+  python check-face.py
+
+It can't replace building with the SuuntoPlus editor and trying it on the watch; it catches the mistakes that
+are known to blank or crash a face, and windows that would show the wrong cell or fall off the round screen."""
+import json
+import os
+import re
+import subprocess
+import sys
+
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+problems, notes = [], []
+
+manifest = json.load(open(os.path.join(ROOT, 'manifest.json')))
+html = open(os.path.join(ROOT, 'wf.html'), encoding='utf8').read()
+
+# 1. manifest: templates and images exist, every image used is declared, complications empty
+for t in manifest['template']:
+    if not os.path.exists(os.path.join(ROOT, t['name'])):
+        problems.append('template missing: ' + t['name'])
+declared = {i['name'] for i in manifest['image']}
+for i in manifest['image']:
+    if not os.path.exists(os.path.join(ROOT, i['name'])):
+        problems.append('image missing: ' + i['name'])
+used = set(re.findall(r'src="([a-z0-9-]+\.png)"', html)) - {'fullscreen-mask.png'}
+for u in used - declared:
+    problems.append('image used but not in manifest: ' + u)
+for u in declared - used:
+    problems.append('image in manifest but not used: ' + u)
+if manifest.get('complications') != []:
+    problems.append('complications should be [] (DotMatrix: an unused one fails the build)')
+
+# 2. ids: unique, not Suunto's own
+ids = re.findall(r'\bid="([^"]+)"', html)
+dups = {i for i in ids if ids.count(i) > 1}
+if dups:
+    problems.append('duplicate ids: %s' % sorted(dups))
+RESERVED = {'si', 'c-wf', 'charging-icon', 'syncing-icon', 'dnd-icon', 'btnlock-icon', 'pasc-lock-icon',
+            'storm-ind', 'fly-icon', 'nofly-icon'}
+for i in ids:
+    if i in RESERVED:
+        problems.append('id clashes with a Suunto part: ' + i)
+
+# 3. JavaScript: only what Suunto's own faces use
+code = ''.join(re.findall(r'on(?:Load|Activate|Deactivate)="([^"]*)"', html))
+code_nostr = re.sub(r"'[^']*'", "''", code)
+code_nostr = re.sub(r'//[^\n]*', '', code_nostr)
+for pat, what in ((r'(?<![\w)\]])/[^/*\s][^/\n]*/[gimsuy]*', 'regular expression'),
+                  (r'[^&]&[^&]|[^|]\|[^|]|<<|>>|~', 'bitwise operator'),
+                  (r'toString\s*\(', 'toString()'), (r'isNaN', 'isNaN'), (r'\btry\b', 'try/catch')):
+    for m in re.finditer(pat, code_nostr):
+        if what == 'regular expression' and re.search(r'[\w)\]]\s*$', code_nostr[:m.start()]):
+            continue
+        problems.append('%s in the script: %r' % (what, code_nostr[max(0, m.start() - 20):m.end() + 5]))
+        break
+
+# 4. positions in px only (the build rounds % to 2 decimals)
+for m in re.finditer(r'style="([^"]*)"', html):
+    if re.search(r'(left|top|width|height)\s*:\s*[\d.]+%', m.group(1)):
+        problems.append('percentage position: ' + m.group(1))
+
+# 5. data paths and subscriptions
+paths = sorted(set(re.findall(r"'(/[A-Z][A-Za-z0-9/._-]*)'", code)))
+subs = len(re.findall(r'\$\.subscribe\(', code))
+notes.append('data paths: ' + ', '.join(paths) + ' (+ /Weather/Future/0..11.temp)')
+notes.append('subscriptions: %d (a sports app hit a limit near 15)' % subs)
+
+# 6. windows: on the round screen, and every strip offset the script sets lands on a whole cell inside its strip
+win = re.compile(r'<div style="left:(\d+)px; top:(\d+)px; width:(\d+)px; height:(\d+)px;">\s*<img id="([^"]+)"[^>]*src="([^"]+)"')
+windows = {m.group(5): (int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4)), m.group(6))
+           for m in win.finditer(html)}
+for wid, (x, y, w, h, src) in windows.items():
+    # every window must sit inside the round screen
+    for cx, cy in ((x, y), (x + w, y), (x, y + h), (x + w, y + h)):
+        if (cx - 233) ** 2 + (cy - 233) ** 2 > 233 ** 2:
+            problems.append('window %s has a corner outside the round screen' % wid)
+            break
+bad_offsets = set()
+for hm in ('00:00', '06:40', '09:59', '11:09', '12:34', '15:02', '19:07', '23:30', '23:59'):
+    for wx in ('0', '5', '9'):
+        for h24 in ('1', '0'):
+            out = subprocess.run(['node', os.path.join(HERE, 'run-face.js'), hm, wx, h24], capture_output=True, text=True)
+            if out.returncode:
+                problems.append('script error at %s: %s' % (hm, out.stderr.strip()[:200]))
+                continue
+            st = json.loads(out.stdout)['styles']
+            for sel, props in st.items():
+                wid = sel[1:]
+                if wid not in windows or 'left' not in props:
+                    continue
+                x, y, w, h, src = windows[wid]
+                off = -float(props['left'][:-2])
+                sw = Image.open(os.path.join(ROOT, src)).width
+                if wid == 'bar':
+                    ok = 0 <= off <= 160
+                else:
+                    ok = off >= 0 and off + w <= sw and off % w == 0
+                if not ok:
+                    bad_offsets.add('%s -> %s' % (wid, props['left']))
+for b in sorted(bad_offsets):
+    problems.append('strip offset outside its strip or between cells: ' + b)
+
+# 7. image memory, as alpha2bit (2 bits a pixel)
+total = 0
+for n in sorted(declared):
+    im = Image.open(os.path.join(ROOT, n))
+    total += im.width * im.height // 4
+notes.append('images as alpha2bit: about %d KB (the built DotMatrix images are about 50 KB, Suunto\'s Race 2 face about 67 KB)' % (total // 1000))
+notes.append('image windows: %d (DotMatrix 42)' % len(re.findall(r'<img id=', html)))
+
+print('PROBLEMS' if problems else 'No problems found.')
+for p in problems:
+    print('  - ' + p)
+print('Notes:')
+for n in notes:
+    print('  - ' + n)
+sys.exit(1 if problems else 0)

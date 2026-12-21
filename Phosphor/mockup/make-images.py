@@ -12,13 +12,13 @@ Regular for the rest. Symbols (degree, arrows, heart, walking figure) are drawn 
 
 Run with Python 3 and Pillow:  python make-images.py
 Writes into the folder above this one:
-  big-q.png   time digits 0-9, cells 68 x 101
+  big-q.png   time digits 0-9, cells 64 x 95
   med-q.png   medium font, cells 20 x 32, CHARS below
   sml-q.png   small font, cells 15 x 24, CHARS below
   wx-q.png    weather icons, cells 34 x 34: Suunto weather types 0-8, 9 = no data
   bat-q.png   battery bar, 320 x 22: a full 160 px bar, then 160 px of nothing
   goal-q.png  step goal bar, cells 102 x 16: 0-10 lit segments
-  bot-q.png   Blip the robot, cells 156 x 196: 0 idle, 1 waving, 2 jumping for joy, 3 walking, 4 asleep
+  bot-q.png   Blip the robot, cells 166 x 209: 0 idle, 1 waving, 2 jumping for joy, 3 walking, 4 asleep
   bg-q.png    the screen: 466 x 466, centre glow fading to the edges, with scan lines
 """
 import math
@@ -155,13 +155,13 @@ def text_strip(size, variation, cell_w, cell_h, baseline, name, glow, strength):
 
 
 def big_digits():
-    font = ImageFont.truetype(os.path.join(FONTS, 'Oswald-Variable.ttf'), 104 * K)
+    font = ImageFont.truetype(os.path.join(FONTS, 'Oswald-Variable.ttf'), 98 * K)
     font.set_variation_by_name('SemiBold')
     cells = []
     for n in range(10):
-        im, d = canvas(68, 101)
-        d.text((34 * K, 94 * K), str(n), font=font, fill=255, anchor='ms')
-        cells.append(finish(down(im, 68, 101), 5, 1.0, True))
+        im, d = canvas(64, 95)
+        d.text((32 * K, 89 * K), str(n), font=font, fill=255, anchor='ms')
+        cells.append(finish(down(im, 64, 95), 5, 1.0, True))
     save_strip(cells, 'big-q.png')
 
 
@@ -209,10 +209,11 @@ def battery():
 
 
 # ---------- Blip: a 1950s tin-toy robot, our own design, drawn solid with dark details ----------
-# Five poses in one strip (cells 156 x 196): 0 idle (hand on hip), 1 waving, 2 jumping for joy,
+# Five poses in one strip (cells 166 x 209): 0 idle (hand on hip), 1 waving, 2 jumping for joy,
 # 3 walking, 4 asleep. Each is built from the same parts: a head (tilted per pose), a body, arms and legs
 # given as point lists, and extras (motion lines, sparkles, Zzz).
-BW, BH = 156, 196
+BW, BH = 156, 196      # drawing units
+OUT_W, OUT_H = 166, 209   # the cells, drawn about 6 % larger than the units
 ON, OFF = 255, 0
 
 POSES = {
@@ -356,7 +357,7 @@ def robot(n):
                 fz = ImageFont.truetype(os.path.join(FONTS, 'Oswald-Variable.ttf'), sz * k)
                 fz.set_variation_by_name('Bold')
                 d.text((x * k, y * k), 'Z', font=fz, fill=ON)
-    return finish(down(im, BW, BH), 3, 0.7, True)
+    return finish(down(im, OUT_W, OUT_H), 3, 0.7, True)
 
 
 def background():

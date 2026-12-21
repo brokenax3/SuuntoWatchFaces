@@ -39,6 +39,7 @@ anything on the watch. That also means the phone app removes it on sync; see
 | `mockup/fonts/` | Oswald, SIL Open Font License (licence next to it) |
 | `mockup/run-face.js` | Runs `wf.html`'s own JavaScript in Node with sample data and prints the styles it sets |
 | `mockup/make-mockup.py` | Draws a mock-up PNG from `wf.html`'s windows and those styles |
+| `mockup/check-face.py` | Checks the face against what DotMatrix found the build and watch accept (see below) |
 
 To preview after a change:
 
@@ -58,19 +59,19 @@ scan lines (every third pixel row dimmer).
 | Image | Cells | Used for |
 | --- | --- | --- |
 | `bg-q.png` | 466 × 466 | The screen: glow in the middle fading to the edges, with scan lines (at most opacity 170) |
-| `big-q.png` | 10 × (68 × 101) | Time digits 0–9 (Oswald SemiBold, strong glow) |
+| `big-q.png` | 10 × (64 × 95) | Time digits 0–9 (Oswald SemiBold, strong glow) |
 | `med-q.png` | 49 × (20 × 32) | Steps, heart rate, temperature, goal % (Oswald Medium, wide glyphs squeezed to the cell) |
 | `sml-q.png` | 49 × (15 × 24) | Date, labels, high/low, sun times (Oswald Regular) |
 | `wx-q.png` | 10 × (34 × 34) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
 | `bat-q.png` | 320 × 22 | Battery bar: a full 160 px bar, then 160 px of nothing. It slides in a 160 px window (left = −(160 − charge px)), so the bar grows continuously, 1.6 px per % |
 | `goal-q.png` | 11 × (102 × 16) | Step goal bar, 0–10 lit segments |
-| `bot-q.png` | 5 × (156 × 196) | Blip, solid with dark details: idle, waving, jumping, walking, asleep |
+| `bot-q.png` | 5 × (166 × 209) | Blip, solid with dark details: idle, waving, jumping, walking, asleep |
 
 `med-q.png` and `sml-q.png` cells: 0–9 digits, 10–35 A–Z, 36 `:`, 37 blank, 38 `-`, 39 degree sign, 40 `%`,
 41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block. In `wf.html` strings
 the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart, `@` walking figure, `#` block.
 
-**Size:** stored as alpha2bit the images take about 130 KB, about two and a half times DotMatrix's; the screen image alone is
+**Size:** stored as alpha2bit the images take about 134 KB, about two and a half times DotMatrix's; the screen image alone is
 54 KB. If the face is slow or runs out of memory, delete the `<img id="crt" ...>` line in `wf.html` (and
 `bg-q.png` from the manifest) first: the face still works on the plain dark background.
 
@@ -121,9 +122,19 @@ The same as DotMatrix (see its README for the editor patch and the command line)
 
 (with `set ELECTRON_RUN_AS_NODE=1` first). Push it to the watch from VS Code.
 
+## Checks
+
+`python mockup/check-face.py` checks what can be checked without the watch, using DotMatrix's findings: manifest
+images and templates match the files, `complications` is `[]`, ids are unique and don't clash with Suunto's parts,
+the script has no regular expressions, bitwise operators, `toString()` or `isNaN`, every position is in px, every
+window sits on the round screen, and every strip offset the script sets (at many times of day, both clock modes,
+several weather types) lands on a whole cell inside its strip. It also lists the data paths, the number of
+subscriptions (9) and the image memory.
+
 ## Not tried on the watch yet
 
-- That the build accepts it, and how fast it draws (71 image windows against DotMatrix's 42, and twice the image memory, see Size above)
+- That the build accepts it, and whether the watch has room and speed for it: 71 image windows against DotMatrix's
+  42, and about 134 KB of images against about 50 KB for DotMatrix and 67 KB for Suunto's own Race 2 face
 - Inline colours on images, the full-screen screen image and background `<div>`
 - The heart rate path, and the forecast / sunrise / sunset / battery paths on the Race S
 - The status icons moved to the top (`top:20px`)
