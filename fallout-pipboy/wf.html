@@ -1,9 +1,10 @@
-<!-- WATCH FACE : PHOSPHOR
-     A green phosphor-terminal face for the Race S (466 x 466):
+<!-- WATCH FACE : FALLOUT PIP-BOY
+     A Fallout Pip-Boy-style green CRT face for the Race S (466 x 466):
        top        status icons; date (MON 21.12); clock mode (24H / 12H) on the left, heart rate on the right
        left       steps, then the time in tall block digits, hours above minutes
-       middle     Blip the robot, whose pose follows your body resources: waving or jumping when high, idle or
-                  walking in the middle, tired when low, asleep when nearly empty; a tap shows the next pose
+       middle     the Vault Boy mascot, whose pose follows your body resources: flexing at full, thumbs up when
+                  high, hands on hips when normal, slumped when low, bandaged when critical, a gravestone when
+                  nearly empty; a tap shows the next pose
        look       an old green CRT: glowing condensed type, scan lines, a screen that fades at the edges
        right      weather icon with today's high and low, TEMP, step GOAL % with a bar
        bottom     sunrise and sunset side by side below everything, then the body resources (RES) bar
@@ -13,7 +14,7 @@
        big-q.png  time digits 0-9, cells 64 x 95       med-q.png  medium font, cells 20 x 32
        sml-q.png  small font, cells 15 x 24              wx-q.png   weather icons, cells 34 x 34 (0-8, 9 = no data)
        bat-q.png  body resources bar, 320 x 22    goal-q.png step goal bar, cells 102 x 16 (0-10)
-       bot-q.png  the robot, cells 166 x 209 (0 idle, 1 waving, 2 jumping, 3 walking, 4 asleep, 5 tired)
+       bot-q.png  the mascot, cells 166 x 209 (0 full, 1 high, 2 normal, 3 low, 4 critical, 5 dead)
        bg-q.png   the screen glow with scan lines, 466 x 466
      Cells of med-q.png and sml-q.png: 0-9 digits, 10-35 A-Z, then the characters in CH below.
 
@@ -112,19 +113,22 @@
       sml('d', 9, (DAYS[w] || w.substr(0, 3)) + ' ' + dd + '.' + mm);
     }
 
-    // ---------- ROBOT: Blip's pose follows your body resources (cells of bot-q.png: 0 idle, 1 waving,
-    // 2 jumping for joy, 3 walking, 4 asleep, 5 tired):
-    //   75 % or more: waving / jumping in turn each minute     50-74 %: idle / walking in turn
-    //   25-49 %: tired                                          under 25 %: asleep
-    // Without a resources reading: idle / waving / walking in turn. A tap shows the next pose until the minute changes.
+    // ---------- MASCOT: the Vault Boy pose follows your body resources (cells of bot-q.png: 0 full,
+    // 1 high, 2 normal, 3 low, 4 critical, 5 dead). Thresholds sit between the labels on the source strip
+    // (100/75/50/25/10/0 %):
+    //   >= 88 % full     >= 62 % high     >= 37 % normal
+    //   >= 18 % low      >= 5 % critical  under 5 % dead
+    // Without a resources reading it cycles normal / high / low. A tap shows the next pose until the minute changes.
     var TAPN = 0;
     function pose() {
       var s = formatValue(now, 'time HHmm'), mi = +s.substr(2, 2), r = RES != null ? RES : RES_HRV, p;
-      if (r == null) p = [0, 1, 3][mi % 3];
-      else if (r >= 75) p = mi % 2 ? 2 : 1;
-      else if (r >= 50) p = mi % 2 ? 3 : 0;
-      else if (r >= 25) p = 5;
-      else p = 4;
+      if (r == null) p = [2, 1, 3][mi % 3];
+      else if (r >= 88) p = 0;
+      else if (r >= 62) p = 1;
+      else if (r >= 37) p = 2;
+      else if (r >= 18) p = 3;
+      else if (r >= 5) p = 4;
+      else p = 5;
       return (p + TAPN) % 6;
     }
     function setBot() {
@@ -222,7 +226,7 @@
       $.get('/Weather/Current/ValidWeatherData.temp', function(v) { addT(v); loadFc(0); });
     }
 
-    // ---------- BODY RESOURCES: the bar along the bottom, and Blip's pose ----------
+    // ---------- BODY RESOURCES: the bar along the bottom, and the mascot's pose ----------
     // As read by a working community face (Grid WF): /Activity/TrainingLab/StressBalance (0-1 or 0-100), with
     // /Hrv/RecoveryData's recovery as a fallback.
     var RES = null, RES_HRV = null;
@@ -386,7 +390,7 @@
   <div style="left:112px; top:253px; width:64px; height:95px;">
     <img id="m" class="t-color" src="big-q.png" style="visibility:hidden; color:#66FF3D;" /></div>
 
-  <!-- ROBOT: 166 x 209 window onto bot-q.png (5 poses), top 140, between the time and the right column -->
+  <!-- MASCOT: 166 x 209 window onto bot-q.png (6 poses), top 140, between the time and the right column -->
   <div style="left:168px; top:140px; width:166px; height:209px;">
     <img id="bot" class="t-color" src="bot-q.png" style="color:#66FF3D;" /></div>
 
@@ -423,7 +427,7 @@
   <div style="left:393px; top:282px; width:20px; height:32px;"><img id="g3" class="t-color" src="med-q.png" style="left:-740px; color:#66FF3D;" /></div>
   <div style="left:336px; top:327px; width:102px; height:16px;"><img id="gb" class="t-color" src="goal-q.png" style="color:#66FF3D;" /></div>
 
-  <!-- SUN: sunrise (^) and sunset (_) side by side, top 363, below the clock, Blip and the readings -->
+  <!-- SUN: sunrise (^) and sunset (_) side by side, top 363, below the clock, the mascot and the readings -->
   <div style="left:142px; top:363px; width:15px; height:24px;"><img id="sr0" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
   <div style="left:156px; top:363px; width:15px; height:24px;"><img id="sr1" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
   <div style="left:170px; top:363px; width:15px; height:24px;"><img id="sr2" class="t-color" src="sml-q.png" style="left:-555px; color:#66FF3D;" /></div>
@@ -448,7 +452,7 @@
   <div style="left:341px; top:402px; width:1px; height:22px; background-color:#2F9E22;"></div>
   <div style="left:180px; top:401px; width:160px; height:22px;"><img id="bar" class="t-color" src="bat-q.png" style="left:-160px; color:#66FF3D;" /></div>
 
-  <!-- TAP the robot to make it wave (a separate empty div on top, as DotMatrix's chart tap) -->
+  <!-- TAP the mascot to step through its poses (a separate empty div on top, as DotMatrix's chart tap) -->
   <div style="left:168px; top:140px; width:166px; height:209px;" onTap="tapBot();"></div>
 
   <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->

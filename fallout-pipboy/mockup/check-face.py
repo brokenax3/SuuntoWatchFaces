@@ -1,4 +1,4 @@
-"""Checks the Phosphor face against what DotMatrix found the Race S build and watch accept (see
+"""Checks the Fallout Pip-Boy face against what DotMatrix found the Race S build and watch accept (see
 ../../DotMatrix/README.md) and against its own image strips. Needs Python 3, Pillow and Node.
 
   python check-face.py

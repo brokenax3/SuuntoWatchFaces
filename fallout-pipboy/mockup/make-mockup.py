@@ -1,4 +1,4 @@
-"""Draws a mock-up of the Phosphor face as a PNG, from the windows in ../wf.html and the styles that
+"""Draws a mock-up of the Fallout Pip-Boy face as a PNG, from the windows in ../wf.html and the styles that
 run-face.js gets by running the face's own code on sample data.
 
   node run-face.js 11:09 1 1 > styles.json      (time, weather type 0-8, 24 h clock 1 or 0)

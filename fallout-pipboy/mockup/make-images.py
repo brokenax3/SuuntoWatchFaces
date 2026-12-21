@@ -1,8 +1,8 @@
-"""Renders the image strips for the Phosphor face (Suunto Race S, 466 x 466, display id q).
+"""Renders the image strips for the Fallout Pip-Boy face (Suunto Race S, 466 x 466, display id q).
 
 Look: an old green CRT. Smooth condensed type with a soft glow, scan lines (every third pixel row dimmer),
-a dark screen that glows a little in the middle and fades at the edges, and Blip, a 1950s-style tin-toy
-robot drawn solid with dark details.
+a dark screen that glows a little in the middle and fades at the edges, and the Vault Boy mascot, cut from
+the supplied sprite strip (mockup/mascot-strip.jpeg).
 
 Every image is white on a transparent background with only 4 opacity levels (0, 85, 170, 255), so it can be
 stored as alpha2bit; soft parts (glow, background) are dithered. The watch tints each image by its colour.
@@ -18,8 +18,8 @@ Writes into the folder above this one:
   wx-q.png    weather icons, cells 34 x 34: Suunto weather types 0-8, 9 = no data
   bat-q.png   body resources bar, 320 x 22: a full 160 px bar, then 160 px of nothing
   goal-q.png  step goal bar, cells 102 x 16: 0-10 lit segments
-  bot-q.png   Blip the robot, cells 166 x 209: 0 idle, 1 waving, 2 jumping for joy, 3 walking, 4 asleep,
-              5 tired
+  bot-q.png   the Vault Boy mascot, cells 166 x 209: 0 full, 1 high, 2 normal, 3 low, 4 critical,
+              5 dead, cut from mockup/mascot-strip.jpeg
   bg-q.png    the screen: 466 x 466, centre glow fading to the edges, with scan lines
 """
 import math
@@ -209,170 +209,41 @@ def battery():
     save_strip([finish(down(im, 320, 22), 2, 0.7, True)], 'bat-q.png')
 
 
-# ---------- Blip: a 1950s tin-toy robot, our own design, drawn solid with dark details ----------
-# Six poses in one strip (cells 166 x 209): 0 idle (hand on hip), 1 waving, 2 jumping for joy,
-# 3 walking, 4 asleep, 5 tired. Each is built from the same parts: a head (tilted per pose), a body, arms and legs
-# given as point lists, and extras (motion lines, sparkles, Zzz).
-BW, BH = 156, 196      # drawing units
-OUT_W, OUT_H = 166, 209   # the cells, drawn about 6 % larger than the units
-ON, OFF = 255, 0
-
-POSES = {
-    # dy: lift for a jump; tilt: head tilt (degrees, + = to the left); eyes: open / happy / shut;
-    # mouth: grin / open / flat; arms and legs: points from the shoulder / hip (cell units)
-    0: dict(dy=0, tilt=0, eyes='open', mouth='grin',
-            left=[(42, 94), (26, 116), (26, 128)], lhand=(26, 134),
-            right=[(114, 94), (134, 110), (118, 126)], rhand=None,
-            legs=[[(64, 141), (62, 172)], [(92, 141), (94, 172)]], extras=[]),
-    1: dict(dy=0, tilt=-6, eyes='happy', mouth='open',
-            left=[(42, 94), (26, 116), (26, 128)], lhand=(26, 134),
-            right=[(114, 94), (134, 76), (138, 54)], rhand=(139, 46),
-            legs=[[(64, 141), (62, 172)], [(92, 141), (94, 172)]], extras=['wave']),
-    2: dict(dy=-6, tilt=0, eyes='happy', mouth='open',
-            left=[(42, 94), (22, 74), (16, 52)], lhand=(15, 44),
-            right=[(114, 94), (134, 74), (140, 52)], rhand=(141, 44),
-            legs=[[(64, 141), (52, 158), (58, 170)], [(92, 141), (104, 158), (98, 170)]], extras=['sparkle', 'shadow']),
-    3: dict(dy=0, tilt=5, eyes='open', mouth='grin',
-            left=[(42, 94), (30, 112), (40, 128)], lhand=(42, 134),
-            right=[(114, 94), (128, 112), (120, 128)], rhand=(118, 134),
-            legs=[[(66, 141), (50, 158), (42, 172)], [(90, 141), (100, 156), (112, 170)]], extras=['speed']),
-    4: dict(dy=0, tilt=14, eyes='shut', mouth='flat',
-            left=[(42, 94), (32, 118), (34, 130)], lhand=(34, 136),
-            right=[(114, 94), (124, 118), (122, 130)], rhand=(122, 136),
-            legs=[[(64, 141), (62, 172)], [(92, 141), (94, 172)]], extras=['zzz']),
-    5: dict(dy=4, tilt=-9, eyes='tired', mouth='wobbly',
-            left=[(42, 94), (34, 120), (36, 134)], lhand=(36, 140),
-            right=[(114, 94), (122, 120), (120, 134)], rhand=(120, 140),
-            legs=[[(64, 141), (60, 168)], [(92, 141), (96, 168)]], extras=['sweat', 'droop']),
-}
+# ---------- The mascot: Vault Boy, cut from mockup/mascot-strip.jpeg ----------
+# The source is a strip of six illustrated panels (100 % FULL, 75 % HIGH, 50 % NORMAL, 25 % LOW,
+# 10 % CRITICAL, 0 % DEAD) drawn on a very dark green screen. Each panel is cropped to just its figure,
+# the dark screen is turned into transparency, and the six figures are scaled by one factor (so their
+# relative sizes are kept) and centred, standing on a common baseline. The result is white on transparent
+# like every other strip, so the watch tints it with the theme colour.
+MASCOT_BOXES = [
+    (70, 470, 450, 1108),     # 0 full: flexing
+    (512, 490, 866, 1108),    # 1 high: thumbs up
+    (982, 575, 1273, 1108),   # 2 normal: hands on hips
+    (1425, 617, 1716, 1118),  # 3 low: slumped
+    (1827, 610, 2159, 1118),  # 4 critical: bandaged
+    (2235, 580, 2625, 1222),  # 5 dead: gravestone
+]
+MASCOT_W, MASCOT_H = 166, 209     # the cell, matching the #bot window in wf.html
+MASCOT_TOP = 196                  # the tallest figure, in px
+MASCOT_BASE = 6                   # px of space under the feet
 
 
-def head(pose):
-    """The head on its own canvas (100 x 100 units, neck at the bottom centre), as (values, mask)."""
-    k = K
-    v = Image.new('L', (100 * k, 100 * k), 0)
-    m = Image.new('L', (100 * k, 100 * k), 0)
-    dv, dm = ImageDraw.Draw(v), ImageDraw.Draw(m)
-
-    def both(fn, box, **kw):
-        getattr(dv, fn)([c * k for c in box], fill=ON, **kw)
-        getattr(dm, fn)([c * k for c in box], fill=255, **kw)
-
-    # antenna (droops when asleep) with a ball, ear bolts, head
-    if pose['eyes'] in ('shut', 'tired'):
-        both('line', (50, 34, 50, 22), width=3 * k)
-        both('line', (50, 22, 60, 16), width=3 * k)
-        both('ellipse', (56, 10, 68, 22))
-    else:
-        both('line', (50, 34, 50, 14), width=3 * k)
-        both('ellipse', (44, 4, 56, 16))
-        dv.ellipse([47 * k, 7 * k, 51 * k, 11 * k], fill=OFF)
-    for cx in (14, 86):
-        both('ellipse', (cx - 7, 52, cx + 7, 66))
-    both('rounded_rectangle', (18, 32, 82, 86), radius=15 * k)
-    dv.line([25 * k, 39 * k, 38 * k, 36 * k], fill=OFF, width=2 * k)       # shine
-    for cx in (37, 63):
-        if pose['eyes'] == 'open':
-            dv.ellipse([(cx - 10) * k, 42 * k, (cx + 10) * k, 62 * k], fill=OFF)
-            dv.ellipse([(cx - 2) * k, 48 * k, (cx + 7) * k, 57 * k], fill=ON)
-        elif pose['eyes'] == 'tired':
-            dv.ellipse([(cx - 10) * k, 42 * k, (cx + 10) * k, 62 * k], fill=OFF)
-            dv.ellipse([(cx - 3) * k, 51 * k, (cx + 5) * k, 59 * k], fill=ON)           # pupils low
-            dv.rectangle([(cx - 11) * k, 41 * k, (cx + 11) * k, 51 * k], fill=ON)       # heavy lids
-            dv.line([(cx - 10) * k, 51 * k, (cx + 10) * k, 51 * k], fill=OFF, width=2 * k)
-        elif pose['eyes'] == 'happy':
-            dv.arc([(cx - 10) * k, 45 * k, (cx + 10) * k, 67 * k], 200, 340, fill=OFF, width=3 * k)
-        else:
-            dv.arc([(cx - 9) * k, 44 * k, (cx + 9) * k, 60 * k], 20, 160, fill=OFF, width=4 * k)
-    if pose['mouth'] == 'grin':
-        dv.rounded_rectangle([28 * k, 68 * k, 72 * k, 79 * k], radius=4 * k, fill=OFF)
-        for x in (37, 46, 55, 64):
-            dv.line([x * k, 69 * k, x * k, 78 * k], fill=ON, width=2 * k)
-    elif pose['mouth'] == 'open':
-        dv.chord([28 * k, 58 * k, 72 * k, 82 * k], 0, 180, fill=OFF)
-        for x in (38, 46, 54, 62):
-            dv.line([x * k, 70 * k, x * k, 75 * k], fill=ON, width=k)
-    elif pose['mouth'] == 'wobbly':
-        dv.line([36 * k, 75 * k, 43 * k, 72 * k, 50 * k, 75 * k, 57 * k, 72 * k, 64 * k, 75 * k], fill=OFF, width=3 * k)
-    else:
-        dv.line([40 * k, 74 * k, 60 * k, 74 * k], fill=OFF, width=3 * k)
-    if pose['tilt']:
-        c = (50 * k, 86 * k)
-        v = v.rotate(pose['tilt'], resample=Image.BICUBIC, center=c)
-        m = m.rotate(pose['tilt'], resample=Image.BICUBIC, center=c)
-    return v, m
-
-
-def robot(n):
-    pose = POSES[n]
-    k = K
-    im = Image.new('L', (BW * k, BH * k), 0)
-    d = ImageDraw.Draw(im)
-    dy = pose['dy'] + 6          # everything sits 6 px lower so the antenna clears the top
-
-    def P(*pts):
-        out = []
-        for i, c in enumerate(pts):
-            out.append((c + (dy if i % 2 else 0)) * k)
-        return out
-
-    # legs and boots first, so the body covers the hips
-    for leg in pose['legs']:
-        pts = [c for xy in leg for c in xy]
-        d.line(P(*pts), fill=ON, width=13 * k, joint='curve')
-        fx, fy = leg[-1]
-        d.rounded_rectangle(P(fx - 15, fy, fx + 15, fy + 13), radius=5 * k, fill=ON)
-        d.line(P(fx - 15, fy + 1, fx + 15, fy + 1), fill=OFF, width=k)
-    # body with a chest panel, two dials and a grille cut in
-    d.rounded_rectangle(P(38, 86, 118, 146), radius=16 * k, fill=ON)
-    d.rounded_rectangle(P(50, 95, 106, 120), radius=5 * k, outline=OFF, width=2 * k)
-    for cx, ang in ((64, 220), (92, 320)):
-        d.ellipse(P(cx - 8, 99, cx + 8, 115), fill=OFF)
-        a = math.radians(ang)
-        d.line(P(cx, 107, cx + 7 * math.cos(a), 107 + 7 * math.sin(a)), fill=ON, width=2 * k)
-    for y in (127, 132, 137):
-        d.line(P(54, y, 102, y), fill=OFF, width=2 * k)
-    # neck
-    d.rectangle(P(70, 78, 86, 88), fill=ON)
-    # arms with round claw hands
-    for side in ('left', 'right'):
-        pts = [c for xy in pose[side] for c in xy]
-        d.line(P(*pts), fill=ON, width=9 * k, joint='curve')
-        hand = pose['lhand' if side == 'left' else 'rhand']
-        if hand:
-            hx, hy = hand
-            d.ellipse(P(hx - 10, hy - 10, hx + 10, hy + 10), fill=ON)
-            d.pieslice(P(hx - 6, hy - 2, hx + 6, hy + 12), 240, 300, fill=OFF)
-    # head, tilted, pasted with its own mask so its dark details stay dark
-    hv, hm = head(pose)
-    im.paste(hv, (28 * k, (-8 + dy) * k), hm)
-    # extras
-    for e in pose['extras']:
-        if e == 'wave':
-            for ang in (-170, -130, -90, -50):
-                a = math.radians(ang)
-                d.line(P(139 + 16 * math.cos(a), 46 + 16 * math.sin(a), 139 + 23 * math.cos(a), 46 + 23 * math.sin(a)),
-                       fill=ON, width=2 * k)
-        elif e == 'sparkle':
-            for sx, sy, r in ((8, 26, 6), (148, 24, 6), (6, 96, 4), (150, 98, 4)):
-                d.line([(sx - r) * k, sy * k, (sx + r) * k, sy * k], fill=ON, width=2 * k)
-                d.line([sx * k, (sy - r) * k, sx * k, (sy + r) * k], fill=ON, width=2 * k)
-        elif e == 'shadow':
-            d.ellipse([46 * k, 189 * k, 110 * k, 195 * k], outline=ON, width=2 * k)
-        elif e == 'speed':
-            for y, x0 in ((100, 16), (114, 12), (128, 18)):
-                d.line([x0 * k, y * k, (x0 + 18) * k, y * k], fill=ON, width=2 * k)
-        elif e == 'sweat':
-            d.polygon(P(26, 44, 21, 56, 31, 56), fill=ON)
-            d.ellipse(P(21, 51, 31, 61), fill=ON)
-        elif e == 'zzz':
-            f = ImageFont.truetype(os.path.join(FONTS, 'Oswald-Variable.ttf'), 18 * k)
-            f.set_variation_by_name('Bold')
-            for (x, y, sz) in ((116, 30, 18), (130, 14, 14), (142, 2, 11)):
-                fz = ImageFont.truetype(os.path.join(FONTS, 'Oswald-Variable.ttf'), sz * k)
-                fz.set_variation_by_name('Bold')
-                d.text((x * k, y * k), 'Z', font=fz, fill=ON)
-    return finish(down(im, OUT_W, OUT_H), 3, 0.7, True)
+def mascot_cells():
+    """Cuts the six mascot figures out of mockup/mascot-strip.jpeg and returns one 166 x 209 white cell
+    each, bottom-aligned on a common baseline."""
+    src = Image.open(os.path.join(HERE, 'mascot-strip.jpeg')).convert('RGB')
+    lo, hi = 45, 190              # the screen is far darker than the art, so this separates them cleanly
+    lut = [max(0, min(255, int((v - lo) * 255.0 / (hi - lo)))) for v in range(256)]
+    figs = [src.crop(b).convert('L').point(lut) for b in MASCOT_BOXES]
+    scale = float(MASCOT_TOP) / max(f.height for f in figs)
+    cells = []
+    for f in figs:
+        w = max(1, int(round(f.width * scale)))
+        h = max(1, int(round(f.height * scale)))
+        cell = Image.new('L', (MASCOT_W, MASCOT_H), 0)
+        cell.paste(f.resize((w, h), Image.LANCZOS), ((MASCOT_W - w) // 2, MASCOT_H - MASCOT_BASE - h))
+        cells.append(finish(cell, 0, 0.0, False))
+    return cells
 
 
 def background():
@@ -394,7 +265,7 @@ def main():
     weather()
     battery()
     bar('goal-q.png', 102, 16, 8, 2, 2)
-    save_strip([robot(n) for n in range(6)], 'bot-q.png')
+    save_strip(mascot_cells(), 'bot-q.png')
     save_strip([background()], 'bg-q.png')
 
 
