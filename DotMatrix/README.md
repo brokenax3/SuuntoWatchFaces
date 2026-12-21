@@ -1,7 +1,11 @@
 # Dot Matrix watch face (Suunto Race S)
 
 A SuuntoPlus watch face for the Suunto Race S (466 × 466 AMOLED, display id `q`). Everything on it is drawn
-as round LED-style dots:
+as round LED-style dots.
+
+![Mock-up at 23:18 with the orange theme: weather and steps on top, the date, the dot-matrix time and the ALL training chart](mockup/sample.png)
+
+*Mock-up drawn by `docs/tools/draw-face.py` from the face's own code and sample data, not a photo of the watch.*
 
 - **Top row:** weather icon and temperature, then a walking figure and today's step count
 - **Date:** e.g. `WED 16 DEC`, with the weekday in the theme colour

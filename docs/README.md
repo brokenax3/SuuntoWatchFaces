@@ -12,3 +12,17 @@ display id `q`). Everything in them was confirmed on a real watch while building
 `DotMatrix/README.md` documents that face in detail: its layout, images and data paths.
 `DotMatrix/` is also the best starting point for a new face, because every technique in it has been
 tested on the watch.
+
+## Mock-up pictures
+
+`docs/tools/` draws a PNG of any face in this repository from its own `wf.html`, its image strips and sample
+data, the way the README pictures are made (Node and Python 3 with Pillow):
+
+```
+node docs/tools/run-face.js DotMatrix 23:18 > styles.json
+python docs/tools/draw-face.py DotMatrix styles.json DotMatrix/mockup/sample.png F57F3F
+```
+
+The last argument is the theme colour that `t-color` images take. The sample data is in `run-face.js`; add a
+path there when a face reads one that isn't listed.
+
