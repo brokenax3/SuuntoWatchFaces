@@ -457,20 +457,20 @@ def robot(n):
 
 def background():
     """The screen in one image, all in the theme colour: a glow fading to the edges, drawn as faint scan
-    lines (every 4th pixel row at most, opacity 1/3), with the fixed dim parts baked in
+    lines (every 8th pixel row at most, opacity 1/3), with the fixed dim parts baked in
     one alpha level down from the bright text: the lines, frames, scale ticks, TEMP/GOAL/RES and the walking figure.
     Their places come from screen-layout.json, which wf.html's generator writes."""
     import json
     S = 466
     c = S / 2.0
-    # Scan lines on every 4th row only, at opacity 1/3: in the middle all of them, further out every other one
-    # (every 8th row), and none near the edge, so the glow still fades.
+    # Scan lines on every 8th row only, at opacity 1/3: in the middle all of them, further out every other one
+    # (every 16th row), and none near the edge, so the glow still fades.
     lv = Image.new('L', (S, S), 0)
     q = lv.load()
     for y in range(S):
-        if y % 4:
+        if (y - 1) % 8:
             continue
-        need = 0.06 if y % 8 == 0 else 0.3          # how much glow the row needs to be lit here
+        need = 0.06 if (y - 1) % 16 == 0 else 0.3   # how much glow the row needs to be lit here
         for x in range(S):
             r = math.hypot(x - c + 0.5, y - c + 0.5) / c
             if max(0.0, 1.0 - r ** 2.4) * 0.6 > need:
