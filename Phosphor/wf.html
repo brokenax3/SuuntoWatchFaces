@@ -5,7 +5,7 @@
        middle     Blip the robot (waves on even minutes; a tap flips the pose for that minute)
        look       an old green CRT: glowing condensed type, scan lines, a screen that fades at the edges
        right      weather icon with today's high and low, TEMP, step GOAL % with a bar
-       bottom     next sunset and battery % on the right, next sunrise in the middle, BAT bar along the bottom
+       bottom     sunrise and sunset side by side, then the BAT bar along the bottom
 
      Drawn like DotMatrix: image strips slid inside small clipping windows with setStyle('#id', 'left', ...),
      no canvases. All strips are white alpha2bit images made by mockup/make-images.py:
@@ -122,7 +122,7 @@
       setBot();
     }
 
-    // ---------- SUN: next event on the right (bright), the other one in the middle (dim) ----------
+    // ---------- SUN: sunrise (^) and sunset (_) side by side ----------
     var RISE = 0, SET = 0;
     function hm(t) {
       var s = formatValue(t, 'time HHmm'), H = +s.substr(0, 2);
@@ -130,13 +130,8 @@
       return (H < 10 ? ' ' : '') + H + ':' + s.substr(2, 2);
     }
     function setSun() {
-      var n, r, s;
-      if (!now || !(RISE > 0) || !(SET > 0)) { sml('e', 6, '--:--'); sml('n', 6, '--:--'); return; }
-      n = +formatValue(now, 'time HHmm');
-      r = +formatValue(RISE, 'time HHmm');
-      s = +formatValue(SET, 'time HHmm');
-      if (n >= r && n < s) { sml('e', 6, '_' + hm(SET)); sml('n', 6, '^' + hm(RISE)); }
-      else { sml('e', 6, '^' + hm(RISE)); sml('n', 6, '_' + hm(SET)); }
+      sml('sr', 6, '^' + (RISE > 0 ? hm(RISE) : '--:--'));
+      sml('ss', 6, '_' + (SET > 0 ? hm(SET) : '--:--'));
     }
     function onRise(v) { RISE = +raw(v); setSun(); }
     function onSet(v) { SET = +raw(v); setSun(); }
@@ -216,12 +211,11 @@
     // ---------- BATTERY ----------
     function onBatt(v) {
       var p = raw(v);
-      if (bad(p) || +p < 0) { sml('b', 4, '--'); sty('#bar', 'left', '-160px'); return; }
+      if (bad(p) || +p < 0) { sty('#bar', 'left', '-160px'); return; }
       p = +p;
       if (p <= 1) p = p * 100;
       if (p > 100) p = 100;
       p = Math.round(p);
-      sml('b', 4, p + '%');
       sty('#bar', 'left', (-160 + Math.round(p * 1.6)) + 'px');   // continuous: 1.6 px per %
     }
 
@@ -257,8 +251,8 @@
     med('r', 4, '--*');
     sml('u', 4, '^--');
     sml('l', 4, '_--');
-    sml('e', 6, '--:--');
-    sml('n', 6, '--:--');
+    sml('sr', 6, '^--:--');
+    sml('ss', 6, '_--:--');
     med('g', 4, '--');
     onWxType(null);
     onTemp(null);
@@ -301,7 +295,7 @@
   <div style="left:82px; top:124px; width:302px; height:2px; background-color:#1C9A43;"></div>
   <div style="left:82px; top:124px; width:2px; height:12px; background-color:#1C9A43;"></div>
   <div style="left:382px; top:110px; width:2px; height:16px; background-color:#1C9A43;"></div>
-  <div style="left:316px; top:326px; width:98px; height:2px; background-color:#0E5C27;"></div>
+  <div style="left:214px; top:328px; width:184px; height:2px; background-color:#0E5C27;"></div>
 
   <!-- SCALE: tick marks down the left edge, longer in the middle -->
   <div style="left:56px; top:200px; width:7px; height:2px; background-color:#1C9A43;"></div>
@@ -389,23 +383,19 @@
   <div style="left:381px; top:266px; width:20px; height:32px;"><img id="g3" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
   <div style="left:324px; top:300px; width:102px; height:16px;"><img id="gb" class="t-color" src="goal-q.png" style="color:#39FF6E;" /></div>
 
-  <!-- SUNSET (or sunrise after dark) right, top 332; BATTERY % right, top 358; the other sun time middle, top 358 -->
-  <div style="left:316px; top:332px; width:15px; height:24px;"><img id="e0" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
-  <div style="left:330px; top:332px; width:15px; height:24px;"><img id="e1" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
-  <div style="left:344px; top:332px; width:15px; height:24px;"><img id="e2" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
-  <div style="left:358px; top:332px; width:15px; height:24px;"><img id="e3" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
-  <div style="left:372px; top:332px; width:15px; height:24px;"><img id="e4" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
-  <div style="left:386px; top:332px; width:15px; height:24px;"><img id="e5" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
-  <div style="left:346px; top:358px; width:15px; height:24px;"><img id="b0" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
-  <div style="left:360px; top:358px; width:15px; height:24px;"><img id="b1" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
-  <div style="left:374px; top:358px; width:15px; height:24px;"><img id="b2" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
-  <div style="left:388px; top:358px; width:15px; height:24px;"><img id="b3" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
-  <div style="left:200px; top:358px; width:15px; height:24px;"><img id="n0" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
-  <div style="left:214px; top:358px; width:15px; height:24px;"><img id="n1" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
-  <div style="left:228px; top:358px; width:15px; height:24px;"><img id="n2" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
-  <div style="left:242px; top:358px; width:15px; height:24px;"><img id="n3" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
-  <div style="left:256px; top:358px; width:15px; height:24px;"><img id="n4" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
-  <div style="left:270px; top:358px; width:15px; height:24px;"><img id="n5" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <!-- SUN: sunrise (^) and sunset (_) side by side, top 338, under a short line -->
+  <div style="left:214px; top:338px; width:15px; height:24px;"><img id="sr0" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:228px; top:338px; width:15px; height:24px;"><img id="sr1" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:242px; top:338px; width:15px; height:24px;"><img id="sr2" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:256px; top:338px; width:15px; height:24px;"><img id="sr3" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:270px; top:338px; width:15px; height:24px;"><img id="sr4" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:284px; top:338px; width:15px; height:24px;"><img id="sr5" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:312px; top:338px; width:15px; height:24px;"><img id="ss0" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:326px; top:338px; width:15px; height:24px;"><img id="ss1" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:340px; top:338px; width:15px; height:24px;"><img id="ss2" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:354px; top:338px; width:15px; height:24px;"><img id="ss3" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:368px; top:338px; width:15px; height:24px;"><img id="ss4" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:382px; top:338px; width:15px; height:24px;"><img id="ss5" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
 
   <!-- BATTERY BAR: label (dim), a thin frame, and a 160 x 22 window onto bat-q.png (a full bar then empty space);
        left = -(160 - charge px), so the bar grows continuously -->

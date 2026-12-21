@@ -14,8 +14,7 @@ at the edges, and Blip, a 1950s-style tin-toy robot of our own, in the middle.
 - **Left:** steps, then the time in tall block digits, hours above minutes
 - **Middle:** Blip the robot: hand on hip on odd minutes, waving (with happy eyes) on even ones. A tap flips the pose.
 - **Right:** weather icon with today's high and low, `TEMP`, and `GOAL` (% of your daily step target) with a bar
-- **Bottom:** the next sunrise or sunset on the right (the other one, dimmer, in the middle), battery %, and a
-  continuous `BAT` bar in a thin frame
+- **Bottom:** sunrise (arrow up) and sunset (arrow down) side by side, then a continuous `BAT` bar in a thin frame
 - **Always-on display:** plain dim green time in the watch's own font, moved a little each minute (as DotMatrix)
 
 Package id `zwphos01`, app id `phosph01`, its own ids rather than an official face's, so it doesn't replace
@@ -58,7 +57,7 @@ scan lines (every third pixel row dimmer).
 | `bg-q.png` | 466 × 466 | The screen: glow in the middle fading to the edges, with scan lines (at most opacity 170) |
 | `big-q.png` | 10 × (68 × 101) | Time digits 0–9 (Oswald SemiBold) |
 | `med-q.png` | 49 × (20 × 32) | Steps, heart rate, temperature, goal % (Share Tech Mono) |
-| `sml-q.png` | 49 × (15 × 24) | Date, labels, high/low, sun times, battery % (Share Tech Mono) |
+| `sml-q.png` | 49 × (15 × 24) | Date, labels, high/low, sun times (Share Tech Mono) |
 | `wx-q.png` | 10 × (34 × 34) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
 | `bat-q.png` | 320 × 22 | Battery bar: a full 160 px bar, then 160 px of nothing. It slides in a 160 px window (left = −(160 − charge px)), so the bar grows continuously, 1.6 px per % |
 | `goal-q.png` | 11 × (102 × 16) | Step goal bar, 0–10 lit segments |
@@ -83,13 +82,13 @@ background and the frame lines are `<div>`s with `background-color`.
 
 | Path | Used for | Seen working in |
 | --- | --- | --- |
-| `/Dev/Time/LocalTime/Min` | Time, date, Blip's pose, which sun time comes next | DotMatrix |
+| `/Dev/Time/LocalTime/Min` | Time, date, Blip's pose | DotMatrix |
 | `/Activity/ActivityMonitor/StepsCount` | Steps, goal % | DotMatrix |
 | `/Settings/User/Target/Steps` | Daily step target, for the goal % and bar | Grid WF |
 | `/Weather/Current/ValidWeatherData.weatherType` / `.temp` | Weather icon, temperature | DotMatrix |
 | `/Weather/Future/0` … `11.temp` | Today's high / low (with the current temperature), refreshed each hour, one request at a time | A community face (Grid WF for the Vertical 2) |
-| `/Outdoor/Sunrise/Today`, `/Outdoor/Sunset/Today` | Next sunrise / sunset | Grid WF |
-| `/Device/Power/BatteryLevel` | Battery % and bar | Grid WF |
+| `/Outdoor/Sunrise/Today`, `/Outdoor/Sunset/Today` | Today's sunrise and sunset | Grid WF |
+| `/Device/Power/BatteryLevel` | Battery bar | Grid WF |
 | `/Activity/Move/-1/HeartRate/Current` | Heart rate | **Only in sports apps during exercise.** Experimental here |
 
 **Heart rate:** no watch face seen so far reads heart rate, and DotMatrix found that an unknown data path can
