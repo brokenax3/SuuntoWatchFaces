@@ -62,7 +62,7 @@ scan lines (every third pixel row dimmer).
 
 | Image | Cells | Used for |
 | --- | --- | --- |
-| `bg-q.png` | 466 × 466 | The screen: glow in the middle fading to the edges, shaded with whole rows (scan lines) at opacity 1/3, with every fixed dim part baked in one level below the bright text: header line, scale ticks, sun frame, RES frame, the `TEMP`, `GOAL` and `RES` labels and the walking figure. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
+| `bg-q.png` | 466 × 466 | The screen: faint scan lines (every 4th pixel row in the middle, every 8th further out, none at the edge) at opacity 1/3, with every fixed dim part baked in one level below the bright text: header line, scale ticks, sun frame, RES frame, the `TEMP`, `GOAL` and `RES` labels and the walking figure. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
 | `big-q.png` | 10 × (69 × 103) | Time digits 0–9 (Oswald SemiBold, thin glow, no scan lines) |
 | `med-q.png` | 49 × (22 × 35) | Steps, heart rate, temperature, goal % (Oswald Medium, wide glyphs squeezed to the cell) |
 | `sml-q.png` | 49 × (16 × 26) | Date, today's high, sun times (Oswald Regular) |
@@ -113,8 +113,8 @@ other than Hz (values under 5 are taken as Hz and multiplied by 60), adjust `onH
 ## Power
 
 On AMOLED, only lit pixels draw power, roughly in proportion to their light. Measured on the mock-up, the screen
-glow (`bg-q.png`) was about **23 %** of the face's light at its first strength. It is now dimmed to about half (lit rows at
-opacity 1/3, fewer of them towards the edges), about 12 % less light for the whole face. The
+glow (`bg-q.png`) was about **23 %** of the face's light at its first strength. It was dimmed to about half, and the scan lines were
+later spaced out to every 4th row (every 8th further out), which roughly halves its light again. The
 full face only shows for the seconds after you raise your wrist; the always-on view is plain dim time either way.
 So removing the glow altogether would cut the display's light-dependent draw by roughly another eighth while the face is up, which
 over a day is likely too small to notice. The scan lines in the type and Blip *remove* light, so dropping them
