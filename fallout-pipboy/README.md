@@ -27,12 +27,12 @@ framed panel below everything.
   then the `RES` bar for your body resources: 10 segments, one per 10 %, in a thin frame
 - **Always-on display:** plain time in the theme colour and the watch's own font, moved a little each minute (as DotMatrix)
 
-Package id `zwphos01`, app id `phosph01`, its own ids rather than an official face's, so it doesn't replace
-anything on the watch. That also means the phone app removes it on sync; see
-[DotMatrix's notes](../DotMatrix/README.md#surviving-a-phone-sync) for the official-id workaround.
+Package id `zw6qqp01`, app id `zw6qqp01`: it is built under an **official Suunto face id** (the Modern analog
+face), like DotMatrix under the Race 2 id `zwxa3h01`, so the Suunto phone app **keeps it on a sync** instead of
+removing it as a side-loaded face. See [Surviving a phone sync](#surviving-a-phone-sync).
 
-The face was renamed from *Phosphor* (folder `fallout-pipboy`); the package and app ids are unchanged, so it
-still installs and updates as before.
+The face was renamed from *Phosphor* (folder `fallout-pipboy`). It is a different face from DotMatrix, so it
+uses a different official id (`zw6qqp01`, Modern analog) and the two can sit on the watch side by side.
 
 ## Files
 
@@ -141,13 +141,36 @@ would use slightly more power, not less.
 
 ## Building and installing
 
-The same as DotMatrix (see its README for the editor patch and the command line), with app id `phosph01`:
+The same as DotMatrix (see its README for the editor patch and the command line), with app id `zw6qqp01`:
 
 ```
-"%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe" "%USERPROFILE%\.vscode\extensions\suunto.suuntoplus-editor-1.45.0\node_modules\@suunto-internal\suuntoplus-tools\bin\build-app.js" --appID phosph01 --input <this folder> --output <build folder>
+"%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe" "%USERPROFILE%\.vscode\extensions\suunto.suuntoplus-editor-1.45.0\node_modules\@suunto-internal\suuntoplus-tools\bin\build-app.js" --appID zw6qqp01 --input <this folder> --output <build folder>
 ```
 
-(with `set ELECTRON_RUN_AS_NODE=1` first). Push it to the watch from VS Code.
+(with `set ELECTRON_RUN_AS_NODE=1` first). The output is `zw6qqp01-q-en.wfa`. Push it to the watch from VS Code.
+
+## Surviving a phone sync
+
+A side-loaded face with its own id is removed by the Suunto phone app on the next sync. The watch reports its
+installed packages to the app with `id`, `modifiedTime`, `state`, `type` and `interestValue` only; `type: 8` is a
+watch face, and the app keeps the ids it knows as official faces. So this face is built under the official id
+`zw6qqp01`:
+
+- `manifest.json` has `watchface.id: "zw6qqp01"` and `capabilityRequirements: ["feat_zappwf_v5"]`.
+- The build app id (the first 8 characters of the `.wfa` file name, and so the id installed on the watch) is
+  `zw6qqp01`. The editor's `apps.json` entry for this folder must match.
+- On deploy, VS Code sets `/Settings/Zapp/Watchface/Id` to `zw6qqp01`, which the phone app accepts as official.
+
+Two things follow from using an official id:
+
+- **Installing this replaces the official Modern analog face**, the way DotMatrix replaces Race 2. A copy of the
+  original can be kept and restored from VS Code's **Add SuuntoPlus Binary to Watch**.
+- **Redeploying over a cloned id does not refresh the face in place.** Uninstall the `zw6qqp01` package first
+  (the editor's watch tree delete button, or `Plugin/Uninstall`), then deploy the new build. DotMatrix found the
+  same behaviour under `zwxa3h01`.
+
+To go back to a private id, set `watchface.id` and the build app id back to `zwphos01` / `phosph01` and restore
+the `apps.json` entry.
 
 ## Checks
 
