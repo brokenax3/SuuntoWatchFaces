@@ -236,8 +236,8 @@ MASCOT_BOXES = [
 MASCOT_W, MASCOT_H = 200, 252     # the cell, matching the #bot window in wf.html
 MASCOT_TOP = 240                  # the tallest figure, in px
 MASCOT_BASE = 6                   # px of space under the feet
-MASCOT_QUIET = (133, 114, 200, 252)   # x, y, w, h of the #bot window: behind the mascot the screen draws half
-                                      # the scan lines, so they don't show through its shaded parts
+QUIET_R = 135    # px: within this circle of the screen centre the screen draws only every 8th scan line, so the
+                 # lines don't show through the mascot's shaded parts. Circular, to match the round glow
 
 
 def mascot_cells():
@@ -267,20 +267,22 @@ def background():
     S = 466
     c = S / 2.0
     # Scan lines on every 4th row only, at opacity 1/3: in the middle all of them, further out every other one
-    # (every 8th row), and none near the edge, so the glow still fades. Behind the mascot only every 8th row is
-    # drawn (MASCOT_QUIET), so the lines don't show through its shaded parts.
-    qx, qy, qw, qh = MASCOT_QUIET
+    # (every 8th row), and none near the edge, so the glow still fades. Inside QUIET_R (a circle round the middle,
+    # where the mascot sits) the middle rows are dropped, so only every 8th row shows through its shaded parts.
     lv = Image.new('L', (S, S), 0)
     q = lv.load()
+    quiet2 = QUIET_R * QUIET_R
     for y in range(S):
         if y % 4:
             continue
         need = 0.06 if y % 8 == 0 else 0.3          # how much glow the row needs to be lit here
-        quiet = y % 8 != 0 and qy <= y < qy + qh    # this row is dropped behind the mascot
+        mid = y % 8 != 0                           # this is one of the extra middle rows
+        dy = y - c + 0.5
         for x in range(S):
-            if quiet and qx <= x < qx + qw:
+            dx = x - c + 0.5
+            if mid and dx * dx + dy * dy < quiet2:
                 continue
-            r = math.hypot(x - c + 0.5, y - c + 0.5) / c
+            r = math.hypot(dx, dy) / c
             if max(0.0, 1.0 - r ** 2.4) * 0.6 > need:
                 q[x, y] = 1
     lay = json.load(open(os.path.join(HERE, 'screen-layout.json')))
