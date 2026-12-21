@@ -3,9 +3,9 @@
 A SuuntoPlus watch face for the Suunto Race S (466 × 466 AMOLED, display id `q`) that looks like an old
 green CRT wrist computer: glowing lime-green condensed type with scan lines, a screen that glows in the middle and fades
 at the edges, and Blip, a 1950s-style tin-toy robot of our own, drawn solid like a cartoon, in the middle. The right-hand
-readings and the sun times sit in dark framed panels.
+readings sit in a thin frame, and the sun times in a dark framed panel.
 
-![Mock-up: 24 h clock at 11:09, and 12 h clock at 6:40 with Blip waving](mockup/sample.png)
+![Mock-up at 11:09, 6:40 (12 h clock), 15:02 and 23:30, showing four of Blip's poses](mockup/sample.png)
 
 *Mock-up drawn by `mockup/make-mockup.py` from the face's own code and sample data, not a photo of the watch.*
 
@@ -13,7 +13,8 @@ readings and the sun times sit in dark framed panels.
 - **Top:** system status icons, the date (`MON 21.12`), then the clock mode (`24H` / `12H`) on the left and
   heart rate on the right (experimental, see below), above a thin header line
 - **Left:** steps, then the time in tall block digits, hours above minutes
-- **Middle:** Blip the robot: hand on hip on odd minutes, waving (with happy eyes) on even ones. A tap flips the pose.
+- **Middle:** Blip the robot, in five poses: idle, waving or walking (changing each minute), jumping for joy once
+  you reach your step goal, and asleep from 23:00 to 06:00. A tap shows the next pose until the minute changes.
 - **Right:** weather icon with today's high and low, `TEMP`, and `GOAL` (% of your daily step target) with a bar
 - **Bottom:** sunrise (arrow up) and sunset (arrow down) side by side, then a continuous `BAT` bar in a thin frame
 - **Always-on display:** plain dim green time in the watch's own font, moved a little each minute (as DotMatrix)
@@ -62,13 +63,13 @@ scan lines (every third pixel row dimmer).
 | `wx-q.png` | 10 × (34 × 34) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
 | `bat-q.png` | 320 × 22 | Battery bar: a full 160 px bar, then 160 px of nothing. It slides in a 160 px window (left = −(160 − charge px)), so the bar grows continuously, 1.6 px per % |
 | `goal-q.png` | 11 × (102 × 16) | Step goal bar, 0–10 lit segments |
-| `bot-q.png` | 2 × (130 × 160) | Blip, solid with dark details: hand on hip, waving with a big grin |
+| `bot-q.png` | 5 × (156 × 196) | Blip, solid with dark details: idle, waving, jumping, walking, asleep |
 
 `med-q.png` and `sml-q.png` cells: 0–9 digits, 10–35 A–Z, 36 `:`, 37 blank, 38 `-`, 39 degree sign, 40 `%`,
 41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block. In `wf.html` strings
 the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart, `@` walking figure, `#` block.
 
-**Size:** stored as alpha2bit the images take about 111 KB, about twice DotMatrix's; the screen image alone is
+**Size:** stored as alpha2bit the images take about 130 KB, about two and a half times DotMatrix's; the screen image alone is
 54 KB. If the face is slow or runs out of memory, delete the `<img id="crt" ...>` line in `wf.html` (and
 `bg-q.png` from the manifest) first: the face still works on the plain dark background.
 
@@ -84,7 +85,7 @@ background, frame lines and panels (`#041203` with `#1E6A16` edges) are `<div>`s
 | Path | Used for | Seen working in |
 | --- | --- | --- |
 | `/Dev/Time/LocalTime/Min` | Time, date, Blip's pose | DotMatrix |
-| `/Activity/ActivityMonitor/StepsCount` | Steps, goal % | DotMatrix |
+| `/Activity/ActivityMonitor/StepsCount` | Steps, goal %, Blip jumps at 100 % | DotMatrix |
 | `/Settings/User/Target/Steps` | Daily step target, for the goal % and bar | Grid WF |
 | `/Weather/Current/ValidWeatherData.weatherType` / `.temp` | Weather icon, temperature | DotMatrix |
 | `/Weather/Future/0` … `11.temp` | Today's high / low (with the current temperature), refreshed each hour, one request at a time | A community face (Grid WF for the Vertical 2) |

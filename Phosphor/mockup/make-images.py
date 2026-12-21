@@ -18,7 +18,7 @@ Writes into the folder above this one:
   wx-q.png    weather icons, cells 34 x 34: Suunto weather types 0-8, 9 = no data
   bat-q.png   battery bar, 320 x 22: a full 160 px bar, then 160 px of nothing
   goal-q.png  step goal bar, cells 102 x 16: 0-10 lit segments
-  bot-q.png   Blip the robot, cells 130 x 160: 0 = hand on hip, 1 = waving
+  bot-q.png   Blip the robot, cells 156 x 196: 0 idle, 1 waving, 2 jumping for joy, 3 walking, 4 asleep
   bg-q.png    the screen: 466 x 466, centre glow fading to the edges, with scan lines
 """
 import math
@@ -209,75 +209,154 @@ def battery():
 
 
 # ---------- Blip: a 1950s tin-toy robot, our own design, drawn solid with dark details ----------
-def robot(waving):
-    W, H = 130, 160
-    im, d = canvas(W, H)
+# Five poses in one strip (cells 156 x 196): 0 idle (hand on hip), 1 waving, 2 jumping for joy,
+# 3 walking, 4 asleep. Each is built from the same parts: a head (tilted per pose), a body, arms and legs
+# given as point lists, and extras (motion lines, sparkles, Zzz).
+BW, BH = 156, 196
+ON, OFF = 255, 0
+
+POSES = {
+    # dy: lift for a jump; tilt: head tilt (degrees, + = to the left); eyes: open / happy / shut;
+    # mouth: grin / open / flat; arms and legs: points from the shoulder / hip (cell units)
+    0: dict(dy=0, tilt=0, eyes='open', mouth='grin',
+            left=[(42, 94), (26, 116), (26, 128)], lhand=(26, 134),
+            right=[(114, 94), (134, 110), (118, 126)], rhand=None,
+            legs=[[(64, 141), (62, 172)], [(92, 141), (94, 172)]], extras=[]),
+    1: dict(dy=0, tilt=-6, eyes='happy', mouth='open',
+            left=[(42, 94), (26, 116), (26, 128)], lhand=(26, 134),
+            right=[(114, 94), (134, 76), (138, 54)], rhand=(139, 46),
+            legs=[[(64, 141), (62, 172)], [(92, 141), (94, 172)]], extras=['wave']),
+    2: dict(dy=-6, tilt=0, eyes='happy', mouth='open',
+            left=[(42, 94), (22, 74), (16, 52)], lhand=(15, 44),
+            right=[(114, 94), (134, 74), (140, 52)], rhand=(141, 44),
+            legs=[[(64, 141), (52, 158), (58, 170)], [(92, 141), (104, 158), (98, 170)]], extras=['sparkle', 'shadow']),
+    3: dict(dy=0, tilt=5, eyes='open', mouth='grin',
+            left=[(42, 94), (30, 112), (40, 128)], lhand=(42, 134),
+            right=[(114, 94), (128, 112), (120, 128)], rhand=(118, 134),
+            legs=[[(66, 141), (50, 158), (42, 172)], [(90, 141), (100, 156), (112, 170)]], extras=['speed']),
+    4: dict(dy=0, tilt=14, eyes='shut', mouth='flat',
+            left=[(42, 94), (32, 118), (34, 130)], lhand=(34, 136),
+            right=[(114, 94), (124, 118), (122, 130)], rhand=(122, 136),
+            legs=[[(64, 141), (62, 172)], [(92, 141), (94, 172)]], extras=['zzz']),
+}
+
+
+def head(pose):
+    """The head on its own canvas (100 x 100 units, neck at the bottom centre), as (values, mask)."""
     k = K
+    v = Image.new('L', (100 * k, 100 * k), 0)
+    m = Image.new('L', (100 * k, 100 * k), 0)
+    dv, dm = ImageDraw.Draw(v), ImageDraw.Draw(m)
+
+    def both(fn, box, **kw):
+        getattr(dv, fn)([c * k for c in box], fill=ON, **kw)
+        getattr(dm, fn)([c * k for c in box], fill=255, **kw)
+
+    # antenna (droops when asleep) with a ball, ear bolts, head
+    if pose['eyes'] == 'shut':
+        both('line', (50, 34, 50, 22), width=3 * k)
+        both('line', (50, 22, 60, 16), width=3 * k)
+        both('ellipse', (56, 10, 68, 22))
+    else:
+        both('line', (50, 34, 50, 14), width=3 * k)
+        both('ellipse', (44, 4, 56, 16))
+        dv.ellipse([47 * k, 7 * k, 51 * k, 11 * k], fill=OFF)
+    for cx in (14, 86):
+        both('ellipse', (cx - 7, 52, cx + 7, 66))
+    both('rounded_rectangle', (18, 32, 82, 86), radius=15 * k)
+    dv.line([25 * k, 39 * k, 38 * k, 36 * k], fill=OFF, width=2 * k)       # shine
+    for cx in (37, 63):
+        if pose['eyes'] == 'open':
+            dv.ellipse([(cx - 10) * k, 42 * k, (cx + 10) * k, 62 * k], fill=OFF)
+            dv.ellipse([(cx - 2) * k, 48 * k, (cx + 7) * k, 57 * k], fill=ON)
+        elif pose['eyes'] == 'happy':
+            dv.arc([(cx - 10) * k, 45 * k, (cx + 10) * k, 67 * k], 200, 340, fill=OFF, width=3 * k)
+        else:
+            dv.arc([(cx - 9) * k, 44 * k, (cx + 9) * k, 60 * k], 20, 160, fill=OFF, width=4 * k)
+    if pose['mouth'] == 'grin':
+        dv.rounded_rectangle([28 * k, 68 * k, 72 * k, 79 * k], radius=4 * k, fill=OFF)
+        for x in (37, 46, 55, 64):
+            dv.line([x * k, 69 * k, x * k, 78 * k], fill=ON, width=2 * k)
+    elif pose['mouth'] == 'open':
+        dv.chord([28 * k, 58 * k, 72 * k, 82 * k], 0, 180, fill=OFF)
+        for x in (38, 46, 54, 62):
+            dv.line([x * k, 70 * k, x * k, 75 * k], fill=ON, width=k)
+    else:
+        dv.line([40 * k, 74 * k, 60 * k, 74 * k], fill=OFF, width=3 * k)
+    if pose['tilt']:
+        c = (50 * k, 86 * k)
+        v = v.rotate(pose['tilt'], resample=Image.BICUBIC, center=c)
+        m = m.rotate(pose['tilt'], resample=Image.BICUBIC, center=c)
+    return v, m
+
+
+def robot(n):
+    pose = POSES[n]
+    k = K
+    im = Image.new('L', (BW * k, BH * k), 0)
+    d = ImageDraw.Draw(im)
+    dy = pose['dy'] + 6          # everything sits 6 px lower so the antenna clears the top
 
     def P(*pts):
-        return [v * k for v in pts]
+        out = []
+        for i, c in enumerate(pts):
+            out.append((c + (dy if i % 2 else 0)) * k)
+        return out
 
-    ON, OFF = 255, 0
-    # antenna with a ball
-    d.line(P(65, 24, 65, 10), fill=ON, width=3 * k)
-    d.ellipse(P(59, 1, 71, 13), fill=ON)
-    d.ellipse(P(62, 4, 66, 8), fill=OFF)                     # shine
-    # ear bolts and head
-    for cx in (30, 100):
-        d.ellipse(P(cx - 6, 38, cx + 6, 50), fill=ON)
-        d.line(P(cx - 3, 44, cx + 3, 44), fill=OFF, width=k)
-    d.rounded_rectangle(P(35, 22, 95, 68), radius=13 * k, fill=ON)
-    d.line(P(41, 28, 52, 26), fill=OFF, width=2 * k)          # shine on the head
-    # eyes
-    for cx in (52, 78):
-        if waving:
-            d.arc(P(cx - 9, 33, cx + 9, 53), 200, 340, fill=OFF, width=3 * k)
-        else:
-            d.ellipse(P(cx - 9, 31, cx + 9, 49), fill=OFF)
-            d.ellipse(P(cx - 2, 36, cx + 6, 44), fill=ON)
-    # big grin with teeth
-    if waving:
-        d.chord(P(44, 46, 86, 66), 0, 180, fill=OFF)
-        for x in (54, 61, 69, 76):
-            d.line(P(x, 56, x, 62), fill=ON, width=k)
-    else:
-        d.rounded_rectangle(P(45, 53, 85, 63), radius=4 * k, fill=OFF)
-        for x in (53, 61, 69, 77):
-            d.line(P(x, 54, x, 62), fill=ON, width=2 * k)
-    # neck
-    d.rectangle(P(57, 68, 73, 75), fill=ON)
-    d.line(P(57, 71, 73, 71), fill=OFF, width=k)
+    # legs and boots first, so the body covers the hips
+    for leg in pose['legs']:
+        pts = [c for xy in leg for c in xy]
+        d.line(P(*pts), fill=ON, width=13 * k, joint='curve')
+        fx, fy = leg[-1]
+        d.rounded_rectangle(P(fx - 15, fy, fx + 15, fy + 13), radius=5 * k, fill=ON)
+        d.line(P(fx - 15, fy + 1, fx + 15, fy + 1), fill=OFF, width=k)
     # body with a chest panel, two dials and a grille cut in
-    d.rounded_rectangle(P(29, 74, 101, 129), radius=15 * k, fill=ON)
-    d.rounded_rectangle(P(41, 82, 89, 105), radius=5 * k, outline=OFF, width=2 * k)
-    for cx, ang in ((54, 220), (76, 320)):
-        d.ellipse(P(cx - 7, 86, cx + 7, 100), fill=OFF)
+    d.rounded_rectangle(P(38, 86, 118, 146), radius=16 * k, fill=ON)
+    d.rounded_rectangle(P(50, 95, 106, 120), radius=5 * k, outline=OFF, width=2 * k)
+    for cx, ang in ((64, 220), (92, 320)):
+        d.ellipse(P(cx - 8, 99, cx + 8, 115), fill=OFF)
         a = math.radians(ang)
-        d.line(P(cx, 93, cx + 6 * math.cos(a), 93 + 6 * math.sin(a)), fill=ON, width=2 * k)
-    for y in (112, 117, 122):
-        d.line(P(44, y, 86, y), fill=OFF, width=2 * k)
-    # left arm hanging with a claw hand
-    d.line(P(32, 84, 16, 106, 18, 114), fill=ON, width=8 * k, joint='curve')
-    d.ellipse(P(8, 110, 28, 130), fill=ON)
-    d.pieslice(P(12, 116, 24, 132), 240, 300, fill=OFF)
-    # right arm: on the hip, or raised and waving with motion lines
-    if waving:
-        d.line(P(98, 84, 114, 64, 118, 46), fill=ON, width=8 * k, joint='curve')
-        d.ellipse(P(108, 26, 128, 46), fill=ON)
-        for ang in (-160, -120, -80, -40):
-            a = math.radians(ang)
-            d.line(P(118 + 14 * math.cos(a), 36 + 14 * math.sin(a), 118 + 20 * math.cos(a), 36 + 20 * math.sin(a)),
-                   fill=ON, width=2 * k)
-    else:
-        d.line(P(98, 84, 118, 99, 102, 115), fill=ON, width=8 * k, joint='curve')
-    # legs and boots
-    for x0 in (42, 74):
-        d.rectangle(P(x0, 129, x0 + 14, 146), fill=ON)
-        d.line(P(x0, 137, x0 + 14, 137), fill=OFF, width=k)
-    d.rounded_rectangle(P(35, 146, 61, 158), radius=5 * k, fill=ON)
-    d.rounded_rectangle(P(69, 146, 95, 158), radius=5 * k, fill=ON)
-    d.line(P(29, 146, 101, 146), fill=OFF, width=k)
-    return finish(down(im, W, H), 3, 0.7, True)
+        d.line(P(cx, 107, cx + 7 * math.cos(a), 107 + 7 * math.sin(a)), fill=ON, width=2 * k)
+    for y in (127, 132, 137):
+        d.line(P(54, y, 102, y), fill=OFF, width=2 * k)
+    # neck
+    d.rectangle(P(70, 78, 86, 88), fill=ON)
+    # arms with round claw hands
+    for side in ('left', 'right'):
+        pts = [c for xy in pose[side] for c in xy]
+        d.line(P(*pts), fill=ON, width=9 * k, joint='curve')
+        hand = pose['lhand' if side == 'left' else 'rhand']
+        if hand:
+            hx, hy = hand
+            d.ellipse(P(hx - 10, hy - 10, hx + 10, hy + 10), fill=ON)
+            d.pieslice(P(hx - 6, hy - 2, hx + 6, hy + 12), 240, 300, fill=OFF)
+    # head, tilted, pasted with its own mask so its dark details stay dark
+    hv, hm = head(pose)
+    im.paste(hv, (28 * k, (-8 + dy) * k), hm)
+    # extras
+    for e in pose['extras']:
+        if e == 'wave':
+            for ang in (-170, -130, -90, -50):
+                a = math.radians(ang)
+                d.line(P(139 + 16 * math.cos(a), 46 + 16 * math.sin(a), 139 + 23 * math.cos(a), 46 + 23 * math.sin(a)),
+                       fill=ON, width=2 * k)
+        elif e == 'sparkle':
+            for sx, sy, r in ((8, 26, 6), (148, 24, 6), (6, 96, 4), (150, 98, 4)):
+                d.line([(sx - r) * k, sy * k, (sx + r) * k, sy * k], fill=ON, width=2 * k)
+                d.line([sx * k, (sy - r) * k, sx * k, (sy + r) * k], fill=ON, width=2 * k)
+        elif e == 'shadow':
+            d.ellipse([46 * k, 189 * k, 110 * k, 195 * k], outline=ON, width=2 * k)
+        elif e == 'speed':
+            for y, x0 in ((100, 16), (114, 12), (128, 18)):
+                d.line([x0 * k, y * k, (x0 + 18) * k, y * k], fill=ON, width=2 * k)
+        elif e == 'zzz':
+            f = ImageFont.truetype(os.path.join(FONTS, 'Oswald-Variable.ttf'), 18 * k)
+            f.set_variation_by_name('Bold')
+            for (x, y, sz) in ((116, 30, 18), (130, 14, 14), (142, 2, 11)):
+                fz = ImageFont.truetype(os.path.join(FONTS, 'Oswald-Variable.ttf'), sz * k)
+                fz.set_variation_by_name('Bold')
+                d.text((x * k, y * k), 'Z', font=fz, fill=ON)
+    return finish(down(im, BW, BH), 3, 0.7, True)
 
 
 def background():
@@ -299,7 +378,7 @@ def main():
     weather()
     battery()
     bar('goal-q.png', 102, 16, 8, 2, 2)
-    save_strip([robot(False), robot(True)], 'bot-q.png')
+    save_strip([robot(n) for n in range(5)], 'bot-q.png')
     save_strip([background()], 'bg-q.png')
 
 
