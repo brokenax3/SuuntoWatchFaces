@@ -37,10 +37,9 @@ K = 4   # supersampling
 
 # Cells of med-q.png and sml-q.png (keep in step with CH in wf.html):
 # 0-9 digits, 10-35 A-Z, 36 ':', 37 blank, 38 '-', 39 degree, 40 '%', 41 '/', 42 '>', 43 '.',
-# 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block, 49 Vault-Tec, 50 triangle up,
-# 51 triangle down
+# 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block, 49 triangle up, 50 triangle down
 CHARS = list('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ') + [':', ' ', '-', 'deg', '%', '/', '>', '.',
-                                                         'up', 'down', 'heart', 'walk', 'block', 'vt', 'tri_up', 'tri_down']
+                                                         'up', 'down', 'heart', 'walk', 'block', 'tri_up', 'tri_down']
 
 
 # ---------- the CRT treatment ----------
@@ -134,12 +133,6 @@ def symbol(d, name, x0, y0, s, stroke):
         seg((4.8, 6.0), (6.0, 7.8), (6.4, 9.8))         # front leg
     elif name == 'block':
         d.rectangle([x0 + s * 0.1, y0, x0 + s * 0.9, y0 + s], fill=255)
-    elif name == 'vt':
-        # the Vault-Tec mark: a lightning bolt in a circle
-        d.ellipse([x0 + s * 0.03, y0 + s * 0.03, x0 + s * 0.97, y0 + s * 0.97], outline=255, width=stroke)
-        d.polygon([(x0 + s * 0.60, y0 + s * 0.10), (x0 + s * 0.30, y0 + s * 0.54), (x0 + s * 0.46, y0 + s * 0.54),
-                   (x0 + s * 0.36, y0 + s * 0.92), (x0 + s * 0.72, y0 + s * 0.42), (x0 + s * 0.52, y0 + s * 0.42),
-                   (x0 + s * 0.66, y0 + s * 0.10)], fill=255)
     elif name in ('tri_up', 'tri_down'):
         cx, h = x0 + s / 2, s * 0.55
         top = y0 + (s - h) / 2
@@ -409,6 +402,17 @@ def dim_copy(src, dst):
     print('%-10s dim copy of %s' % (dst, src))
 
 
+def vault_tec():
+    """The Vault-Tec emblem only (the winged circle, not the wordmark), cut from mockup/vault-tec-logo.png,
+    as one white 108 x 36 cell for the header row."""
+    src = Image.open(os.path.join(HERE, 'vault-tec-logo.png')).convert('L')
+    crop = src.crop((30, 263, 570, 443))              # the emblem band, under the wordmark
+    w, h = 108, 36
+    ink = Image.eval(crop, lambda v: 255 - v)         # black ink on white -> white ink on black
+    core = down(ink.resize((w * K, h * K), Image.LANCZOS), w, h)
+    save_strip([finish(core, 0, 0, False)], 'vt-q.png')
+
+
 def main():
     big_digits()
     text_strip(30, 22, 35, 29, 'med-q.png', 1, 0.5)
@@ -416,6 +420,7 @@ def main():
     weather()
     battery()
     arc_strip()
+    vault_tec()
     save_strip(mascot_cells(), 'bot-q.png')
     dim_copy('sml-q.png', 'sml-d-q.png')
     save_strip([background()], 'bg-q.png')

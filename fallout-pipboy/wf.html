@@ -1,9 +1,8 @@
 <!-- WATCH FACE : FALLOUT PIP-BOY
      A Fallout Pip-Boy-style green CRT face for the Race S (466 x 466):
        top        an arc that fills with your steps towards the daily target; status icons; date (MON 21.12);
-                  [24H] / [12H] on the left, heart rate on the right, over a divider
-       left       steps, then the time in tall block digits, hours above minutes, then a small Vault-Tec mark
-                  centred under the [24H] label
+                  [24H] / [12H] on the left, the Vault-Tec emblem in the middle, heart rate on the right, over a divider
+       left       steps, then the time in tall block digits, hours above minutes
        middle     the Vault Boy mascot, whose pose follows your body resources: flexing at full, thumbs up when
                   high, hands on hips when normal, slumped when low, bandaged when critical, a gravestone when
                   nearly empty; a tap shows the next pose
@@ -18,6 +17,7 @@
        wx-q.png   weather icons, cells 37 x 37 (0-8, 9 = no data)
        bat-q.png  body resources bar, 11 cells of 110 x 24 (0-10 segments)
        arc-q.png  the step arc's 20 bright pieces, cells 24 x 24
+       vt-q.png   the Vault-Tec emblem, cells 108 x 36, in the header
        bot-q.png  the mascot, cells 200 x 252 (0 full, 1 high, 2 normal, 3 low, 4 critical, 5 dead)
        bg-q.png   the screen glow with scan lines, plus the dim step arc, lines, frames, ticks and the
                   TEMP/NOTIF/RES labels baked in, 466 x 466 (their places are in mockup/screen-layout.json)
@@ -53,9 +53,9 @@
       n: 'N', o: 'O', p: 'P', q: 'Q', r: 'R', s: 'S', t: 'T', u: 'U', v: 'V', w: 'W', x: 'X', y: 'Y', z: 'Z'
     };
     // Symbols, written in strings as: ~ degree, ^ arrow up, _ arrow down, * heart, @ walking figure, # block,
-    // ! Vault-Tec, { triangle up, } triangle down
+    // { triangle up, } triangle down
     var CH = { ':': 36, ' ': 37, '-': 38, '~': 39, '%': 40, '/': 41, '>': 42, '.': 43, '^': 44, '_': 45, '*': 46, '@': 47, '#': 48,
-      '!': 49, '{': 50, '}': 51 };
+      '{': 49, '}': 50 };
 
     function cell(ch) {
       if (ch >= '0' && ch <= '9') return +ch;
@@ -296,7 +296,6 @@
   onActivate="
     // labels and fixed icons are positioned from code, like every window
     sml('c', 3, {SETTING_TIME_24H} ? '24H' : '12H');
-    med('vt', 1, '!');
     med('r', 4, '--*');
     med('u', 4, '{--');
     med('l', 4, '}--');
@@ -387,9 +386,9 @@
   <div style="left:285px; top:30px; width:16px; height:26px;"><img id="d8" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
 
   <!-- CLOCK MODE (24H / 12H), dim, left; HEART RATE: value + heart in 4 medium windows (22 x 35), right -->
-  <div style="left:83px; top:81px; width:16px; height:26px;"><img id="c0" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
-  <div style="left:98px; top:81px; width:16px; height:26px;"><img id="c1" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
-  <div style="left:113px; top:81px; width:16px; height:26px;"><img id="c2" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
+  <div style="left:83px; top:77px; width:16px; height:26px;"><img id="c0" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
+  <div style="left:98px; top:77px; width:16px; height:26px;"><img id="c1" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
+  <div style="left:113px; top:77px; width:16px; height:26px;"><img id="c2" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
   <div style="left:310px; top:72px; width:22px; height:35px;"><img id="r0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
   <div style="left:331px; top:72px; width:22px; height:35px;"><img id="r1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
   <div style="left:352px; top:72px; width:22px; height:35px;"><img id="r2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
@@ -413,8 +412,8 @@
   <div style="left:83px; top:253px; width:69px; height:103px;">
     <img id="m" class="t-color" src="big-q.png" style="visibility:hidden;" /></div>
 
-  <!-- VAULT-TEC: the mark below the clock, centred under the 24H label -->
-  <div style="left:74px; top:372px; width:22px; height:35px;"><img id="vt0" class="t-color" src="med-q.png" style="left:-1078px;" /></div>
+  <!-- VAULT-TEC: the emblem, centred under the date, on the header line between [24H] and the heart rate -->
+  <div style="left:179px; top:72px; width:108px; height:36px;"><img id="vtl" class="t-color" src="vt-q.png" style="" /></div>
 
   <!-- MASCOT: 200 x 252 window onto bot-q.png (6 poses), centred on the screen (x 133-333), filling the gap between
        the header line and the sun times -->
@@ -422,30 +421,30 @@
     <img id="bot" class="t-color" src="bot-q.png" style="" /></div>
 
   <!-- WEATHER: icon (no data = cell 9 = 333 px); today's high and low beside it, after triangles -->
-  <div style="left:303px; top:125px; width:37px; height:37px;"><img id="wi" class="t-color" src="wx-q.png" style="left:-333px;" /></div>
-  <div style="left:342px; top:120px; width:22px; height:35px;"><img id="u0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:363px; top:120px; width:22px; height:35px;"><img id="u1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:384px; top:120px; width:22px; height:35px;"><img id="u2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:405px; top:120px; width:22px; height:35px;"><img id="u3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:342px; top:154px; width:22px; height:35px;"><img id="l0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:363px; top:154px; width:22px; height:35px;"><img id="l1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:384px; top:154px; width:22px; height:35px;"><img id="l2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:405px; top:154px; width:22px; height:35px;"><img id="l3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:303px; top:116px; width:37px; height:37px;"><img id="wi" class="t-color" src="wx-q.png" style="left:-333px;" /></div>
+  <div style="left:342px; top:116px; width:22px; height:35px;"><img id="u0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:363px; top:116px; width:22px; height:35px;"><img id="u1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:384px; top:116px; width:22px; height:35px;"><img id="u2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:405px; top:116px; width:22px; height:35px;"><img id="u3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:342px; top:150px; width:22px; height:35px;"><img id="l0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:363px; top:150px; width:22px; height:35px;"><img id="l1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:384px; top:150px; width:22px; height:35px;"><img id="l2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:405px; top:150px; width:22px; height:35px;"><img id="l3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
 
   <!-- TEMP: label (dim) and value (medium font) -->
-  <div style="left:356px; top:206px; width:22px; height:35px;"><img id="p0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:377px; top:206px; width:22px; height:35px;"><img id="p1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:398px; top:206px; width:22px; height:35px;"><img id="p2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:419px; top:206px; width:22px; height:35px;"><img id="p3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:440px; top:206px; width:22px; height:35px;"><img id="p4" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:356px; top:235px; width:22px; height:35px;"><img id="p0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:377px; top:235px; width:22px; height:35px;"><img id="p1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:398px; top:235px; width:22px; height:35px;"><img id="p2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:419px; top:235px; width:22px; height:35px;"><img id="p3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:440px; top:235px; width:22px; height:35px;"><img id="p4" class="t-color" src="med-q.png" style="left:-814px;" /></div>
 
   <!-- DIVIDER between TEMP and NOTIF -->
 
   <!-- NOTIFICATIONS: label (dim) and count (medium font) -->
-  <div style="left:356px; top:280px; width:22px; height:35px;"><img id="n0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:377px; top:280px; width:22px; height:35px;"><img id="n1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:398px; top:280px; width:22px; height:35px;"><img id="n2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:419px; top:280px; width:22px; height:35px;"><img id="n3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:356px; top:319px; width:22px; height:35px;"><img id="n0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:377px; top:319px; width:22px; height:35px;"><img id="n1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:398px; top:319px; width:22px; height:35px;"><img id="n2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:419px; top:319px; width:22px; height:35px;"><img id="n3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
 
   <!-- SUN: sunrise (^) and sunset (_) side by side, below the clock, the mascot and the readings -->
   <div style="left:135px; top:379px; width:16px; height:26px;"><img id="sr0" class="t-color" src="sml-q.png" style="left:-592px;" /></div>

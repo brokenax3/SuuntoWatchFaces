@@ -12,10 +12,10 @@ framed panel below everything.
 
 - **Left edge:** a column of scale ticks
 - **Top:** an arc over the date that fills from left to right with your steps, 20 pieces of 5 % of your daily
-  step target each; system status icons; the date (`MON 21.12`); then `[24H]` / `[12H]` on the left and heart
-  rate on the right (experimental, see below), over a divider
-- **Left:** steps, then the time in tall block digits, hours above minutes, then a small Vault-Tec mark
-  (a lightning bolt in a circle) centred under the `[24H]` label
+  step target each; system status icons; the date (`MON 21.12`); then `[24H]` / `[12H]` on the left, the
+  Vault-Tec emblem (the winged circle, from `mockup/vault-tec-logo.png`) in the middle and heart rate on the
+  right (experimental, see below), all three on one line, over a divider
+- **Left:** steps, then the time in tall block digits, hours above minutes
 - **Middle:** the Vault Boy mascot, centred on the screen in a 200 × 252 window (x 133–333, between the header line and the sun times; draw each pose centred in its 200 px cell), whose pose follows your body resources: flexing at 88 % or more, a thumbs up at 62–87 %, hands on hips at
   37–61 %, slumped at 18–36 %, bandaged at 5–17 %, and a gravestone under 5 %. Without a resources reading it
   cycles normal / high / low. A tap shows the next pose until the minute changes.
@@ -46,6 +46,7 @@ still installs and updates as before.
 | `*-q.png` | Image strips, made by `mockup/make-images.py` (don't edit by hand) |
 | `mockup/make-images.py` | Draws every strip (Python 3 + Pillow) |
 | `mockup/mascot-strip.jpeg` | The supplied Vault Boy sprite strip the mascot is cut from |
+| `mockup/vault-tec-logo.png` | The supplied Vault-Tec logo; `make-images.py` cuts the emblem (not the wordmark) from it |
 | `mockup/fonts/` | Monofonto, Typodermic Desktop EULA (the PDF is next to it), as on a Pip-Boy terminal |
 | `mockup/run-face.js` | Runs `wf.html`'s own JavaScript in Node with sample data and prints the styles it sets |
 | `mockup/make-mockup.py` | Draws a mock-up PNG from `wf.html`'s windows and those styles |
@@ -72,18 +73,19 @@ scan lines (every third pixel row dimmer).
 | --- | --- | --- |
 | `bg-q.png` | 466 × 466 | The screen: faint scan lines (every 8th pixel row in the middle, every 16th further out, none at the edge) at opacity 1/3, with every fixed part baked in: the dim step arc and its end ticks, the `[24H]` brackets, the dividers, the sun box's corner brackets, the `RES` frame, the scale ticks and the `TEMP`, `NOTIF` and `RES` labels. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
 | `big-q.png` | 10 × (69 × 103) | Time digits 0–9 (Monofonto, thin glow, no scan lines) |
-| `med-q.png` | 52 × (22 × 35) | Steps, heart rate, high/low, temperature, notifications (Monofonto, wide glyphs squeezed to the cell) |
-| `sml-q.png` | 52 × (16 × 26) | Date, sun times, labels (Monofonto) |
-| `sml-d-q.png` | 52 × (16 × 26) | `sml-q.png` one alpha level dimmer, for `[24H]`/`[12H]` |
+| `med-q.png` | 51 × (22 × 35) | Steps, heart rate, high/low, temperature, notifications (Monofonto, wide glyphs squeezed to the cell) |
+| `sml-q.png` | 51 × (16 × 26) | Date, sun times, labels (Monofonto) |
+| `sml-d-q.png` | 51 × (16 × 26) | `sml-q.png` one alpha level dimmer, for `[24H]`/`[12H]` |
 | `wx-q.png` | 10 × (37 × 37) | Filled weather icons, types 0–8 (sun, sun behind a cloud, cloud, two clouds, shower, rain, storm, snow, mist), 9 = no data |
 | `bat-q.png` | 11 × (110 × 24) | Body resources bar: 0–10 of 10 segments lit, the rest as dim blocks |
 | `arc-q.png` | 20 × (24 × 24) | The step arc's bright pieces; each window sits on its piece of the arc (places in `mockup/screen-layout.json`) and is shown or hidden |
+| `vt-q.png` | 1 × (108 × 36) | The Vault-Tec emblem (the winged circle, no wordmark) in the header, cut from `mockup/vault-tec-logo.png` by `make-images.py` |
 | `bot-q.png` | 6 × (200 × 252) | The Vault Boy mascot, cut from `mockup/mascot-strip.jpeg` by `make-images.py`: full, high, normal, low, critical, dead |
 
 `med-q.png` and `sml-q.png` cells: 0–9 digits, 10–35 A–Z, 36 `:`, 37 blank, 38 `-`, 39 degree sign, 40 `%`,
-41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block, 49 Vault-Tec mark, 50 triangle up,
-51 triangle down. In `wf.html` strings the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart,
-`@` walking figure, `#` block, `!` Vault-Tec, `{` triangle up, `}` triangle down.
+41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block, 49 triangle up, 50 triangle down.
+In `wf.html` strings the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart,
+`@` walking figure, `#` block, `{` triangle up, `}` triangle down.
 
 **Size:** stored as alpha2bit the images take about 159 KB, about three times DotMatrix's; the screen image alone is
 54 KB. If the face is slow or runs out of memory, delete the `<img id="crt" ...>` line in `wf.html` (and

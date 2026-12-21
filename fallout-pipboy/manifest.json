@@ -81,6 +81,10 @@
       "type": "alpha2bit"
     },
     {
+      "name": "vt-q.png",
+      "type": "alpha2bit"
+    },
+    {
       "name": "bot-q.png",
       "type": "alpha2bit"
     }
