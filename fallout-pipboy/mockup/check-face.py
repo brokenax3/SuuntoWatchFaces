@@ -103,6 +103,14 @@ for hm in ('00:00', '06:40', '09:59', '11:09', '12:34', '15:02', '19:07', '23:30
                     ok = off >= 0 and off + w <= sw and off % w == 0
                 if not ok:
                     bad_offsets.add('%s -> %s' % (wid, props['left']))
+# the mascot strip must be 6 cells the size of its window
+if 'bot' in windows:
+    bw, bh = windows['bot'][2], windows['bot'][3]
+    im = Image.open(os.path.join(ROOT, 'bot-q.png'))
+    if im.size != (6 * bw, bh):
+        problems.append('bot-q.png is %d x %d; the mascot window needs 6 cells of %d x %d (%d x %d in all). '
+                        'Run mockup/make-images.py to redraw it' % (im.width, im.height, bw, bh, 6 * bw, bh))
+        bad_offsets = set(b for b in bad_offsets if not b.startswith('bot '))
 for b in sorted(bad_offsets):
     problems.append('strip offset outside its strip or between cells: ' + b)
 

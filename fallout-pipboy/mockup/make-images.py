@@ -17,8 +17,8 @@ Writes into the folder above this one:
   sml-q.png   small font, cells 16 x 26, CHARS below
   wx-q.png    weather icons, cells 37 x 37: Suunto weather types 0-8, 9 = no data
   bat-q.png   body resources bar, 220 x 24: a full 110 px bar, then 110 px of nothing
-  goal-q.png  step goal bar, cells 102 x 16: 0-5 lit segments
-  bot-q.png   the Vault Boy mascot, cells 179 x 226: 0 full, 1 high, 2 normal, 3 low, 4 critical,
+  goal-q.png  step goal bar, cells 82 x 16: 0-5 lit segments
+  bot-q.png   the Vault Boy mascot, cells 200 x 252: 0 full, 1 high, 2 normal, 3 low, 4 critical,
               5 dead, cut from mockup/mascot-strip.jpeg
   sml-d-q.png sml-q.png one alpha level dimmer (24H/12H, today's low)
   bg-q.png    the screen: 466 x 466, centre glow fading to the edges in scan lines, with the fixed dim parts
@@ -97,12 +97,12 @@ def down(im, w, h):
     return im.resize((w, h), Image.LANCZOS)
 
 
-def save_strip(cells, name):
+def save_strip(cells, name, folder=ROOT):
     w, h = cells[0].size
     out = Image.new('RGBA', (w * len(cells), h), (255, 255, 255, 0))
     for i, c in enumerate(cells):
         out.paste(c, (i * w, 0))
-    out.save(os.path.join(ROOT, name))
+    out.save(os.path.join(folder, name))
     print('%-10s %d cells of %d x %d' % (name, len(cells), w, h))
 
 
@@ -234,13 +234,13 @@ MASCOT_BOXES = [
     (1827, 610, 2159, 1118),  # 4 critical: bandaged
     (2235, 580, 2625, 1222),  # 5 dead: gravestone
 ]
-MASCOT_W, MASCOT_H = 179, 226     # the cell, matching the #bot window in wf.html
-MASCOT_TOP = 212                  # the tallest figure, in px
+MASCOT_W, MASCOT_H = 200, 252     # the cell, matching the #bot window in wf.html
+MASCOT_TOP = 240                  # the tallest figure, in px
 MASCOT_BASE = 6                   # px of space under the feet
 
 
 def mascot_cells():
-    """Cuts the six mascot figures out of mockup/mascot-strip.jpeg and returns one 179 x 226 white cell
+    """Cuts the six mascot figures out of mockup/mascot-strip.jpeg and returns one 200 x 252 white cell
     each (4 alpha levels), bottom-aligned on a common baseline."""
     src = Image.open(os.path.join(HERE, 'mascot-strip.jpeg')).convert('RGB')
     lo, hi = 30, 205              # the black screen is far darker than the art, so this separates them cleanly
@@ -312,7 +312,7 @@ def main():
     text_strip(23, 'Regular', 16, 26, 22, 'sml-q.png', 1, 0.45)
     weather()
     battery()
-    bar('goal-q.png', 102, 16, 18, 2, 2)
+    bar('goal-q.png', 82, 16, 14, 2, 2)
     save_strip(mascot_cells(), 'bot-q.png')
     dim_copy('sml-q.png', 'sml-d-q.png')
     save_strip([background()], 'bg-q.png')

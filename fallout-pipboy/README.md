@@ -1,7 +1,7 @@
 # Fallout Pip-Boy watch face (Suunto Race S)
 
 A SuuntoPlus watch face for the Suunto Race S (466 × 466 AMOLED, display id `q`) that looks like an old
-CRT wrist computer in the accent colour you pick on the watch (green gives the phosphor look): glowing lime-green condensed type with scan lines, a screen that glows in the middle and fades
+CRT wrist computer in the accent colour you pick on the watch (green gives the phosphor look): glowing condensed type with scan lines, a screen that glows in the middle and fades
 at the edges, and a Vault Boy mascot in the middle whose pose follows your body resources, drawn in the accent
 colour like everything else. The right-hand readings sit straight on the screen, and the sun times in a dark
 framed panel below everything.
@@ -14,11 +14,11 @@ framed panel below everything.
 - **Top:** system status icons, the date (`MON 21.12`), then the clock mode (`24H` / `12H`) on the left and
   heart rate on the right (experimental, see below), above a thin header line
 - **Left:** steps, then the time in tall block digits, hours above minutes
-- **Middle:** the Vault Boy mascot, centred on the screen (window x 144–323), whose pose follows your body
-  resources: flexing at 88 % or more, a thumbs up at 62–87 %, hands on hips at 37–61 %, slumped at 18–36 %,
-  bandaged at 5–17 %, and a gravestone under 5 %. The thresholds sit between the labels on the source art
-  (100 / 75 / 50 / 25 / 10 / 0 %). Without a resources reading it cycles normal / high / low. A tap shows the
-  next pose until the minute changes.
+- **Middle:** the Vault Boy mascot, centred on the screen in a 200 × 252 window (x 133–333, between the header
+  line and the sun times), whose pose follows your body resources: flexing at 88 % or more, a thumbs up at
+  62–87 %, hands on hips at 37–61 %, slumped at 18–36 %, bandaged at 5–17 %, and a gravestone under 5 %. The
+  thresholds sit between the labels on the source art (100 / 75 / 50 / 25 / 10 / 0 %). Without a resources
+  reading it cycles normal / high / low. A tap shows the next pose until the minute changes.
 - **Right:** weather icon with today's high and low, `TEMP`, and `GOAL` (% of your daily step target) with a bar
 - **Bottom:** sunrise (arrow up) and sunset (arrow down) side by side in a framed panel below the clock, the mascot
   and the readings, then a continuous `RES` bar for your body resources in a thin frame
@@ -63,7 +63,7 @@ python make-mockup.py styles.json preview.png
 All white on transparent, with only 4 opacity levels so `alpha2bit` loses nothing. Levels are rounded rather
 than dithered (a dotted dither pattern looked grainy on the watch); only the screen glow spreads its in-between
 levels over whole pixel rows. The glow round type is kept thin and the time digits have no scan lines: on the
-watch a wide glow rounded to the dimmest level showed as a hard outline, and the stripes made the digits look soft. The whole layout is 8 % larger than the first version, scaled about the centre and moved up 6 px so the gaps above and below match (content runs y 38–428). Type is anti-aliased and gets a soft glow; the time digits and the screen also get
+watch a wide glow rounded to the dimmest level showed as a hard outline, and the stripes made the digits look soft. The whole layout is 8 % larger than the first version, scaled about the centre and moved up 6 px so the gaps above and below match. The blocks around the mascot then moved out towards the edge as far as the round screen allows: the clock 10 px left (and 6 up), the right-hand readings 5 px right, the sun times and RES row 14 px down; the mascot keeps its place and window. Type is anti-aliased and gets a soft glow; the time digits and the screen also get
 scan lines (every third pixel row dimmer). The mascot is cut from a supplied sprite strip and shaded by its own
 luminance, so the dark suit reads dimmer than the bright trim under the accent colour.
 
@@ -76,8 +76,8 @@ luminance, so the dark suit reads dimmer than the bright trim under the accent c
 | `sml-d-q.png` | 49 × (16 × 26) | `sml-q.png` one alpha level dimmer, for `24H`/`12H` and today's low |
 | `wx-q.png` | 10 × (37 × 37) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
 | `bat-q.png` | 220 × 24 | Body resources bar: a full 110 px bar, then 110 px of nothing. It slides in a 110 px window (left = −(110 − resources px)), so the bar grows continuously, 1.1 px per %. The RES row is centred and narrower than the sun row, since the circle narrows there |
-| `goal-q.png` | 6 × (102 × 16) | Step goal bar, 0–5 lit segments, one per 20 % |
-| `bot-q.png` | 6 × (179 × 226) | The Vault Boy mascot, cut from `mockup/mascot-strip.jpeg`: full, high, normal, low, critical, dead |
+| `goal-q.png` | 6 × (82 × 16) | Step goal bar, 0–5 lit segments, one per 20 % |
+| `bot-q.png` | 6 × (200 × 252) | The Vault Boy mascot, cut from `mockup/mascot-strip.jpeg` by `make-images.py`: full, high, normal, low, critical, dead |
 
 `med-q.png` and `sml-q.png` cells: 0–9 digits, 10–35 A–Z, 36 `:`, 37 blank, 38 `-`, 39 degree sign, 40 `%`,
 41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block. In `wf.html` strings
