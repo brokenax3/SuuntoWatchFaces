@@ -1,0 +1,339 @@
+<!-- WATCH FACE : CONSTELLATION
+     A star-chart face for the Race S (466 x 466). The figure is the zodiac constellation of the current dates
+     (Capricornus from 22 Dec to 19 Jan, Aquarius from 20 Jan, and so on), drawn from real star positions, north up.
+     Your steps light it: it starts dim, and a dimming cover slides off from the west (left) edge as your steps
+     reach the daily target, so at 100 % the whole figure shines.
+
+       top        status icons, a few background stars
+       middle     the constellation (280 x 196), its name under it, the pole star on the right: the brighter it is,
+                  the higher your body resources, with the value under it
+       bottom     the time in thin digits, the date and temperature, then steps / step target
+
+     Images (all white alpha2bit, made by mockup/make-images.py, positions here written by mockup/build-wf.py):
+       fig00-q.png .. fig11-q.png  one figure each, 280 x 196: Aqr Psc Ari Tau Gem Cnc Leo Vir Lib Sco Sgr Cap.
+                                   Only the current one is visible; the others stay hidden.
+       cov-q.png    280 x 196 black (class c-black) at alpha level 2 of 3: over the figure it leaves a third of its
+                    light. Its left offset is 0 (all dim) to 280 px (slid off: all bright).
+       big-q.png    time digits 0-9 + blank, cells 46 x 72     col-q.png  the colon, 18 x 72
+       sml-q.png    small font, cells 11 x 20: 0-9, A-Z, then : space - degree % / , .
+       pole-q.png   the pole star, 5 cells of 44 x 44 (body resources 0-19 / 20-39 / 40-59 / 60-79 / 80-100 %)
+       dot-q.png    background star, 2 cells of 8 x 8
+
+     Rules from DotMatrix and the Pip-Boy face (docs/crashes-and-pitfalls.md): exact px positions, every offset set
+     from JavaScript, plain JS only (substr, Math, formatValue; no regex, bitwise operators or toString(16)), setStyle
+     only when a value changes (sty), no full-screen images (they made a face laggy), and little work per wake:
+     placeholders are written on the first wake only. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    var now = 0;
+    var started = 0;
+    var BL = 37;
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    var LET = {
+      A: 10, B: 11, C: 12, D: 13, E: 14, F: 15, G: 16, H: 17, I: 18, J: 19, K: 20, L: 21, M: 22,
+      N: 23, O: 24, P: 25, Q: 26, R: 27, S: 28, T: 29, U: 30, V: 31, W: 32, X: 33, Y: 34, Z: 35
+    };
+    // symbols: ~ is the degree sign
+    var CH = { ':': 36, ' ': 37, '-': 38, '~': 39, '%': 40, '/': 41, ',': 42, '.': 43 };
+    function cell(ch) {
+      if (ch >= '0' && ch <= '9') return +ch;
+      if (LET[ch] != null) return LET[ch];
+      if (CH[ch] != null) return CH[ch];
+      return BL;
+    }
+
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    // text s, centred in windows pre0 .. pre(n-1) of the small font (cells 11 px wide)
+    function txt(pre, n, s) {
+      var pad = Math.floor((n - s.length) / 2), i, j;
+      if (pad < 0) pad = 0;
+      for (i = 0; i < n; i++) {
+        j = i - pad;
+        sty('#' + pre + i, 'left', (-11 * (j >= 0 && j < s.length ? cell(s.substr(j, 1)) : BL)) + 'px');
+      }
+    }
+    function raw(v) {
+      return (v && v.value != null) ? v.value : v;
+    }
+    function bad(x) {
+      if (x == null) return true;
+      x = +x;
+      return x != x;
+    }
+    // 6420 -> 6,420
+    function grp(n) {
+      var s = '' + n;
+      if (s.length > 3) s = s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3);
+      return s;
+    }
+
+    // ---------- TIME ----------
+    function setTime() {
+      var hhmm, H;
+      if (!now) return;
+      hhmm = formatValue(now, 'time HHmm');
+      H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      sty('#H', 'left', (-46 * (H < 10 && !{SETTING_TIME_24H} ? 10 : Math.floor(H / 10))) + 'px');
+      sty('#h', 'left', (-46 * (H % 10)) + 'px');
+      sty('#M', 'left', (-46 * +hhmm.substr(2, 1)) + 'px');
+      sty('#m', 'left', (-46 * +hhmm.substr(3, 1)) + 'px');
+      sty('#H', 'visibility', 'VISIBLE');
+      sty('#h', 'visibility', 'VISIBLE');
+      sty('#M', 'visibility', 'VISIBLE');
+      sty('#m', 'visibility', 'VISIBLE');
+    }
+
+    // ---------- DATE + TEMPERATURE: MON 22 DEC  28~ ----------
+    var dateTxt = '', tempTxt = '--';
+    function showDate() {
+      txt('d', 15, dateTxt + '  ' + tempTxt);
+    }
+    // whole degrees in the user's unit, as text ('' if no value)
+    function deg(x) {
+      var s, o = '', i, ch;
+      if (bad(x)) return '';
+      s = '' + formatValue(x, 'Temperature_Fourdigits');
+      for (i = 0; i < s.length; i++) {
+        ch = s.substr(i, 1);
+        if (ch == '.' || ch == ',') break;
+        if ((ch >= '0' && ch <= '9') || ch == '-') o = o + ch;
+      }
+      return o;
+    }
+    function onTemp(v) {
+      var d = deg(raw(v));
+      tempTxt = d == '' ? '--' : d + '~';
+      showDate();
+    }
+
+    // ---------- THE CONSTELLATION OF THE DATES ----------
+    // Sun-sign dates: the sign in month m starts on day START[m - 1]; before it, the previous one runs.
+    // Images fig00 .. fig11 are in the order of the signs that start in January .. December.
+    var START = [20, 19, 21, 20, 21, 21, 23, 23, 23, 23, 22, 22];
+    var NAME = ['AQUARIUS', 'PISCES', 'ARIES', 'TAURUS', 'GEMINI', 'CANCER', 'LEO', 'VIRGO', 'LIBRA', 'SCORPIUS',
+      'SAGITTARIUS', 'CAPRICORNUS'];
+    var sign = -1, dateKey = '';
+    function setSky() {
+      var w, dd, mm, key, n, i;
+      if (!now) return;
+      w = formatValue(now, 'time ddd');
+      dd = formatValue(now, 'time dd');
+      mm = formatValue(now, 'time MM');
+      key = w + dd + mm;
+      if (key == dateKey) return;
+      dateKey = key;
+      dateTxt = (DAYS[w] || w.substr(0, 3)) + ' ' + dd + ' ' + MON[+mm - 1];
+      showDate();
+      n = +mm - 1;
+      if (+dd < START[n]) n = (n + 11) % 12;
+      if (n == sign) return;
+      for (i = 0; i < 12; i++) sty('#f' + i, 'visibility', i == n ? 'VISIBLE' : 'HIDDEN');
+      sign = n;
+      txt('n', 11, NAME[n]);
+    }
+
+    // ---------- STEPS: light the figure from west to east ----------
+    var STEPS = 0, GOAL = 0;
+    function showSteps() {
+      var p = 0;
+      if (GOAL > 0) p = STEPS / GOAL;
+      if (p > 1) p = 1;
+      sty('#cov', 'left', Math.round(p * 280) + 'px');   // 0 = all dim, 280 = slid off, all bright
+      txt('s', 15, grp(STEPS) + (GOAL > 0 ? ' / ' + grp(GOAL) : ''));
+    }
+    function onSteps(v) {
+      var n = Math.floor(+raw(v));
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      STEPS = n;
+      showSteps();
+    }
+    function onGoal(v) {
+      var g = Math.floor(+raw(v));
+      GOAL = g > 0 && g < 100000 ? g : 0;
+      showSteps();
+    }
+
+    // ---------- BODY RESOURCES: the pole star ----------
+    // As the Pip-Boy face reads them: /Activity/TrainingLab/StressBalance (0-1 or 0-100), with /Hrv/RecoveryData's
+    // recovery as a fallback.
+    var RES = null, RES_HRV = null;
+    function pct(v) {
+      if (bad(v) || +v < 0) return null;
+      v = +v;
+      if (v <= 1) v = v * 100;
+      if (v > 100) return null;
+      return Math.round(v);
+    }
+    function showRes() {
+      var p = RES != null ? RES : RES_HRV, lv = 0;
+      if (p != null) lv = Math.floor(p / 20);
+      if (lv > 4) lv = 4;
+      sty('#pole', 'left', (-44 * lv) + 'px');
+      txt('b', 7, 'BODY ' + (p == null ? '--' : p));
+    }
+    function onRes(v) {
+      RES = pct(raw(v));
+      showRes();
+    }
+    function onRec(v) {
+      if (v && v.data) v = v.data.recovery;
+      else if (v && v.recovery != null) v = v.recovery;
+      RES_HRV = pct(v);
+      showRes();
+    }
+
+    function onTime(t) {
+      now = t;
+      setTime();
+      setSky();
+    }
+  "
+  onActivate="
+    if (!started) {
+      started = 1;
+      sty('#g0', 'left', '-8px'); sty('#g1', 'left', '0px'); sty('#g2', 'left', '0px'); sty('#g3', 'left', '-8px'); sty('#g4', 'left', '0px'); sty('#g5', 'left', '-8px'); sty('#g6', 'left', '0px'); sty('#g7', 'left', '-8px'); sty('#g8', 'left', '0px'); sty('#g9', 'left', '-8px'); sty('#g10', 'left', '0px'); sty('#g11', 'left', '0px'); sty('#g12', 'left', '-8px'); sty('#g13', 'left', '0px'); sty('#g14', 'left', '0px'); sty('#g15', 'left', '0px');
+      sty('#col', 'left', '0px');
+      sty('#cov', 'left', '0px');
+      showRes();
+      showSteps();
+      showDate();
+    }
+    // time and date first, so a failing request can't blank them
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.get('/Settings/User/Target/Steps', onGoal);
+    $.subscribe('/Settings/User/Target/Steps', onGoal);
+    $.get('/Weather/Current/ValidWeatherData.temp', onTemp);
+    $.subscribe('/Weather/Current/ValidWeatherData.temp', onTemp);
+    $.get('/Activity/TrainingLab/StressBalance', onRes);
+    $.subscribe('/Activity/TrainingLab/StressBalance', onRes);
+    $.get('/Hrv/RecoveryData', onRec);
+    $.subscribe('/Hrv/RecoveryData', onRec);
+  "
+  onDeactivate="
+    setStyle('#H, #h, #M, #m', 'visibility', 'HIDDEN');
+    ST['#H visibility'] = ST['#h visibility'] = ST['#M visibility'] = ST['#m visibility'] = '';
+  ">
+
+  <!-- import helper scripts and onActivate/onDeactivate -->
+  <import src="#c-helper" />
+
+  <div style="left:0px; top:0px; width:466px; height:466px; background-color:#000000;"></div>
+
+  <!-- BACKGROUND STARS: 8 x 8 windows onto dot-q.png (small / medium), dim -->
+  <div style="left:52px; top:180px; width:8px; height:8px;"><img id="g0" class="c-grey" src="dot-q.png" style="left:-8px;" /></div>
+  <div style="left:40px; top:246px; width:8px; height:8px;"><img id="g1" class="c-grey" src="dot-q.png" style="left:0px;" /></div>
+  <div style="left:66px; top:312px; width:8px; height:8px;"><img id="g2" class="c-grey" src="dot-q.png" style="left:0px;" /></div>
+  <div style="left:104px; top:360px; width:8px; height:8px;"><img id="g3" class="c-grey" src="dot-q.png" style="left:-8px;" /></div>
+  <div style="left:138px; top:44px; width:8px; height:8px;"><img id="g4" class="c-grey" src="dot-q.png" style="left:0px;" /></div>
+  <div style="left:196px; top:30px; width:8px; height:8px;"><img id="g5" class="c-grey" src="dot-q.png" style="left:-8px;" /></div>
+  <div style="left:288px; top:34px; width:8px; height:8px;"><img id="g6" class="c-grey" src="dot-q.png" style="left:0px;" /></div>
+  <div style="left:352px; top:54px; width:8px; height:8px;"><img id="g7" class="c-grey" src="dot-q.png" style="left:-8px;" /></div>
+  <div style="left:418px; top:236px; width:8px; height:8px;"><img id="g8" class="c-grey" src="dot-q.png" style="left:0px;" /></div>
+  <div style="left:404px; top:300px; width:8px; height:8px;"><img id="g9" class="c-grey" src="dot-q.png" style="left:-8px;" /></div>
+  <div style="left:364px; top:352px; width:8px; height:8px;"><img id="g10" class="c-grey" src="dot-q.png" style="left:0px;" /></div>
+  <div style="left:336px; top:412px; width:8px; height:8px;"><img id="g11" class="c-grey" src="dot-q.png" style="left:0px;" /></div>
+  <div style="left:116px; top:412px; width:8px; height:8px;"><img id="g12" class="c-grey" src="dot-q.png" style="left:-8px;" /></div>
+  <div style="left:74px; top:130px; width:8px; height:8px;"><img id="g13" class="c-grey" src="dot-q.png" style="left:0px;" /></div>
+  <div style="left:414px; top:120px; width:8px; height:8px;"><img id="g14" class="c-grey" src="dot-q.png" style="left:0px;" /></div>
+  <div style="left:24px; top:214px; width:8px; height:8px;"><img id="g15" class="c-grey" src="dot-q.png" style="left:0px;" /></div>
+
+  <!-- CONSTELLATION: one figure per zodiac sign, only the current one visible, then the dimming cover
+       (c-black at 2/3) that slides right off the figure as the steps add up -->
+  <div style="left:93px; top:72px; width:280px; height:196px;">
+    <img id="f0" class="t-color" src="fig00-q.png" style="left:0px; visibility:hidden;" />
+    <img id="f1" class="t-color" src="fig01-q.png" style="left:0px; visibility:hidden;" />
+    <img id="f2" class="t-color" src="fig02-q.png" style="left:0px; visibility:hidden;" />
+    <img id="f3" class="t-color" src="fig03-q.png" style="left:0px; visibility:hidden;" />
+    <img id="f4" class="t-color" src="fig04-q.png" style="left:0px; visibility:hidden;" />
+    <img id="f5" class="t-color" src="fig05-q.png" style="left:0px; visibility:hidden;" />
+    <img id="f6" class="t-color" src="fig06-q.png" style="left:0px; visibility:hidden;" />
+    <img id="f7" class="t-color" src="fig07-q.png" style="left:0px; visibility:hidden;" />
+    <img id="f8" class="t-color" src="fig08-q.png" style="left:0px; visibility:hidden;" />
+    <img id="f9" class="t-color" src="fig09-q.png" style="left:0px; visibility:hidden;" />
+    <img id="f10" class="t-color" src="fig10-q.png" style="left:0px; visibility:hidden;" />
+    <img id="f11" class="t-color" src="fig11-q.png" style="left:0px; visibility:hidden;" />
+    <img id="cov" class="c-black" src="cov-q.png" style="left:0px;" />
+  </div>
+
+  <!-- NAME of the constellation, dim, centred under it -->
+  <div style="left:173px; top:270px; width:11px; height:20px;"><img id="n0" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:184px; top:270px; width:11px; height:20px;"><img id="n1" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:195px; top:270px; width:11px; height:20px;"><img id="n2" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:206px; top:270px; width:11px; height:20px;"><img id="n3" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:217px; top:270px; width:11px; height:20px;"><img id="n4" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:228px; top:270px; width:11px; height:20px;"><img id="n5" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:239px; top:270px; width:11px; height:20px;"><img id="n6" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:250px; top:270px; width:11px; height:20px;"><img id="n7" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:261px; top:270px; width:11px; height:20px;"><img id="n8" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:272px; top:270px; width:11px; height:20px;"><img id="n9" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:283px; top:270px; width:11px; height:20px;"><img id="n10" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+
+  <!-- POLE STAR: body resources, 5 levels, and the value under it -->
+  <div style="left:390px; top:146px; width:44px; height:44px;"><img id="pole" class="t-base" src="pole-q.png" style="left:0px;" /></div>
+  <div style="left:374px; top:192px; width:11px; height:20px;"><img id="b0" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:385px; top:192px; width:11px; height:20px;"><img id="b1" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:396px; top:192px; width:11px; height:20px;"><img id="b2" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:407px; top:192px; width:11px; height:20px;"><img id="b3" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:418px; top:192px; width:11px; height:20px;"><img id="b4" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:429px; top:192px; width:11px; height:20px;"><img id="b5" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:440px; top:192px; width:11px; height:20px;"><img id="b6" class="c-grey" src="sml-q.png" style="left:-407px;" /></div>
+
+  <!-- TIME: thin digits, 46 x 72 windows onto big-q.png (cell 10 = blank), hidden until the first update -->
+  <div style="left:132px; top:290px; width:46px; height:72px;"><img id="H" class="t-base" src="big-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:178px; top:290px; width:46px; height:72px;"><img id="h" class="t-base" src="big-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:224px; top:290px; width:18px; height:72px;"><img id="col" class="t-color" src="col-q.png" style="left:0px;" /></div>
+  <div style="left:242px; top:290px; width:46px; height:72px;"><img id="M" class="t-base" src="big-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:288px; top:290px; width:46px; height:72px;"><img id="m" class="t-base" src="big-q.png" style="left:0px; visibility:hidden;" /></div>
+
+  <!-- DATE and TEMPERATURE, light grey -->
+  <div style="left:151px; top:370px; width:11px; height:20px;"><img id="d0" class="c-lightgrey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:162px; top:370px; width:11px; height:20px;"><img id="d1" class="c-lightgrey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:173px; top:370px; width:11px; height:20px;"><img id="d2" class="c-lightgrey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:184px; top:370px; width:11px; height:20px;"><img id="d3" class="c-lightgrey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:195px; top:370px; width:11px; height:20px;"><img id="d4" class="c-lightgrey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:206px; top:370px; width:11px; height:20px;"><img id="d5" class="c-lightgrey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:217px; top:370px; width:11px; height:20px;"><img id="d6" class="c-lightgrey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:228px; top:370px; width:11px; height:20px;"><img id="d7" class="c-lightgrey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:239px; top:370px; width:11px; height:20px;"><img id="d8" class="c-lightgrey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:250px; top:370px; width:11px; height:20px;"><img id="d9" class="c-lightgrey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:261px; top:370px; width:11px; height:20px;"><img id="d10" class="c-lightgrey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:272px; top:370px; width:11px; height:20px;"><img id="d11" class="c-lightgrey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:283px; top:370px; width:11px; height:20px;"><img id="d12" class="c-lightgrey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:294px; top:370px; width:11px; height:20px;"><img id="d13" class="c-lightgrey" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:305px; top:370px; width:11px; height:20px;"><img id="d14" class="c-lightgrey" src="sml-q.png" style="left:-407px;" /></div>
+
+  <!-- STEPS / TARGET, theme colour -->
+  <div style="left:151px; top:394px; width:11px; height:20px;"><img id="s0" class="t-color" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:162px; top:394px; width:11px; height:20px;"><img id="s1" class="t-color" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:173px; top:394px; width:11px; height:20px;"><img id="s2" class="t-color" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:184px; top:394px; width:11px; height:20px;"><img id="s3" class="t-color" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:195px; top:394px; width:11px; height:20px;"><img id="s4" class="t-color" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:206px; top:394px; width:11px; height:20px;"><img id="s5" class="t-color" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:217px; top:394px; width:11px; height:20px;"><img id="s6" class="t-color" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:228px; top:394px; width:11px; height:20px;"><img id="s7" class="t-color" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:239px; top:394px; width:11px; height:20px;"><img id="s8" class="t-color" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:250px; top:394px; width:11px; height:20px;"><img id="s9" class="t-color" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:261px; top:394px; width:11px; height:20px;"><img id="s10" class="t-color" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:272px; top:394px; width:11px; height:20px;"><img id="s11" class="t-color" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:283px; top:394px; width:11px; height:20px;"><img id="s12" class="t-color" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:294px; top:394px; width:11px; height:20px;"><img id="s13" class="t-color" src="sml-q.png" style="left:-407px;" /></div>
+  <div style="left:305px; top:394px; width:11px; height:20px;"><img id="s14" class="t-color" src="sml-q.png" style="left:-407px;" /></div>
+
+  <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+  <:statusIcons style="#positionStyle{top:20px;left:218px;}" />
+
+  <!-- CIRCULAR SCREEN MASK -->
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>
