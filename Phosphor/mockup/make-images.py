@@ -17,7 +17,7 @@ Writes into the folder above this one:
   sml-q.png   small font, cells 16 x 26, CHARS below
   wx-q.png    weather icons, cells 37 x 37: Suunto weather types 0-8, 9 = no data
   bat-q.png   body resources bar, 346 x 24: a full 173 px bar, then 173 px of nothing
-  goal-q.png  step goal bar, cells 102 x 16: 0-10 lit segments
+  goal-q.png  step goal bar, cells 102 x 16: 0-5 lit segments
   bot-q.png   Blip the robot, cells 179 x 226: 0 idle, 1 waving, 2 jumping for joy, 3 walking, 4 asleep,
               5 tired
   bg-q.png    the screen: 466 x 466, centre glow fading to the edges, with scan lines
@@ -187,10 +187,10 @@ def weather():
     save_strip(cells, 'wx-q.png')
 
 
-def bar(name, w, h, seg_w, gap, pad):
-    """11 cells: 0-10 lit segments with a glow; unlit segments as faint outlines."""
+def bar(name, w, h, seg_w, gap, pad, n=5):
+    """n + 1 cells: 0-n lit segments with a glow; unlit segments as faint outlines."""
     cells = []
-    for lit in range(11):
+    for lit in range(n + 1):
         im, d = canvas(w, h)
         for s in range(lit):
             x0 = pad + s * (seg_w + gap)
@@ -198,7 +198,7 @@ def bar(name, w, h, seg_w, gap, pad):
         cell = finish(down(im, w, h), 2, 0.7, False)
         a = cell.getchannel('A')
         al = a.load()
-        for s in range(lit, 10):
+        for s in range(lit, n):
             x0 = pad + s * (seg_w + gap)
             for x in range(x0, x0 + seg_w):
                 for y in range(pad, h - pad):
@@ -401,7 +401,7 @@ def main():
     text_strip(23, 'Regular', 16, 26, 22, 'sml-q.png', 1, 0.45)
     weather()
     battery()
-    bar('goal-q.png', 102, 16, 8, 2, 2)
+    bar('goal-q.png', 102, 16, 18, 2, 2)
     save_strip([robot(n) for n in range(6)], 'bot-q.png')
     save_strip([background()], 'bg-q.png')
 
