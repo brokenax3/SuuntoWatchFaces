@@ -1,7 +1,8 @@
 # Phosphor watch face (Suunto Race S)
 
 A SuuntoPlus watch face for the Suunto Race S (466 × 466 AMOLED, display id `q`) that looks like an old
-CRT wrist computer in the accent colour you pick on the watch (green gives the phosphor look): glowing condensed type with scan lines, scan lines that run evenly right out to the edge, and Blip, a 1950s-style tin-toy robot of our own, drawn solid like a cartoon, in the middle. The right-hand
+CRT wrist computer in the accent colour you pick on the watch (green gives the phosphor look): glowing condensed type with scan lines, a screen that glows in the middle and fades
+at the edges, and Blip, a 1950s-style tin-toy robot of our own, drawn solid like a cartoon, in the middle. The right-hand
 readings sit straight on the screen, and the sun times in a dark framed panel below everything.
 
 ![Mock-up in four accent colours (green, orange, blue, purple) with body resources at 92 %, 62 %, 35 % and 15 %: Blip jumping, idle, tired and asleep](mockup/sample.png)
@@ -56,19 +57,19 @@ python make-mockup.py styles.json preview.png
 All white on transparent, with only 4 opacity levels so `alpha2bit` loses nothing. Levels are rounded rather
 than dithered (a dotted dither pattern looked grainy on the watch); only the screen glow spreads its in-between
 levels over whole pixel rows. The glow round type is kept thin and the time digits have no scan lines: on the
-watch a wide glow rounded to the dimmest level showed as a hard outline, and the stripes made the digits look soft. The whole layout is 8 % larger than the first version, scaled about the centre and moved up 6 px so the gaps above and below match (content runs y 38–428). Type is anti-aliased and gets a soft glow; the time digits, Blip and the screen also get
+watch a wide glow rounded to the dimmest level showed as a hard outline, and the stripes made the digits look soft. The whole layout is 8 % larger than the first version, scaled about the centre and moved up 6 px so the gaps above and below match. The blocks around Blip then moved out towards the edge as far as the round screen allows: the clock 10 px left (and 6 up), the right-hand readings 5 px right, the sun times and RES row 14 px down; Blip keeps its place and window. Type is anti-aliased and gets a soft glow; the time digits, Blip and the screen also get
 scan lines (every third pixel row dimmer).
 
 | Image | Cells | Used for |
 | --- | --- | --- |
-| `bg-q.png` | 466 × 466 | The screen: even scan lines over the whole round screen, with no fade to the edges (whole rows at opacity 1/3), with every fixed dim part baked in one level below the bright text: header line, scale ticks, sun frame, RES frame, the `TEMP`, `GOAL` and `RES` labels and the walking figure. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
+| `bg-q.png` | 466 × 466 | The screen: glow in the middle fading to the edges, shaded with whole rows (scan lines) at opacity 1/3, with every fixed dim part baked in one level below the bright text: header line, scale ticks, sun frame, RES frame, the `TEMP`, `GOAL` and `RES` labels and the walking figure. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
 | `big-q.png` | 10 × (69 × 103) | Time digits 0–9 (Oswald SemiBold, thin glow, no scan lines) |
 | `med-q.png` | 49 × (22 × 35) | Steps, heart rate, temperature, goal % (Oswald Medium, wide glyphs squeezed to the cell) |
 | `sml-q.png` | 49 × (16 × 26) | Date, today's high, sun times (Oswald Regular) |
 | `sml-d-q.png` | 49 × (16 × 26) | `sml-q.png` one alpha level dimmer, for `24H`/`12H` and today's low |
 | `wx-q.png` | 10 × (37 × 37) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
 | `bat-q.png` | 220 × 24 | Body resources bar: a full 110 px bar, then 110 px of nothing. It slides in a 110 px window (left = −(110 − resources px)), so the bar grows continuously, 1.1 px per %. The RES row is centred and narrower than the sun row, since the circle narrows there |
-| `goal-q.png` | 6 × (102 × 16) | Step goal bar, 0–5 lit segments, one per 20 % |
+| `goal-q.png` | 6 × (82 × 16) | Step goal bar, 0–5 lit segments, one per 20 % |
 | `bot-q.png` | 6 × (179 × 226) | Blip, solid with dark details: idle, waving, jumping, walking, asleep, tired |
 
 `med-q.png` and `sml-q.png` cells: 0–9 digits, 10–35 A–Z, 36 `:`, 37 blank, 38 `-`, 39 degree sign, 40 `%`,
@@ -112,9 +113,8 @@ other than Hz (values under 5 are taken as Hz and multiplied by 60), adjust `onH
 ## Power
 
 On AMOLED, only lit pixels draw power, roughly in proportion to their light. Measured on the mock-up, the screen
-glow (`bg-q.png`) was about **23 %** of the face's light at its first strength. It was then dimmed to about half, and later
-spread evenly right to the edge (lit rows at opacity 1/3, no fade), which adds
-about 20 % to the whole face's light while it is up. The
+glow (`bg-q.png`) was about **23 %** of the face's light at its first strength. It is now dimmed to about half (lit rows at
+opacity 1/3, fewer of them towards the edges), about 12 % less light for the whole face. The
 full face only shows for the seconds after you raise your wrist; the always-on view is plain dim time either way.
 So removing the glow altogether would cut the display's light-dependent draw by roughly another eighth while the face is up, which
 over a day is likely too small to notice. The scan lines in the type and Blip *remove* light, so dropping them

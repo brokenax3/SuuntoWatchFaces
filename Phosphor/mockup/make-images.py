@@ -17,7 +17,7 @@ Writes into the folder above this one:
   sml-q.png   small font, cells 16 x 26, CHARS below
   wx-q.png    weather icons, cells 37 x 37: Suunto weather types 0-8, 9 = no data
   bat-q.png   body resources bar, 220 x 24: a full 110 px bar, then 110 px of nothing
-  goal-q.png  step goal bar, cells 102 x 16: 0-5 lit segments
+  goal-q.png  step goal bar, cells 82 x 16: 0-5 lit segments
   bot-q.png   Blip the robot, cells 179 x 226: 0 idle, 1 waving, 2 jumping for joy, 3 walking, 4 asleep,
               5 tired
   sml-d-q.png sml-q.png one alpha level dimmer (24H/12H, today's low)
@@ -386,8 +386,7 @@ def robot(n):
 
 
 def background():
-    """The screen in one image, all in the theme colour: even scan lines over the whole round screen, no fade to
-    the edges, spread over whole pixel rows
+    """The screen in one image, all in the theme colour: a glow fading to the edges, spread over whole pixel rows
     (scan lines) and kept faint (at most opacity 1/3 on the rows that are lit), with the fixed dim parts baked in
     one alpha level down from the bright text: the lines, frames, scale ticks, TEMP/GOAL/RES and the walking figure.
     Their places come from screen-layout.json, which wf.html's generator writes."""
@@ -399,7 +398,7 @@ def background():
     for y in range(S):
         for x in range(S):
             r = math.hypot(x - c + 0.5, y - c + 0.5) / c
-            p[x, y] = int(0.2 * 255) if r <= 1.0 else 0   # even scan lines right to the edge, no fade
+            p[x, y] = int(max(0.0, 1.0 - r ** 2.4) * 0.2 * 255)
     lv = finish(im, 0, 0, False, rows=True).getchannel('A').point(lambda a: a // 85)
     q = lv.load()
     lay = json.load(open(os.path.join(HERE, 'screen-layout.json')))
@@ -441,7 +440,7 @@ def main():
     text_strip(23, 'Regular', 16, 26, 22, 'sml-q.png', 1, 0.45)
     weather()
     battery()
-    bar('goal-q.png', 102, 16, 18, 2, 2)
+    bar('goal-q.png', 82, 16, 14, 2, 2)
     save_strip([robot(n) for n in range(6)], 'bot-q.png')
     dim_copy('sml-q.png', 'sml-d-q.png')
     save_strip([background()], 'bg-q.png')
