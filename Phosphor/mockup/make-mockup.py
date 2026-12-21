@@ -2,9 +2,10 @@
 run-face.js gets by running the face's own code on sample data.
 
   node run-face.js 11:09 1 1 > styles.json      (time, weather type 0-8, 24 h clock 1 or 0)
-  python make-mockup.py styles.json preview.png
+  python make-mockup.py styles.json preview.png [theme colour, e.g. 66FF3D]
 
-Images are tinted with the inline colour of each window, as on the watch. Needs Python 3 and Pillow."""
+Images have class t-color, so they are tinted with the theme colour given (the accent colour picked on the watch;
+default a phosphor green). Needs Python 3 and Pillow."""
 import json
 import os
 import re
@@ -15,6 +16,7 @@ from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 S = 466
+THEME = '#66FF3D'
 
 
 def px(style, prop):
@@ -50,7 +52,7 @@ def main(styles_path, out_path):
         if w is None:
             w, h = im.size
         crop = im.crop((int(-left), 0, int(-left) + w, h))
-        tint = Image.new('RGB', (w, h), colour(style))
+        tint = Image.new('RGB', (w, h), colour(style, THEME))
         img.paste(tint, (int(x), int(y)), crop.getchannel('A'))
 
     # windows (div + img), plain images and background divs, in document order
@@ -83,5 +85,7 @@ def main(styles_path, out_path):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) > 3:
+        THEME = '#' + sys.argv[3].lstrip('#')
     main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'styles.json'),
          sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'preview.png'))

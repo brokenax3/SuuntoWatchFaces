@@ -1,11 +1,11 @@
 # Phosphor watch face (Suunto Race S)
 
 A SuuntoPlus watch face for the Suunto Race S (466 × 466 AMOLED, display id `q`) that looks like an old
-green CRT wrist computer: glowing lime-green condensed type with scan lines, a screen that glows in the middle and fades
+CRT wrist computer in the accent colour you pick on the watch (green gives the phosphor look): glowing lime-green condensed type with scan lines, a screen that glows in the middle and fades
 at the edges, and Blip, a 1950s-style tin-toy robot of our own, drawn solid like a cartoon, in the middle. The right-hand
 readings sit straight on the screen, and the sun times in a dark framed panel below everything.
 
-![Mock-up with body resources at 85 %, 62 %, 35 % and 15 %: Blip jumping, idle, tired and asleep](mockup/sample.png)
+![Mock-up in four accent colours with body resources at 92 %, 62 %, 35 % and 15 %: Blip jumping, idle, tired and asleep](mockup/sample.png)
 
 *Mock-up drawn by `mockup/make-mockup.py` from the face's own code and sample data, not a photo of the watch.*
 
@@ -20,7 +20,7 @@ readings sit straight on the screen, and the sun times in a dark framed panel be
 - **Right:** weather icon with today's high and low, `TEMP`, and `GOAL` (% of your daily step target) with a bar
 - **Bottom:** sunrise (arrow up) and sunset (arrow down) side by side in a framed panel below the clock, Blip and
   the readings, then a continuous `RES` bar for your body resources in a thin frame
-- **Always-on display:** plain dim green time in the watch's own font, moved a little each minute (as DotMatrix)
+- **Always-on display:** plain time in the theme colour and the watch's own font, moved a little each minute (as DotMatrix)
 
 Package id `zwphos01`, app id `phosph01`, its own ids rather than an official face's, so it doesn't replace
 anything on the watch. That also means the phone app removes it on sync; see
@@ -62,10 +62,11 @@ scan lines (every third pixel row dimmer).
 
 | Image | Cells | Used for |
 | --- | --- | --- |
-| `bg-q.png` | 466 × 466 | The screen: glow in the middle fading to the edges, shaded with whole rows (scan lines) rather than a dotted pattern (at most opacity 170) |
+| `bg-q.png` | 466 × 466 | The screen: glow in the middle fading to the edges, shaded with whole rows (scan lines) at opacity 1/3, with every fixed dim part baked in one level below the bright text: header line, scale ticks, sun frame, RES frame, the `TEMP`, `GOAL` and `RES` labels and the walking figure. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
 | `big-q.png` | 10 × (69 × 103) | Time digits 0–9 (Oswald SemiBold, thin glow, no scan lines) |
 | `med-q.png` | 49 × (22 × 35) | Steps, heart rate, temperature, goal % (Oswald Medium, wide glyphs squeezed to the cell) |
-| `sml-q.png` | 49 × (16 × 26) | Date, labels, high/low, sun times (Oswald Regular) |
+| `sml-q.png` | 49 × (16 × 26) | Date, today's high, sun times (Oswald Regular) |
+| `sml-d-q.png` | 49 × (16 × 26) | `sml-q.png` one alpha level dimmer, for `24H`/`12H` and today's low |
 | `wx-q.png` | 10 × (37 × 37) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
 | `bat-q.png` | 220 × 24 | Body resources bar: a full 110 px bar, then 110 px of nothing. It slides in a 110 px window (left = −(110 − resources px)), so the bar grows continuously, 1.1 px per %. The RES row is centred and narrower than the sun row, since the circle narrows there |
 | `goal-q.png` | 6 × (102 × 16) | Step goal bar, 0–5 lit segments, one per 20 % |
@@ -75,16 +76,18 @@ scan lines (every third pixel row dimmer).
 41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block. In `wf.html` strings
 the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart, `@` walking figure, `#` block.
 
-**Size:** stored as alpha2bit the images take about 157 KB, about three times DotMatrix's; the screen image alone is
+**Size:** stored as alpha2bit the images take about 159 KB, about three times DotMatrix's; the screen image alone is
 54 KB. If the face is slow or runs out of memory, delete the `<img id="crt" ...>` line in `wf.html` (and
 `bg-q.png` from the manifest) first: the face still works on the plain dark background.
 
 ### Colour
 
-Every image has an inline colour: bright `#66FF3D`, dim `#2F9E22`, screen glow `#1F5910`. Suunto's own Race 2
-face sets a colour on an image this way, but it hasn't been tried in this repo. As a fallback the images also
-have class `t-color` (the theme colour, so choose the green theme), and the screen image `c-grey`. The base
-background, frame lines and panels (`#041203` with `#1E6A16` edges) are `<div>`s with `background-color`.
+Every image has class `t-color` and no colour of its own, so the accent colour you pick for the face on the watch
+colours all of it (green gives the phosphor look; the default theme is green). The images are white, so a part
+can't take a second colour: the dim parts are dim in the images instead. Fixed ones (lines, frames, ticks, labels,
+the walking figure) are baked into `bg-q.png`, and changing dim text uses `sml-d-q.png`. The only `<div>` with a
+colour is the black background. Preview it in another colour with
+`python make-mockup.py styles.json preview.png FF8A1F`.
 
 ## Data
 
@@ -110,8 +113,8 @@ other than Hz (values under 5 are taken as Hz and multiplied by 60), adjust `onH
 ## Power
 
 On AMOLED, only lit pixels draw power, roughly in proportion to their light. Measured on the mock-up, the screen
-glow (`bg-q.png`) was about **23 %** of the face's light at its first strength. It is now dimmed to half its light (each colour
-channel × 0.73) (about 12 % less light for the whole face). The
+glow (`bg-q.png`) was about **23 %** of the face's light at its first strength. It is now dimmed to about half (lit rows at
+opacity 1/3, fewer of them towards the edges), about 12 % less light for the whole face. The
 full face only shows for the seconds after you raise your wrist; the always-on view is plain dim time either way.
 So removing the glow altogether would cut the display's light-dependent draw by roughly another eighth while the face is up, which
 over a day is likely too small to notice. The scan lines in the type and Blip *remove* light, so dropping them
@@ -143,5 +146,6 @@ goal, sunrise/sunset and body resources all show. Heart rate shows `--`, so that
 
 ## Not tried on the watch yet
 
-- This larger version (about 157 KB of images)
+- This larger version (about 159 KB of images)
+- The theme colour on every part (before, the colours were fixed in the face)
 - The status icons moved to the top (`top:20px`)

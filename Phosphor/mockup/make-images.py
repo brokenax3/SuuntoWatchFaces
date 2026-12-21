@@ -20,7 +20,9 @@ Writes into the folder above this one:
   goal-q.png  step goal bar, cells 102 x 16: 0-5 lit segments
   bot-q.png   Blip the robot, cells 179 x 226: 0 idle, 1 waving, 2 jumping for joy, 3 walking, 4 asleep,
               5 tired
-  bg-q.png    the screen: 466 x 466, centre glow fading to the edges, with scan lines
+  sml-d-q.png sml-q.png one alpha level dimmer (24H/12H, today's low)
+  bg-q.png    the screen: 466 x 466, centre glow fading to the edges in scan lines, with the fixed dim parts
+              (lines, frames, ticks, TEMP/GOAL/RES, walking figure) baked in at the places in screen-layout.json
 """
 import math
 import os
@@ -384,6 +386,11 @@ def robot(n):
 
 
 def background():
+    """The screen in one image, all in the theme colour: a glow fading to the edges, spread over whole pixel rows
+    (scan lines) and kept faint (at most opacity 1/3 on the rows that are lit), with the fixed dim parts baked in
+    one alpha level down from the bright text: the lines, frames, scale ticks, TEMP/GOAL/RES and the walking figure.
+    Their places come from screen-layout.json, which wf.html's generator writes."""
+    import json
     S = 466
     im = Image.new('L', (S, S), 0)
     p = im.load()
@@ -391,8 +398,40 @@ def background():
     for y in range(S):
         for x in range(S):
             r = math.hypot(x - c + 0.5, y - c + 0.5) / c
-            p[x, y] = int(max(0.0, 1.0 - r ** 2.4) * 0.6 * 255)   # at most opacity 170
-    return finish(im, 0, 0, False, rows=True)
+            p[x, y] = int(max(0.0, 1.0 - r ** 2.4) * 0.2 * 255)
+    lv = finish(im, 0, 0, False, rows=True).getchannel('A').point(lambda a: a // 85)
+    q = lv.load()
+    lay = json.load(open(os.path.join(HERE, 'screen-layout.json')))
+    for x, y, w, h in lay['clear']:                     # dark box behind the sun times
+        for yy in range(y, y + h):
+            for xx in range(x, x + w):
+                q[xx, yy] = 0
+    for x, y, w, h, level in lay['lines']:
+        for yy in range(y, y + h):
+            for xx in range(x, x + w):
+                q[xx, yy] = max(q[xx, yy], level)
+    strips = {'sml': (Image.open(os.path.join(ROOT, 'sml-q.png')), 16), 'med': (Image.open(os.path.join(ROOT, 'med-q.png')), 22)}
+    for t in lay['text']:
+        strip, cw = strips[t['strip']]
+        n = CHARS.index(t['ch'])
+        cell = strip.crop((n * cw, 0, (n + 1) * cw, strip.height)).getchannel('A').load()
+        for yy in range(strip.height):
+            for xx in range(cw):
+                v = max(0, cell[xx, yy] // 85 - 1)      # one level dimmer
+                X, Y = t['x'] + xx, t['y'] + yy
+                if 0 <= X < S and 0 <= Y < S:
+                    q[X, Y] = max(q[X, Y], v)
+    out = Image.new('RGBA', (S, S), (255, 255, 255, 0))
+    out.putalpha(lv.point(lambda v: v * 85))
+    return out
+
+
+def dim_copy(src, dst):
+    """The same strip one alpha level down (glow gone, edges and cores dimmer), for dim text that changes."""
+    im = Image.open(os.path.join(ROOT, src)).convert('RGBA')
+    im.putalpha(im.getchannel('A').point(lambda a: max(0, a // 85 - 1) * 85))
+    im.save(os.path.join(ROOT, dst))
+    print('%-10s dim copy of %s' % (dst, src))
 
 
 def main():
@@ -403,6 +442,7 @@ def main():
     battery()
     bar('goal-q.png', 102, 16, 18, 2, 2)
     save_strip([robot(n) for n in range(6)], 'bot-q.png')
+    dim_copy('sml-q.png', 'sml-d-q.png')
     save_strip([background()], 'bg-q.png')
 
 
