@@ -204,3 +204,17 @@ Subscribed, it updated about every second. Reading it with a one-off `$.get` onc
   luminance, so a very dark accent could make the dark suit hard to see; the fallback is to lighten the mascot's
   cut-out (`cut` in `mascot_cells()`)
 - The status icons moved to the top (`top:20px`)
+
+## Possible improvements
+
+- **Scan lines fade out at low screen brightness.** `scan-q.png` is all at the lowest `alpha2bit` level (1/3 of the
+  accent colour), so once the screen is dimmed the lines (and the unlit step arc, also mostly at 1/3) drop below what
+  the display shows; at higher brightness they come back. This is expected, not a bug (the old full-screen
+  `bg-q.png` was the same). Options:
+  1. Store `scan-q.png` as `alpha8bit` at about 45-50 % opacity (`scan_lines()` in `make-images.py` and its manifest
+     entry): visible at more brightness levels without getting much stronger. The image is only 466 x 1, so the
+     size doesn't matter and the pixels drawn don't change. Not known yet: whether the watch tints `alpha8bit`
+     images with the accent colour the same way.
+  2. Draw them at the 2/3 level: visible at every brightness, but clearly stronger at full brightness.
+- **Scan lines inside the bright parts as well**, at no drawing cost: `finish()` in `make-images.py` can put scan lines
+  into the digits, text and mascot (its `scan` argument, now `False` for all of them), changing only the images.
