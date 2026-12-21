@@ -57,7 +57,7 @@ python make-mockup.py styles.json preview.png
 All white on transparent, with only 4 opacity levels so `alpha2bit` loses nothing. Levels are rounded rather
 than dithered (a dotted dither pattern looked grainy on the watch); only the screen glow spreads its in-between
 levels over whole pixel rows. The glow round type is kept thin and the time digits have no scan lines: on the
-watch a wide glow rounded to the dimmest level showed as a hard outline, and the stripes made the digits look soft. The whole layout is 8 % larger than the first version, scaled about the centre. Type is anti-aliased and gets a soft glow; the time digits, Blip and the screen also get
+watch a wide glow rounded to the dimmest level showed as a hard outline, and the stripes made the digits look soft. The whole layout is 8 % larger than the first version, scaled about the centre and moved up 6 px so the gaps above and below match (content runs y 38–428). Type is anti-aliased and gets a soft glow; the time digits, Blip and the screen also get
 scan lines (every third pixel row dimmer).
 
 | Image | Cells | Used for |
