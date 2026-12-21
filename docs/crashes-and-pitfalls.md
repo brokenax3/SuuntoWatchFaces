@@ -78,6 +78,8 @@ Don't use these ids: `si`, `circ-mask`, `c-wf`, `charging-icon`, `syncing-icon`,
 | `setStyle` called for every window on every update, even when unchanged | Cache values and call `setStyle` only on change (`sty()` in DotMatrix) |
 | Chart redrawn after each of 9 data requests on wake (about 270 updates) | Fetch one path at a time and draw once at the end |
 | `alpha8bit` images | `alpha2bit`, like Suunto's own digit fonts: about 4× smaller, and the same look for dots |
+| Every wake re-ran 13 forecast requests and reset every reading to `--` before the real values came back (about 23 requests and 46 `setStyle` calls per wake in the Pip-Boy face) | Write placeholders on the first wake only, fetch slow-changing data (the day's high and low) once and then hourly, and keep the last values on screen until new ones arrive: 9 requests and 4 `setStyle` calls per wake |
+| A data path that never answers in a face (heart rate) requested on every wake | Leave it out |
 
 ## Platform limits (not bugs)
 

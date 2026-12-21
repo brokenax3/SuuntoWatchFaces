@@ -33,14 +33,16 @@
   onLoad="
     // Heart rate isn't in the data paths seen in working watch faces. The path below is the one sports
     // apps use during exercise. It is requested last, so if the watch rejects it only the heart rate is lost.
-    // Set to 0 to leave heart rate out.
-    var HR_ON = 1;
+    // Set to 0 to leave heart rate out. Off: on the Race S the path only ever gave --, and a request that can't
+    // be answered still costs time on every wake.
+    var HR_ON = 0;
     var HR_PATH = '/Activity/Move/-1/HeartRate/Current';
     // Notifications: no data path for the notification count has turned up in working faces yet, so the count
     // shows -- until one is set here. It is requested last of all, so a wrong path can only lose the count.
     var NOTIF_PATH = '';
 
     var now = 0;
+    var started = 0;   // placeholders are written on the first wake only, so a wake doesn't blank known values
     var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
     var BL = 37;   // blank cell
 
@@ -211,7 +213,8 @@
     }
 
     // ---------- HIGH / LOW: today's forecast, fetched one hour at a time, refreshed every hour ----------
-    var LO = null, HI = null, wxHour = -1;
+    // The 13 requests run once, then once an hour from onTime, not on every wake.
+    var LO = null, HI = null, wxHour = -1, wxBusy = 0, wxDone = 0;
     function showLoHi() {
       var l = deg(LO), h = deg(HI);
       sml('u', 4, '{' + (h == '' ? '--' : h + '~'));
@@ -225,10 +228,12 @@
       if (HI == null || x > HI) HI = x;
     }
     function loadFc(i) {
-      if (i >= 12) { showLoHi(); return; }
+      if (i >= 12) { wxBusy = 0; wxDone = 1; showLoHi(); return; }
       $.get('/Weather/Future/' + i + '.temp', function(v) { addT(v); loadFc(i + 1); });
     }
     function loadLoHi() {
+      if (wxBusy) return;
+      wxBusy = 1;
       LO = null; HI = null;
       $.get('/Weather/Current/ValidWeatherData.temp', function(v) { addT(v); loadFc(0); });
     }
@@ -293,17 +298,21 @@
     }
   "
   onActivate="
-    // labels and fixed icons are positioned from code, like every window
+    // labels and fixed icons are positioned from code, like every window; the placeholders only on the first
+    // wake, so later wakes keep showing the last values until new ones arrive
     sml('c', 3, {SETTING_TIME_24H} ? '24H' : '12H');
-    med('r', 4, '--*');
-    sml('u', 4, '{--');
-    sml('l', 4, '}--');
-    sml('sr', 6, '^--:--');
-    sml('ss', 6, '_--:--');
-    med('n', 4, '--');
     med('w', 1, '@');
-    onWxType(null);
-    onTemp(null);
+    if (!started) {
+      started = 1;
+      med('r', 4, '--*');
+      sml('u', 4, '{--');
+      sml('l', 4, '}--');
+      sml('sr', 6, '^--:--');
+      sml('ss', 6, '_--:--');
+      med('n', 4, '--');
+      onWxType(null);
+      onTemp(null);
+    }
     // time, date and steps first, so a failing request can't blank them
     $.get('/Dev/Time/LocalTime/Min', onTime);
     $.subscribe('/Dev/Time/LocalTime/Min', onTime);
@@ -319,7 +328,7 @@
     $.subscribe('/Outdoor/Sunrise/Today', onRise);
     $.get('/Outdoor/Sunset/Today', onSet);
     $.subscribe('/Outdoor/Sunset/Today', onSet);
-    loadLoHi();
+    if (!wxDone) loadLoHi();
     // body resources after everything else but heart rate, so if the watch rejects them only the bar and pose wait
     $.get('/Activity/TrainingLab/StressBalance', onRes);
     $.subscribe('/Activity/TrainingLab/StressBalance', onRes);
