@@ -3,15 +3,17 @@
        top        status icons; date (MON 21.12); clock mode (24H / 12H) on the left, heart rate on the right
        left       steps, then the time in tall block digits, hours above minutes
        middle     Blip the robot (waves on even minutes; a tap flips the pose for that minute)
+       look       an old green CRT: glowing condensed type, scan lines, a screen that fades at the edges
        right      weather icon with today's high and low, TEMP, step GOAL % with a bar
        bottom     next sunset and battery % on the right, next sunrise in the middle, BAT bar along the bottom
 
      Drawn like DotMatrix: image strips slid inside small clipping windows with setStyle('#id', 'left', ...),
      no canvases. All strips are white alpha2bit images made by mockup/make-images.py:
-       big-q.png  time digits 0-9, cells 51 x 105       med-q.png  medium font, cells 26 x 34
-       sml-q.png  small font, cells 19 x 25              wx-q.png   weather icons, cells 34 x 34 (0-8, 9 = no data)
+       big-q.png  time digits 0-9, cells 68 x 101       med-q.png  medium font, cells 20 x 32
+       sml-q.png  small font, cells 15 x 24              wx-q.png   weather icons, cells 34 x 34 (0-8, 9 = no data)
        bat-q.png  battery bar, cells 160 x 22 (0-10)    goal-q.png step goal bar, cells 102 x 16 (0-10)
-       bot-q.png  the robot, cells 126 x 150 (0 arms down, 1 waving)
+       bot-q.png  the robot, cells 130 x 160 (0 hand on hip, 1 waving)
+       bg-q.png   the screen glow with scan lines, 466 x 466
      Cells of med-q.png and sml-q.png: 0-9 digits, 10-35 A-Z, then the characters in CH below.
 
      Colours: each image has class t-color (the watch theme colour, so pick the green theme) AND an inline
@@ -64,8 +66,8 @@
       var i;
       for (i = 0; i < n; i++) sty('#' + pre + i, 'left', (-w * (i < s.length ? cell(s.substr(i, 1)) : BL)) + 'px');
     }
-    function med(pre, n, s) { txt(pre, n, s, 26); }
-    function sml(pre, n, s) { txt(pre, n, s, 19); }
+    function med(pre, n, s) { txt(pre, n, s, 20); }
+    function sml(pre, n, s) { txt(pre, n, s, 15); }
 
     function raw(v) {
       return (v && v.value != null) ? v.value : v;
@@ -85,10 +87,10 @@
       H = +hhmm.substr(0, 2);
       if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
       h1 = Math.floor(H / 10);
-      sty('#H', 'left', (-51 * h1) + 'px');
-      sty('#h', 'left', (-51 * (H % 10)) + 'px');
-      sty('#M', 'left', (-51 * +hhmm.substr(2, 1)) + 'px');
-      sty('#m', 'left', (-51 * +hhmm.substr(3, 1)) + 'px');
+      sty('#H', 'left', (-68 * h1) + 'px');
+      sty('#h', 'left', (-68 * (H % 10)) + 'px');
+      sty('#M', 'left', (-68 * +hhmm.substr(2, 1)) + 'px');
+      sty('#m', 'left', (-68 * +hhmm.substr(3, 1)) + 'px');
       sty('#H', 'visibility', 'VISIBLE');
       sty('#h', 'visibility', 'VISIBLE');
       sty('#M', 'visibility', 'VISIBLE');
@@ -109,11 +111,11 @@
       sml('d', 9, (DAYS[w] || w.substr(0, 3)) + ' ' + dd + '.' + mm);
     }
 
-    // ---------- ROBOT: waves on even minutes; a tap flips the pose ----------
+    // ---------- ROBOT: hand on hip on odd minutes, waving on even ones; a tap flips the pose ----------
     var wave = 0;
     function setBot() {
       var mi = now ? +formatValue(now, 'time HHmm').substr(3, 1) : 1;
-      sty('#bot', 'left', ((mi % 2 == 0) != (wave == 1) ? -126 : 0) + 'px');
+      sty('#bot', 'left', ((mi % 2 == 0) != (wave == 1) ? -130 : 0) + 'px');
     }
     function tapBot() {
       wave = 1 - wave;
@@ -291,114 +293,128 @@
   <!-- import helper scripts and onActivate/onDeactivate -->
   <import src="#c-helper" />
 
-  <!-- SCREEN: dark green background, the header line with its end ticks -->
+  <!-- SCREEN: near-black background, the CRT glow image (bg-q.png, class c-grey as a quiet fallback colour),
+       the header line with its end ticks and a short line above the sun time -->
 
-  <div style="left:0px; top:0px; width:466px; height:466px; background-color:#03170A;"></div>
-  <div style="left:80px; top:122px; width:306px; height:2px; background-color:#0E5C27;"></div>
-  <div style="left:80px; top:122px; width:2px; height:14px; background-color:#0E5C27;"></div>
-  <div style="left:384px; top:108px; width:2px; height:16px; background-color:#0E5C27;"></div>
+  <div style="left:0px; top:0px; width:466px; height:466px; background-color:#010603;"></div>
+  <img id="crt" class="c-grey" src="bg-q.png" style="left:0px; top:0px; color:#16753A;" />
+  <div style="left:82px; top:124px; width:302px; height:2px; background-color:#1C9A43;"></div>
+  <div style="left:82px; top:124px; width:2px; height:12px; background-color:#1C9A43;"></div>
+  <div style="left:382px; top:110px; width:2px; height:16px; background-color:#1C9A43;"></div>
+  <div style="left:316px; top:326px; width:98px; height:2px; background-color:#0E5C27;"></div>
 
-  <!-- DATE: 9 small windows (19 x 25, advance 20), top 54, centred -->
-  <div style="left:143px; top:54px; width:19px; height:25px;"><img id="d0" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:163px; top:54px; width:19px; height:25px;"><img id="d1" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:183px; top:54px; width:19px; height:25px;"><img id="d2" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:203px; top:54px; width:19px; height:25px;"><img id="d3" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:223px; top:54px; width:19px; height:25px;"><img id="d4" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:243px; top:54px; width:19px; height:25px;"><img id="d5" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:263px; top:54px; width:19px; height:25px;"><img id="d6" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:283px; top:54px; width:19px; height:25px;"><img id="d7" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:303px; top:54px; width:19px; height:25px;"><img id="d8" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <!-- SCALE: tick marks down the left edge, longer in the middle -->
+  <div style="left:56px; top:200px; width:7px; height:2px; background-color:#1C9A43;"></div>
+  <div style="left:56px; top:214px; width:7px; height:2px; background-color:#1C9A43;"></div>
+  <div style="left:56px; top:228px; width:7px; height:2px; background-color:#1C9A43;"></div>
+  <div style="left:56px; top:242px; width:7px; height:2px; background-color:#1C9A43;"></div>
+  <div style="left:50px; top:256px; width:13px; height:2px; background-color:#1C9A43;"></div>
+  <div style="left:56px; top:270px; width:7px; height:2px; background-color:#1C9A43;"></div>
+  <div style="left:56px; top:284px; width:7px; height:2px; background-color:#1C9A43;"></div>
+  <div style="left:56px; top:298px; width:7px; height:2px; background-color:#1C9A43;"></div>
+  <div style="left:56px; top:312px; width:7px; height:2px; background-color:#1C9A43;"></div>
 
-  <!-- CLOCK MODE (24H / 12H), dim, left; HEART RATE: value + heart in 4 medium windows (26 x 34), right -->
-  <div style="left:90px; top:92px; width:19px; height:25px;"><img id="c0" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:110px; top:92px; width:19px; height:25px;"><img id="c1" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:130px; top:92px; width:19px; height:25px;"><img id="c2" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:296px; top:84px; width:26px; height:34px;"><img id="r0" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
-  <div style="left:322px; top:84px; width:26px; height:34px;"><img id="r1" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
-  <div style="left:348px; top:84px; width:26px; height:34px;"><img id="r2" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
-  <div style="left:374px; top:84px; width:26px; height:34px;"><img id="r3" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
+  <!-- DATE: 9 small windows (15 x 24, advance 14), top 58, centred -->
+  <div style="left:170px; top:58px; width:15px; height:24px;"><img id="d0" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:184px; top:58px; width:15px; height:24px;"><img id="d1" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:198px; top:58px; width:15px; height:24px;"><img id="d2" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:212px; top:58px; width:15px; height:24px;"><img id="d3" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:226px; top:58px; width:15px; height:24px;"><img id="d4" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:240px; top:58px; width:15px; height:24px;"><img id="d5" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:254px; top:58px; width:15px; height:24px;"><img id="d6" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:268px; top:58px; width:15px; height:24px;"><img id="d7" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:282px; top:58px; width:15px; height:24px;"><img id="d8" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+
+  <!-- CLOCK MODE (24H / 12H), dim, left; HEART RATE: value + heart in 4 medium windows (20 x 32), right -->
+  <div style="left:94px; top:94px; width:15px; height:24px;"><img id="c0" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:108px; top:94px; width:15px; height:24px;"><img id="c1" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:122px; top:94px; width:15px; height:24px;"><img id="c2" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:304px; top:86px; width:20px; height:32px;"><img id="r0" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
+  <div style="left:323px; top:86px; width:20px; height:32px;"><img id="r1" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
+  <div style="left:342px; top:86px; width:20px; height:32px;"><img id="r2" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
+  <div style="left:361px; top:86px; width:20px; height:32px;"><img id="r3" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
 
   <!-- STEPS: walking figure (dim) + 5 digits, medium font, top 134 -->
-  <div style="left:76px; top:134px; width:26px; height:34px;"><img id="w0" class="t-color" src="med-q.png" style="left:-962px; color:#1C9A43;" /></div>
-  <div style="left:102px; top:134px; width:26px; height:34px;"><img id="s0" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
-  <div style="left:128px; top:134px; width:26px; height:34px;"><img id="s1" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
-  <div style="left:154px; top:134px; width:26px; height:34px;"><img id="s2" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
-  <div style="left:180px; top:134px; width:26px; height:34px;"><img id="s3" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
-  <div style="left:206px; top:134px; width:26px; height:34px;"><img id="s4" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
+  <div style="left:80px; top:134px; width:20px; height:32px;"><img id="w0" class="t-color" src="med-q.png" style="left:-740px; color:#1C9A43;" /></div>
+  <div style="left:99px; top:134px; width:20px; height:32px;"><img id="s0" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
+  <div style="left:118px; top:134px; width:20px; height:32px;"><img id="s1" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
+  <div style="left:137px; top:134px; width:20px; height:32px;"><img id="s2" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
+  <div style="left:156px; top:134px; width:20px; height:32px;"><img id="s3" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
+  <div style="left:175px; top:134px; width:20px; height:32px;"><img id="s4" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
 
-  <!-- TIME: hours (top 172) above minutes (top 281), 51 x 105 windows onto big-q.png. Hidden until the first update. -->
-  <div style="left:74px; top:172px; width:51px; height:105px;">
+  <!-- TIME: hours (top 166) above minutes (top 266), 68 x 101 windows onto big-q.png. Hidden until the first update. -->
+  <div style="left:70px; top:166px; width:68px; height:101px;">
     <img id="H" class="t-color" src="big-q.png" style="visibility:hidden; color:#39FF6E;" /></div>
-  <div style="left:126px; top:172px; width:51px; height:105px;">
+  <div style="left:130px; top:166px; width:68px; height:101px;">
     <img id="h" class="t-color" src="big-q.png" style="visibility:hidden; color:#39FF6E;" /></div>
-  <div style="left:74px; top:281px; width:51px; height:105px;">
+  <div style="left:70px; top:266px; width:68px; height:101px;">
     <img id="M" class="t-color" src="big-q.png" style="visibility:hidden; color:#39FF6E;" /></div>
-  <div style="left:126px; top:281px; width:51px; height:105px;">
+  <div style="left:130px; top:266px; width:68px; height:101px;">
     <img id="m" class="t-color" src="big-q.png" style="visibility:hidden; color:#39FF6E;" /></div>
 
-  <!-- ROBOT: 126 x 150 window onto bot-q.png, top 158, between the time and the right column -->
-  <div style="left:178px; top:158px; width:126px; height:150px;">
+  <!-- ROBOT: 130 x 160 window onto bot-q.png, top 146, between the time and the right column -->
+  <div style="left:192px; top:146px; width:130px; height:160px;">
     <img id="bot" class="t-color" src="bot-q.png" style="color:#39FF6E;" /></div>
 
-  <!-- WEATHER: icon (no data = cell 9 = 306 px) at x 312; today's high (^) and low (_) beside it -->
-  <div style="left:312px; top:136px; width:34px; height:34px;"><img id="wi" class="t-color" src="wx-q.png" style="left:-306px; color:#39FF6E;" /></div>
-  <div style="left:350px; top:132px; width:19px; height:25px;"><img id="u0" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:370px; top:132px; width:19px; height:25px;"><img id="u1" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:390px; top:132px; width:19px; height:25px;"><img id="u2" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:410px; top:132px; width:19px; height:25px;"><img id="u3" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:350px; top:156px; width:19px; height:25px;"><img id="l0" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:370px; top:156px; width:19px; height:25px;"><img id="l1" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:390px; top:156px; width:19px; height:25px;"><img id="l2" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:410px; top:156px; width:19px; height:25px;"><img id="l3" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
+  <!-- WEATHER: icon (no data = cell 9 = 306 px) at x 324; today's high (^) and low (_) beside it -->
+  <div style="left:324px; top:134px; width:34px; height:34px;"><img id="wi" class="t-color" src="wx-q.png" style="left:-306px; color:#39FF6E;" /></div>
+  <div style="left:362px; top:130px; width:15px; height:24px;"><img id="u0" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:376px; top:130px; width:15px; height:24px;"><img id="u1" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:390px; top:130px; width:15px; height:24px;"><img id="u2" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:404px; top:130px; width:15px; height:24px;"><img id="u3" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:362px; top:152px; width:15px; height:24px;"><img id="l0" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:376px; top:152px; width:15px; height:24px;"><img id="l1" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:390px; top:152px; width:15px; height:24px;"><img id="l2" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:404px; top:152px; width:15px; height:24px;"><img id="l3" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
 
   <!-- TEMP: label (dim) and value (medium font) -->
-  <div style="left:312px; top:186px; width:19px; height:25px;"><img id="a00" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:332px; top:186px; width:19px; height:25px;"><img id="a01" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:352px; top:186px; width:19px; height:25px;"><img id="a02" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:372px; top:186px; width:19px; height:25px;"><img id="a03" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:312px; top:208px; width:26px; height:34px;"><img id="p0" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
-  <div style="left:338px; top:208px; width:26px; height:34px;"><img id="p1" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
-  <div style="left:364px; top:208px; width:26px; height:34px;"><img id="p2" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
-  <div style="left:390px; top:208px; width:26px; height:34px;"><img id="p3" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
-  <div style="left:416px; top:208px; width:26px; height:34px;"><img id="p4" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
+  <div style="left:324px; top:186px; width:15px; height:24px;"><img id="a00" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:338px; top:186px; width:15px; height:24px;"><img id="a01" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:352px; top:186px; width:15px; height:24px;"><img id="a02" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:366px; top:186px; width:15px; height:24px;"><img id="a03" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:324px; top:206px; width:20px; height:32px;"><img id="p0" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
+  <div style="left:343px; top:206px; width:20px; height:32px;"><img id="p1" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
+  <div style="left:362px; top:206px; width:20px; height:32px;"><img id="p2" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
+  <div style="left:381px; top:206px; width:20px; height:32px;"><img id="p3" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
+  <div style="left:400px; top:206px; width:20px; height:32px;"><img id="p4" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
 
   <!-- STEP GOAL: label, % (medium font) and a 10-segment bar (goal-q.png 102 x 16) -->
-  <div style="left:312px; top:248px; width:19px; height:25px;"><img id="a10" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:332px; top:248px; width:19px; height:25px;"><img id="a11" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:352px; top:248px; width:19px; height:25px;"><img id="a12" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:372px; top:248px; width:19px; height:25px;"><img id="a13" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:312px; top:270px; width:26px; height:34px;"><img id="g0" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
-  <div style="left:338px; top:270px; width:26px; height:34px;"><img id="g1" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
-  <div style="left:364px; top:270px; width:26px; height:34px;"><img id="g2" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
-  <div style="left:390px; top:270px; width:26px; height:34px;"><img id="g3" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
-  <div style="left:312px; top:304px; width:102px; height:16px;"><img id="gb" class="t-color" src="goal-q.png" style="color:#39FF6E;" /></div>
+  <div style="left:324px; top:246px; width:15px; height:24px;"><img id="a10" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:338px; top:246px; width:15px; height:24px;"><img id="a11" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:352px; top:246px; width:15px; height:24px;"><img id="a12" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:366px; top:246px; width:15px; height:24px;"><img id="a13" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:324px; top:266px; width:20px; height:32px;"><img id="g0" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
+  <div style="left:343px; top:266px; width:20px; height:32px;"><img id="g1" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
+  <div style="left:362px; top:266px; width:20px; height:32px;"><img id="g2" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
+  <div style="left:381px; top:266px; width:20px; height:32px;"><img id="g3" class="t-color" src="med-q.png" style="left:-740px; color:#39FF6E;" /></div>
+  <div style="left:324px; top:300px; width:102px; height:16px;"><img id="gb" class="t-color" src="goal-q.png" style="color:#39FF6E;" /></div>
 
-  <!-- SUNSET (or sunrise after dark) right, top 330; BATTERY % right, top 360; next SUNRISE (or sunset) middle, top 360 -->
-  <div style="left:296px; top:330px; width:19px; height:25px;"><img id="e0" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:316px; top:330px; width:19px; height:25px;"><img id="e1" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:336px; top:330px; width:19px; height:25px;"><img id="e2" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:356px; top:330px; width:19px; height:25px;"><img id="e3" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:376px; top:330px; width:19px; height:25px;"><img id="e4" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:396px; top:330px; width:19px; height:25px;"><img id="e5" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:330px; top:360px; width:19px; height:25px;"><img id="b0" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:350px; top:360px; width:19px; height:25px;"><img id="b1" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:370px; top:360px; width:19px; height:25px;"><img id="b2" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:390px; top:360px; width:19px; height:25px;"><img id="b3" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
-  <div style="left:186px; top:360px; width:19px; height:25px;"><img id="n0" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:206px; top:360px; width:19px; height:25px;"><img id="n1" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:226px; top:360px; width:19px; height:25px;"><img id="n2" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:246px; top:360px; width:19px; height:25px;"><img id="n3" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:266px; top:360px; width:19px; height:25px;"><img id="n4" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:286px; top:360px; width:19px; height:25px;"><img id="n5" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
+  <!-- SUNSET (or sunrise after dark) right, top 332; BATTERY % right, top 358; the other sun time middle, top 358 -->
+  <div style="left:316px; top:332px; width:15px; height:24px;"><img id="e0" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:330px; top:332px; width:15px; height:24px;"><img id="e1" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:344px; top:332px; width:15px; height:24px;"><img id="e2" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:358px; top:332px; width:15px; height:24px;"><img id="e3" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:372px; top:332px; width:15px; height:24px;"><img id="e4" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:386px; top:332px; width:15px; height:24px;"><img id="e5" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:346px; top:358px; width:15px; height:24px;"><img id="b0" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:360px; top:358px; width:15px; height:24px;"><img id="b1" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:374px; top:358px; width:15px; height:24px;"><img id="b2" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:388px; top:358px; width:15px; height:24px;"><img id="b3" class="t-color" src="sml-q.png" style="left:-555px; color:#39FF6E;" /></div>
+  <div style="left:200px; top:358px; width:15px; height:24px;"><img id="n0" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:214px; top:358px; width:15px; height:24px;"><img id="n1" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:228px; top:358px; width:15px; height:24px;"><img id="n2" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:242px; top:358px; width:15px; height:24px;"><img id="n3" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:256px; top:358px; width:15px; height:24px;"><img id="n4" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:270px; top:358px; width:15px; height:24px;"><img id="n5" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
 
   <!-- BATTERY BAR: label (dim) and 160 x 22 window onto bat-q.png, top 396 -->
-  <div style="left:116px; top:397px; width:19px; height:25px;"><img id="a20" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:136px; top:397px; width:19px; height:25px;"><img id="a21" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:156px; top:397px; width:19px; height:25px;"><img id="a22" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
-  <div style="left:176px; top:396px; width:160px; height:22px;"><img id="bar" class="t-color" src="bat-q.png" style="color:#39FF6E;" /></div>
+  <div style="left:132px; top:398px; width:15px; height:24px;"><img id="a20" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:146px; top:398px; width:15px; height:24px;"><img id="a21" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:160px; top:398px; width:15px; height:24px;"><img id="a22" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
+  <div style="left:180px; top:396px; width:160px; height:22px;"><img id="bar" class="t-color" src="bat-q.png" style="color:#39FF6E;" /></div>
 
   <!-- TAP the robot to make it wave (a separate empty div on top, as DotMatrix's chart tap) -->
-  <div style="left:178px; top:158px; width:126px; height:150px;" onTap="tapBot();"></div>
+  <div style="left:192px; top:146px; width:130px; height:160px;" onTap="tapBot();"></div>
 
   <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
   <:statusIcons style="#positionStyle{top:20px;left:218px;}" />

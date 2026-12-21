@@ -49,6 +49,10 @@
   ],
   "image": [
     {
+      "name": "bg-q.png",
+      "type": "alpha2bit"
+    },
+    {
       "name": "big-q.png",
       "type": "alpha2bit"
     },

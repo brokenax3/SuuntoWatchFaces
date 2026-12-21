@@ -1,17 +1,18 @@
 # Phosphor watch face (Suunto Race S)
 
 A SuuntoPlus watch face for the Suunto Race S (466 × 466 AMOLED, display id `q`) that looks like an old
-green phosphor terminal: blocky glowing digits with scan lines on a dark green screen, and Blip, a small
-robot of our own, beside a few readout lines.
+green CRT wrist computer: glowing condensed type with scan lines, a screen that glows in the middle and fades
+at the edges, and Blip, a 1950s-style tin-toy robot of our own, in the middle.
 
 ![Mock-up: 24 h clock at 11:09, and 12 h clock at 6:40 with Blip waving](mockup/sample.png)
 
 *Mock-up drawn by `mockup/make-mockup.py` from the face's own code and sample data, not a photo of the watch.*
 
+- **Left edge:** a column of scale ticks
 - **Top:** system status icons, the date (`MON 21.12`), then the clock mode (`24H` / `12H`) on the left and
   heart rate on the right (experimental, see below), above a thin header line
 - **Left:** steps, then the time in tall block digits, hours above minutes
-- **Middle:** Blip the robot. It waves on even minutes, and a tap on it flips the pose for that minute.
+- **Middle:** Blip the robot: hand on hip on odd minutes, waving (with happy eyes) on even ones. A tap flips the pose.
 - **Right:** weather icon with today's high and low, `TEMP`, and `GOAL` (% of your daily step target) with a bar
 - **Bottom:** the next sunrise or sunset on the right (the other one, dimmer, in the middle), battery %, and a
   10-segment `BAT` bar
@@ -33,6 +34,7 @@ anything on the watch. That also means the phone app removes it on sync; see
 | `en.json` | Name and description |
 | `*-q.png` | Image strips, made by `mockup/make-images.py` (don't edit by hand) |
 | `mockup/make-images.py` | Draws every strip (Python 3 + Pillow) |
+| `mockup/fonts/` | Oswald and Share Tech Mono, both SIL Open Font License (licences next to them) |
 | `mockup/run-face.js` | Runs `wf.html`'s own JavaScript in Node with sample data and prints the styles it sets |
 | `mockup/make-mockup.py` | Draws a mock-up PNG from `wf.html`'s windows and those styles |
 
@@ -47,29 +49,35 @@ python make-mockup.py styles.json preview.png
 
 ### Images
 
-All white on transparent, 4 opacity levels only (so `alpha2bit` loses nothing). Each lit block has a 1 px gap
-and a faint glow; the time digits and Blip also have scan lines (every third pixel row dimmer).
+All white on transparent, with only 4 opacity levels so `alpha2bit` loses nothing; the soft parts (glow,
+screen) are dithered. Type is anti-aliased and gets a soft glow; the time digits, Blip and the screen also get
+scan lines (every third pixel row dimmer).
 
 | Image | Cells | Used for |
 | --- | --- | --- |
-| `big-q.png` | 10 × (51 × 105) | Time digits 0–9 (5 × 9 blocks of 9 × 11 px) |
-| `med-q.png` | 49 × (26 × 34) | Steps, heart rate, temperature, goal % |
-| `sml-q.png` | 49 × (19 × 25) | Date, labels, high/low, sun times, battery % |
+| `bg-q.png` | 466 × 466 | The screen: glow in the middle fading to the edges, with scan lines (at most opacity 170) |
+| `big-q.png` | 10 × (68 × 101) | Time digits 0–9 (Oswald SemiBold) |
+| `med-q.png` | 49 × (20 × 32) | Steps, heart rate, temperature, goal % (Share Tech Mono) |
+| `sml-q.png` | 49 × (15 × 24) | Date, labels, high/low, sun times, battery % (Share Tech Mono) |
 | `wx-q.png` | 10 × (34 × 34) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
-| `bat-q.png` | 11 × (160 × 22) | Battery bar, 0–10 lit segments, unlit ones faint |
+| `bat-q.png` | 11 × (160 × 22) | Battery bar, 0–10 lit segments, unlit ones as faint outlines |
 | `goal-q.png` | 11 × (102 × 16) | Step goal bar, 0–10 lit segments |
-| `bot-q.png` | 2 × (126 × 150) | Blip: arms down, waving |
+| `bot-q.png` | 2 × (130 × 160) | Blip: hand on hip, waving |
 
 `med-q.png` and `sml-q.png` cells: 0–9 digits, 10–35 A–Z, 36 `:`, 37 blank, 38 `-`, 39 degree sign, 40 `%`,
 41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block. In `wf.html` strings
 the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart, `@` walking figure, `#` block.
 
+**Size:** stored as alpha2bit the images take about 111 KB, about twice DotMatrix's; the screen image alone is
+54 KB. If the face is slow or runs out of memory, delete the `<img id="crt" ...>` line in `wf.html` (and
+`bg-q.png` from the manifest) first: the face still works on the plain dark background.
+
 ### Colour
 
-Every image has class `t-color` **and** an inline colour: bright `#39FF6E`, dim `#1C9A43`. Suunto's own Race 2
-face sets a colour on an image this way, but it hasn't been tried in this repo. If the watch ignores it, the
-images take the theme colour instead, so choose the green theme for this face. The screen background and the
-two divider lines are `<div>`s with `background-color`.
+Every image has an inline colour: bright `#39FF6E`, dim `#1C9A43`, screen glow `#16753A`. Suunto's own Race 2
+face sets a colour on an image this way, but it hasn't been tried in this repo. As a fallback the images also
+have class `t-color` (the theme colour, so choose the green theme), and the screen image `c-grey`. The base
+background and the frame lines are `<div>`s with `background-color`.
 
 ## Data
 
@@ -103,7 +111,7 @@ The same as DotMatrix (see its README for the editor patch and the command line)
 
 ## Not tried on the watch yet
 
-- That the build accepts it, and how fast it draws (74 image windows; DotMatrix has 42)
-- Inline colours on images, and the full-screen background `<div>`
+- That the build accepts it, and how fast it draws (75 image windows against DotMatrix's 42, and twice the image memory, see Size above)
+- Inline colours on images, the full-screen screen image and background `<div>`
 - The heart rate path, and the forecast / sunrise / sunset / battery paths on the Race S
 - The status icons moved to the top (`top:20px`)
