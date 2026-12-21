@@ -37,9 +37,9 @@ K = 4   # supersampling
 
 # Cells of med-q.png and sml-q.png (keep in step with CH in wf.html):
 # 0-9 digits, 10-35 A-Z, 36 ':', 37 blank, 38 '-', 39 degree, 40 '%', 41 '/', 42 '>', 43 '.',
-# 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block
+# 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block, 49 Vault-Tec
 CHARS = list('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ') + [':', ' ', '-', 'deg', '%', '/', '>', '.',
-                                                         'up', 'down', 'heart', 'walk', 'block']
+                                                         'up', 'down', 'heart', 'walk', 'block', 'vt']
 
 # 7 x 7 weather icons, 64 = leftmost column (same drawings as DotMatrix/mockup/make-digits.ps1)
 WX = [
@@ -138,6 +138,12 @@ def symbol(d, name, x0, y0, s, stroke):
         d.line([x0 + 4.4 * u, y0 + 6 * u, x0 + 6.4 * u, y0 + 8 * u, x0 + 6.8 * u, y0 + 10 * u], fill=255, width=stroke)
     elif name == 'block':
         d.rectangle([x0 + s * 0.1, y0, x0 + s * 0.9, y0 + s], fill=255)
+    elif name == 'vt':
+        # the Vault-Tec mark: a lightning bolt in a circle
+        d.ellipse([x0 + s * 0.03, y0 + s * 0.03, x0 + s * 0.97, y0 + s * 0.97], outline=255, width=stroke)
+        d.polygon([(x0 + s * 0.60, y0 + s * 0.10), (x0 + s * 0.30, y0 + s * 0.54), (x0 + s * 0.46, y0 + s * 0.54),
+                   (x0 + s * 0.36, y0 + s * 0.92), (x0 + s * 0.72, y0 + s * 0.42), (x0 + s * 0.52, y0 + s * 0.42),
+                   (x0 + s * 0.66, y0 + s * 0.10)], fill=255)
 
 
 def text_strip(size, cell_w, cell_h, baseline, name, glow, strength):

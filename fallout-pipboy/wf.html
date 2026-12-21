@@ -1,7 +1,8 @@
 <!-- WATCH FACE : FALLOUT PIP-BOY
      A Fallout Pip-Boy-style green CRT face for the Race S (466 x 466):
        top        status icons; date (MON 21.12); clock mode (24H / 12H) on the left, heart rate on the right
-       left       steps, then the time in tall block digits, hours above minutes
+       left       steps, then the time in tall block digits, hours above minutes, then a small Vault-Tec mark
+                  centred under the 24H label
        middle     the Vault Boy mascot, whose pose follows your body resources: flexing at full, thumbs up when
                   high, hands on hips when normal, slumped when low, bandaged when critical, a gravestone when
                   nearly empty; a tap shows the next pose
@@ -46,8 +47,9 @@
       a: 'A', b: 'B', c: 'C', d: 'D', e: 'E', f: 'F', g: 'G', h: 'H', i: 'I', j: 'J', k: 'K', l: 'L', m: 'M',
       n: 'N', o: 'O', p: 'P', q: 'Q', r: 'R', s: 'S', t: 'T', u: 'U', v: 'V', w: 'W', x: 'X', y: 'Y', z: 'Z'
     };
-    // Symbols, written in strings as: ~ degree, ^ arrow up, _ arrow down, * heart, @ walking figure, # block
-    var CH = { ':': 36, ' ': 37, '-': 38, '~': 39, '%': 40, '/': 41, '>': 42, '.': 43, '^': 44, '_': 45, '*': 46, '@': 47, '#': 48 };
+    // Symbols, written in strings as: ~ degree, ^ arrow up, _ arrow down, * heart, @ walking figure, # block,
+    // ! Vault-Tec
+    var CH = { ':': 36, ' ': 37, '-': 38, '~': 39, '%': 40, '/': 41, '>': 42, '.': 43, '^': 44, '_': 45, '*': 46, '@': 47, '#': 48, '!': 49 };
 
     function cell(ch) {
       if (ch >= '0' && ch <= '9') return +ch;
@@ -281,6 +283,7 @@
   onActivate="
     // labels and fixed icons are positioned from code, like every window
     sml('c', 3, {SETTING_TIME_24H} ? '24H' : '12H');
+    med('vt', 1, '!');
     med('r', 4, '--*');
     sml('u', 4, '^--');
     sml('l', 4, '_--');
@@ -344,10 +347,10 @@
   <div style="left:62px; top:77px; width:16px; height:26px;"><img id="c0" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
   <div style="left:77px; top:77px; width:16px; height:26px;"><img id="c1" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
   <div style="left:92px; top:77px; width:16px; height:26px;"><img id="c2" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
-  <div style="left:310px; top:68px; width:22px; height:35px;"><img id="r0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:331px; top:68px; width:22px; height:35px;"><img id="r1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:352px; top:68px; width:22px; height:35px;"><img id="r2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:373px; top:68px; width:22px; height:35px;"><img id="r3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:310px; top:70px; width:22px; height:35px;"><img id="r0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:331px; top:70px; width:22px; height:35px;"><img id="r1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:352px; top:70px; width:22px; height:35px;"><img id="r2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:373px; top:70px; width:22px; height:35px;"><img id="r3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
 
   <!-- STEPS: walking figure (dim) + 5 digits, medium font -->
   <div style="left:58px; top:112px; width:22px; height:35px;"><img id="s0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
@@ -365,6 +368,9 @@
     <img id="M" class="t-color" src="big-q.png" style="visibility:hidden;" /></div>
   <div style="left:83px; top:253px; width:69px; height:103px;">
     <img id="m" class="t-color" src="big-q.png" style="visibility:hidden;" /></div>
+
+  <!-- VAULT-TEC: the mark below the clock, centred under the 24H label -->
+  <div style="left:74px; top:372px; width:22px; height:35px;"><img id="vt0" class="t-color" src="med-q.png" style="left:-1078px;" /></div>
 
   <!-- MASCOT: 200 x 252 window onto bot-q.png (6 poses), centred on the screen (x 133-333), filling the gap between
        the header line and the sun times -->

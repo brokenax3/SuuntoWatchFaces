@@ -21,7 +21,8 @@ framed panel below everything.
   reading it cycles normal / high / low. A tap shows the next pose until the minute changes.
 - **Right:** weather icon with today's high and low, `TEMP`, and `GOAL` (% of your daily step target) with a bar
 - **Bottom:** sunrise (arrow up) and sunset (arrow down) side by side in a framed panel below the clock, the mascot
-  and the readings, then a continuous `RES` bar for your body resources in a thin frame
+  and the readings, then a continuous `RES` bar for your body resources in a thin frame. A small Vault-Tec mark
+  (a lightning bolt in a circle) sits below the clock, centred under the `24H` label
 - **Always-on display:** plain time in the theme colour and the watch's own font, moved a little each minute (as DotMatrix)
 
 Package id `zwphos01`, app id `phosph01`, its own ids rather than an official face's, so it doesn't replace
@@ -79,8 +80,9 @@ scan lines (every third pixel row dimmer).
 | `bot-q.png` | 6 × (200 × 252) | The Vault Boy mascot, cut from `mockup/mascot-strip.jpeg` by `make-images.py`: full, high, normal, low, critical, dead |
 
 `med-q.png` and `sml-q.png` cells: 0–9 digits, 10–35 A–Z, 36 `:`, 37 blank, 38 `-`, 39 degree sign, 40 `%`,
-41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block. In `wf.html` strings
-the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart, `@` walking figure, `#` block.
+41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block, 49 Vault-Tec mark.
+In `wf.html` strings the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart, `@` walking
+figure, `#` block, `!` Vault-Tec.
 
 **Size:** stored as alpha2bit the images take about 159 KB, about three times DotMatrix's; the screen image alone is
 54 KB. If the face is slow or runs out of memory, delete the `<img id="crt" ...>` line in `wf.html` (and
