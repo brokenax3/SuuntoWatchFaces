@@ -1,6 +1,6 @@
 """Renders the image strips for the Phosphor face (Suunto Race S, 466 x 466, display id q).
 
-Look: an old green CRT. Smooth condensed type with a soft glow, scan lines (every third pixel row dimmer),
+Look: an old green CRT. Smooth condensed type with a thin glow (kept thin so edges stay sharp on the watch),
 a dark screen that glows a little in the middle and fades at the edges, and Blip, a 1950s-style tin-toy
 robot drawn solid with dark details.
 
@@ -170,7 +170,7 @@ def big_digits():
     for n in range(10):
         im, d = canvas(69, 103)
         d.text((34.5 * K, 96 * K), str(n), font=font, fill=255, anchor='ms')
-        cells.append(finish(down(im, 69, 103), 5, 1.0, True))
+        cells.append(finish(down(im, 69, 103), 2, 0.55, False))
     save_strip(cells, 'big-q.png')
 
 
@@ -183,7 +183,7 @@ def weather():
                 if (icon[row] >> (6 - col)) & 1:
                     x0, y0 = (3.2 + col * 4.3) * K, (3.2 + row * 4.3) * K
                     d.rounded_rectangle([x0, y0, x0 + 3.3 * K, y0 + 3.3 * K], radius=K, fill=255)
-        cells.append(finish(down(im, 37, 37), 2, 0.7, False))
+        cells.append(finish(down(im, 37, 37), 1, 0.5, False))
     save_strip(cells, 'wx-q.png')
 
 
@@ -397,8 +397,8 @@ def background():
 
 def main():
     big_digits()
-    text_strip(30, 'Medium', 22, 35, 29, 'med-q.png', 2, 0.75)
-    text_strip(23, 'Regular', 16, 26, 22, 'sml-q.png', 2, 0.65)
+    text_strip(30, 'Medium', 22, 35, 29, 'med-q.png', 1, 0.5)
+    text_strip(23, 'Regular', 16, 26, 22, 'sml-q.png', 1, 0.45)
     weather()
     battery()
     bar('goal-q.png', 102, 16, 8, 2, 2)

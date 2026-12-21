@@ -13,7 +13,7 @@ readings sit straight on the screen, and the sun times in a dark framed panel be
 - **Top:** system status icons, the date (`MON 21.12`), then the clock mode (`24H` / `12H`) on the left and
   heart rate on the right (experimental, see below), above a thin header line
 - **Left:** steps, then the time in tall block digits, hours above minutes
-- **Middle:** Blip the robot, whose pose follows your body resources: waving or jumping for joy at 75 % or more,
+- **Middle:** Blip the robot, centred on the screen (window x 144–323; draw each pose centred in its 179 px cell), whose pose follows your body resources: waving or jumping for joy at 75 % or more,
   idle or walking at 50–74 %, tired (heavy eyelids, a drooping antenna, a bead of sweat) at 25–49 %, and asleep
   under 25 %. Without a resources reading it stands, waves and walks in turn. A tap shows the next pose until the
   minute changes.
@@ -56,13 +56,14 @@ python make-mockup.py styles.json preview.png
 
 All white on transparent, with only 4 opacity levels so `alpha2bit` loses nothing. Levels are rounded rather
 than dithered (a dotted dither pattern looked grainy on the watch); only the screen glow spreads its in-between
-levels over whole pixel rows. The whole layout is 8 % larger than the first version, scaled about the centre. Type is anti-aliased and gets a soft glow; the time digits, Blip and the screen also get
+levels over whole pixel rows. The glow round type is kept thin and the time digits have no scan lines: on the
+watch a wide glow rounded to the dimmest level showed as a hard outline, and the stripes made the digits look soft. The whole layout is 8 % larger than the first version, scaled about the centre. Type is anti-aliased and gets a soft glow; the time digits, Blip and the screen also get
 scan lines (every third pixel row dimmer).
 
 | Image | Cells | Used for |
 | --- | --- | --- |
 | `bg-q.png` | 466 × 466 | The screen: glow in the middle fading to the edges, shaded with whole rows (scan lines) rather than a dotted pattern (at most opacity 170) |
-| `big-q.png` | 10 × (69 × 103) | Time digits 0–9 (Oswald SemiBold, strong glow) |
+| `big-q.png` | 10 × (69 × 103) | Time digits 0–9 (Oswald SemiBold, thin glow, no scan lines) |
 | `med-q.png` | 49 × (22 × 35) | Steps, heart rate, temperature, goal % (Oswald Medium, wide glyphs squeezed to the cell) |
 | `sml-q.png` | 49 × (16 × 26) | Date, labels, high/low, sun times (Oswald Regular) |
 | `wx-q.png` | 10 × (37 × 37) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
