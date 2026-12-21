@@ -1,0 +1,367 @@
+<!-- WATCH FACE : NUKA-COLA (Fallout inspired)
+     Layout (466 x 466, round screen):
+       - outer cream ring + tick marks, red enamel background
+       - top "FUSION CORE" battery pill with live battery %
+       - Nuka-Cola script logo + EST. 2044 ICE COLD
+       - Vault Boy line art with a Nuka-Cola bottle on the left
+       - large cream time, small seconds and AM/PM
+       - date on a cream ribbon, e.g. THU OCT 23
+       - vertical AP STEPS and HR BPM side gauges
+       - bottom KCAL and weather icon + temperature, and ZAP YOUR THIRST! ribbon
+
+     Everything is drawn with image strips, like Suunto's own watch-face template: a strip PNG is slid
+     inside a small clipping window with setStyle('#id', 'left', ...). No canvases at all.
+       base-q.png   static cream layer (border, ticks, ribbons, labels, Vault Boy fill), 466 x 466
+       ink-q.png    static dark red layer (outlines, ribbon text, logo shadow), 466 x 466
+       gold-q.png   static gold layer (Nuka-Cola logo, stars, Vault Boy hair, bottle label), 466 x 466
+       big-q.png    time digits 0-9, cells 44 x 80
+       col-q.png    time colon, 13 x 80
+       small-q.png  small text, cells 18 x 26: 0-9, 10-35 A-Z, 36 ':', 37 blank, 38 '.', 39 '%',
+                    40 '-', 41 '/', 42 degree, 43 bullet, 44 ','
+       vnum-q.png   rotated vertical digits for side gauges, cells 24 x 18: 0-9, 10 blank, 11 '-'
+       wx-q.png     weather icons 0-8, 9 = no data, cells 30 x 30
+     All images are white on transparent and tinted with inline CSS color. No CSS transform/zoom.
+     Positions are exact px. Only documented data paths and simple Suunto-style JS are used.
+     Time + steps are requested first in onActivate; optional data follows. All strips are positioned
+     from JavaScript, and sty() caches setStyle calls so attention redraws stay small. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    var now = 0;
+    var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    var SBLANK = 37, VBLANK = 10, VMINUS = 11;
+
+    var LET = {
+      A: 10, B: 11, C: 12, D: 13, E: 14, F: 15, G: 16, H: 17, I: 18, J: 19, K: 20, L: 21, M: 22,
+      N: 23, O: 24, P: 25, Q: 26, R: 27, S: 28, T: 29, U: 30, V: 31, W: 32, X: 33, Y: 34, Z: 35
+    };
+    var UP = {
+      a: 'A', b: 'B', c: 'C', d: 'D', e: 'E', f: 'F', g: 'G', h: 'H', i: 'I', j: 'J', k: 'K', l: 'L', m: 'M',
+      n: 'N', o: 'O', p: 'P', q: 'Q', r: 'R', s: 'S', t: 'T', u: 'U', v: 'V', w: 'W', x: 'X', y: 'Y', z: 'Z'
+    };
+
+    function scell(ch) {
+      if (ch >= '0' && ch <= '9') return +ch;
+      if (LET[ch] != null) return LET[ch];
+      if (UP[ch]) return LET[UP[ch]];
+      if (ch == ':') return 36;
+      if (ch == '.') return 38;
+      if (ch == '%') return 39;
+      if (ch == '-') return 40;
+      if (ch == '/') return 41;
+      return SBLANK;
+    }
+
+    // Strip slide helpers. Cell widths match the generated PNGs.
+    function bst(id, idx) { sty(id, 'left', (-44 * idx) + 'px'); }
+    function sst(id, idx) { sty(id, 'left', (-18 * idx) + 'px'); }
+    function vst(id, idx) { sty(id, 'left', (-24 * idx) + 'px'); }
+
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    function raw(v) { return (v && v.value != null) ? v.value : v; }
+    function num(v) {
+      var d = (v && v.value != null) ? +v.value : +v;
+      return d > 0 ? d : 0;
+    }
+
+    // ---------- TIME ----------
+    function setTime() {
+      var hhmm, H0, H, h1;
+      if (!now) return;
+      hhmm = formatValue(now, 'time HHmm');
+      H0 = +hhmm.substr(0, 2);
+      H = H0;
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      h1 = Math.floor(H / 10);
+      bst('#nkH', h1);
+      bst('#nkh', H % 10);
+      bst('#nkM', +hhmm.substr(2, 1));
+      bst('#nkm', +hhmm.substr(3, 1));
+      sty('#nkh', 'visibility', 'VISIBLE');
+      sty('#nkM', 'visibility', 'VISIBLE');
+      sty('#nkm', 'visibility', 'VISIBLE');
+      sty('#nkCol', 'visibility', 'VISIBLE');
+      sty('#nkH', 'visibility', (h1 == 0 && !{SETTING_TIME_24H}) ? 'HIDDEN' : 'VISIBLE');
+      if ({SETTING_TIME_24H}) {
+        sty('#nkAp0', 'visibility', 'HIDDEN');
+        sty('#nkAp1', 'visibility', 'HIDDEN');
+      } else {
+        var ap = H0 < 12 ? 'AM' : 'PM';
+        sst('#nkAp0', scell(ap.substr(0, 1)));
+        sst('#nkAp1', scell(ap.substr(1, 1)));
+        sty('#nkAp0', 'visibility', 'VISIBLE');
+        sty('#nkAp1', 'visibility', 'VISIBLE');
+      }
+    }
+
+    function onSec(t) {
+      var i, s;
+      if (!t) {
+        for (i = 0; i < 3; i++) sst('#nkSec' + i, SBLANK);
+        return;
+      }
+      s = formatValue(t, 'time ss');
+      if (!s) s = '00';
+      sst('#nkSec0', 36);
+      sst('#nkSec1', +s.substr(0, 1));
+      sst('#nkSec2', +s.substr(1, 1));
+    }
+
+    // ---------- DATE: e.g. THU OCT 23 on the ribbon ----------
+    var dateKey = '';
+    function setDate() {
+      var w, dd, mm, key, mo, i, wk, s;
+      if (!now) return;
+      w = formatValue(now, 'time ddd');
+      dd = formatValue(now, 'time dd');
+      mm = +formatValue(now, 'time MM');
+      key = w + dd + mm;
+      if (key == dateKey) return;
+      dateKey = key;
+      mo = (mm >= 1 && mm <= 12) ? MONTHS[mm - 1] : '   ';
+      wk = '';
+      for (i = 0; i < 3; i++) {
+        var c = w.substr(i, 1);
+        wk = wk + (UP[c] ? UP[c] : c);
+      }
+      s = wk + ' ' + mo + ' ' + dd;
+      for (i = 0; i < 10; i++) sst('#nkD' + i, scell(s.substr(i, 1)));
+    }
+
+    function onTime(t) {
+      now = t;
+      setTime();
+      setDate();
+    }
+
+    // ---------- STEPS: 5 rotated digits in the left side gauge ----------
+    function onSteps(v) {
+      var n = Math.floor(num(v)), s, i, j, idx;
+      if (v == null) {
+        for (i = 0; i < 5; i++) vst('#nkS' + i, VBLANK);
+        return;
+      }
+      if (n > 99999) n = 99999;
+      s = '' + n;
+      for (i = 0; i < 5; i++) {
+        j = i - (5 - s.length);
+        idx = j >= 0 ? +s.substr(j, 1) : VBLANK;
+        vst('#nkS' + i, idx);
+      }
+    }
+
+    // ---------- HEART RATE: 3 rotated digits in the right side gauge ----------
+    function onHr(v) {
+      var x = raw(v), s = '', str, i, j, ch, idx;
+      if (x != null) {
+        str = '' + formatValue(x, 'HeartRate_Fourdigits');
+        for (i = 0; i < str.length && s.length < 3; i++) {
+          ch = str.substr(i, 1);
+          if (ch >= '0' && ch <= '9') s = s + ch;
+        }
+      }
+      if (s.length == 0) s = '--';
+      for (i = 0; i < 3; i++) {
+        j = i - (3 - s.length);
+        if (j < 0) idx = VBLANK;
+        else {
+          ch = s.substr(j, 1);
+          idx = ch == '-' ? VMINUS : +ch;
+        }
+        vst('#nkR' + i, idx);
+      }
+    }
+
+    // ---------- BATTERY: FUSION CORE percentage ----------
+    function onBattery(v) {
+      var x = raw(v), n, s, i, j, idx, start;
+      if (x == null) {
+        for (i = 0; i < 4; i++) sst('#nkB' + i, SBLANK);
+        return;
+      }
+      n = Math.round(+x);
+      if (!(n >= 0)) n = 0;
+      if (n > 100) n = 100;
+      s = '' + n + '%';
+      start = Math.floor((4 - s.length) / 2);
+      if (start < 0) start = 0;
+      for (i = 0; i < 4; i++) {
+        j = i - start;
+        idx = (j >= 0 && j < s.length) ? scell(s.substr(j, 1)) : SBLANK;
+        sst('#nkB' + i, idx);
+      }
+    }
+
+    // ---------- KCAL ----------
+    function onKcal(v) {
+      var x = raw(v), str = '', s = '', i, j, ch, idx, start;
+      if (x == null) {
+        for (i = 0; i < 4; i++) sst('#nkK' + i, SBLANK);
+        return;
+      }
+      str = '' + formatValue(x, 'Energy_Fivedigits');
+      for (i = 0; i < str.length && s.length < 4; i++) {
+        ch = str.substr(i, 1);
+        if (ch >= '0' && ch <= '9') s = s + ch;
+      }
+      start = Math.floor((4 - s.length) / 2);
+      if (start < 0) start = 0;
+      for (i = 0; i < 4; i++) {
+        j = i - start;
+        idx = (j >= 0 && j < s.length) ? +s.substr(j, 1) : SBLANK;
+        sst('#nkK' + i, idx);
+      }
+    }
+
+    // ---------- WEATHER: icon + temperature (same data as Suunto's complication) ----------
+    var TUNIT = {APP_UNIT_TEMPERATURE_METRIC} ? 'C' : 'F';
+
+    function onWxType(v) {
+      var t = raw(v);
+      t = (t == null) ? 9 : Math.floor(+t);
+      if (!(t >= 0 && t <= 8)) t = 9;
+      sty('#nkWx', 'left', (-30 * t) + 'px');
+    }
+
+    function onTemp(v) {
+      var x = raw(v), str, c = [], i, ch, idx;
+      if (x == null) {
+        c = [40, 40];
+      } else {
+        str = '' + formatValue(x, 'Temperature_Fourdigits');
+        for (i = 0; i < str.length && c.length < 3; i++) {
+          ch = str.substr(i, 1);
+          if (ch == '.' || ch == ',') break;
+          if (ch >= '0' && ch <= '9') c.push(+ch);
+          else if (ch == '-') c.push(40);
+        }
+        if (c.length == 0) c = [40, 40];
+        else {
+          c.push(42);
+          c.push(LET[TUNIT]);
+        }
+      }
+      for (i = 0; i < 5; i++) {
+        idx = i < c.length ? c[i] : SBLANK;
+        sst('#nkW' + i, idx);
+      }
+    }
+
+    // Position every strip from JavaScript on activate (static HTML left values alone can be ignored).
+    function initStrips() {
+      bst('#nkH', 0);
+      bst('#nkh', 0);
+      bst('#nkM', 0);
+      bst('#nkm', 0);
+      sty('#nkCol', 'left', '254px');
+      onSec(0);
+      onSteps(null);
+      onHr(null);
+      onBattery(null);
+      onKcal(null);
+      onWxType(null);
+      onTemp(null);
+    }
+  "
+  onActivate="
+    initStrips();
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    $.get('/Dev/Time/LocalTime', onSec);
+    $.subscribe('/Dev/Time/LocalTime', onSec);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.get('/Device/Power/BatteryLevel', onBattery);
+    $.subscribe('/Device/Power/BatteryLevel', onBattery);
+    $.get('/Activity/TrainingLab/Daily/ActiveEnergy', onKcal);
+    $.subscribe('/Activity/TrainingLab/Daily/ActiveEnergy', onKcal);
+    $.get('/Device/Measurement/Ohr/HeartRateData.average', onHr);
+    $.subscribe('/Device/Measurement/Ohr/HeartRateData.average', onHr);
+    $.get('/Weather/Current/ValidWeatherData.weatherType', onWxType);
+    $.subscribe('/Weather/Current/ValidWeatherData.weatherType', onWxType);
+    $.get('/Weather/Current/ValidWeatherData.temp', onTemp);
+    $.subscribe('/Weather/Current/ValidWeatherData.temp', onTemp);
+  "
+  onDeactivate="
+    setStyle('#nkH, #nkh, #nkM, #nkm, #nkCol', 'visibility', 'HIDDEN');
+    ST['#nkH visibility'] = ST['#nkh visibility'] = ST['#nkM visibility'] = ST['#nkm visibility'] = ST['#nkCol visibility'] = '';
+  ">
+
+  <!-- import helper scripts and onActivate/onDeactivate -->
+  <import src="#c-helper" />
+
+  <!-- RED ENAMEL BACKGROUND + STATIC ART LAYERS (base cream, ink dark, gold accents) -->
+  <div style="left:0px; top:0px; width:466px; height:466px; background-color:#A61B1B;"></div>
+  <img src="base-q.png" style="left:0px; top:0px; color:#F6E4BD;" />
+  <img src="ink-q.png" style="left:0px; top:0px; color:#3B0707;" />
+  <img src="gold-q.png" style="left:0px; top:0px; color:#F2BE4A;" />
+
+  <!-- FUSION CORE percentage: 4 small windows centered in the top pill -->
+  <div style="left:195px; top:63px; width:18px; height:26px;"><img id="nkB0" src="small-q.png" style="left:-666px; color:#F2BE4A;" /></div>
+  <div style="left:214px; top:63px; width:18px; height:26px;"><img id="nkB1" src="small-q.png" style="left:-666px; color:#F2BE4A;" /></div>
+  <div style="left:233px; top:63px; width:18px; height:26px;"><img id="nkB2" src="small-q.png" style="left:-666px; color:#F2BE4A;" /></div>
+  <div style="left:252px; top:63px; width:18px; height:26px;"><img id="nkB3" src="small-q.png" style="left:-666px; color:#F2BE4A;" /></div>
+
+  <!-- TIME: four 44 x 80 px windows onto big-q.png + colon, y = 206 -->
+  <div style="left:166px; top:206px; width:44px; height:80px;"><img id="nkH" src="big-q.png" style="visibility:hidden; color:#FBEFD0;" /></div>
+  <div style="left:210px; top:206px; width:44px; height:80px;"><img id="nkh" src="big-q.png" style="visibility:hidden; color:#FBEFD0;" /></div>
+  <img id="nkCol" src="col-q.png" style="left:254px; top:206px; visibility:hidden; color:#FBEFD0;" />
+  <div style="left:267px; top:206px; width:44px; height:80px;"><img id="nkM" src="big-q.png" style="visibility:hidden; color:#FBEFD0;" /></div>
+  <div style="left:311px; top:206px; width:44px; height:80px;"><img id="nkm" src="big-q.png" style="visibility:hidden; color:#FBEFD0;" /></div>
+
+  <!-- SECONDS and AM/PM in small font -->
+  <div style="left:359px; top:209px; width:18px; height:26px;"><img id="nkSec0" src="small-q.png" style="left:-648px; color:#F6E4BD;" /></div>
+  <div style="left:377px; top:209px; width:18px; height:26px;"><img id="nkSec1" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:395px; top:209px; width:18px; height:26px;"><img id="nkSec2" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:377px; top:250px; width:18px; height:26px;"><img id="nkAp0" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:395px; top:250px; width:18px; height:26px;"><img id="nkAp1" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
+
+  <!-- DATE: 10 small windows across the cream ribbon, dark ink text -->
+  <div style="left:177px; top:320px; width:18px; height:26px;"><img id="nkD0" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
+  <div style="left:196px; top:320px; width:18px; height:26px;"><img id="nkD1" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
+  <div style="left:215px; top:320px; width:18px; height:26px;"><img id="nkD2" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
+  <div style="left:234px; top:320px; width:18px; height:26px;"><img id="nkD3" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
+  <div style="left:253px; top:320px; width:18px; height:26px;"><img id="nkD4" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
+  <div style="left:272px; top:320px; width:18px; height:26px;"><img id="nkD5" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
+  <div style="left:291px; top:320px; width:18px; height:26px;"><img id="nkD6" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
+  <div style="left:310px; top:320px; width:18px; height:26px;"><img id="nkD7" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
+  <div style="left:329px; top:320px; width:18px; height:26px;"><img id="nkD8" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
+  <div style="left:348px; top:320px; width:18px; height:26px;"><img id="nkD9" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
+
+  <!-- STEPS: five vertical rotated digit windows in the left gauge -->
+  <div style="left:23px; top:252px; width:24px; height:18px;"><img id="nkS0" src="vnum-q.png" style="left:-240px; color:#F2BE4A;" /></div>
+  <div style="left:23px; top:270px; width:24px; height:18px;"><img id="nkS1" src="vnum-q.png" style="left:-240px; color:#F2BE4A;" /></div>
+  <div style="left:23px; top:288px; width:24px; height:18px;"><img id="nkS2" src="vnum-q.png" style="left:-240px; color:#F2BE4A;" /></div>
+  <div style="left:23px; top:306px; width:24px; height:18px;"><img id="nkS3" src="vnum-q.png" style="left:-240px; color:#F2BE4A;" /></div>
+  <div style="left:23px; top:324px; width:24px; height:18px;"><img id="nkS4" src="vnum-q.png" style="left:-240px; color:#F2BE4A;" /></div>
+
+  <!-- HEART RATE: three vertical rotated digit windows in the right gauge -->
+  <div style="left:419px; top:270px; width:24px; height:18px;"><img id="nkR0" src="vnum-q.png" style="left:-240px; color:#F2BE4A;" /></div>
+  <div style="left:419px; top:288px; width:24px; height:18px;"><img id="nkR1" src="vnum-q.png" style="left:-240px; color:#F2BE4A;" /></div>
+  <div style="left:419px; top:306px; width:24px; height:18px;"><img id="nkR2" src="vnum-q.png" style="left:-240px; color:#F2BE4A;" /></div>
+
+  <!-- KCAL value: 4 small windows at bottom left -->
+  <div style="left:112px; top:375px; width:18px; height:26px;"><img id="nkK0" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:131px; top:375px; width:18px; height:26px;"><img id="nkK1" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:150px; top:375px; width:18px; height:26px;"><img id="nkK2" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:169px; top:375px; width:18px; height:26px;"><img id="nkK3" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
+
+  <!-- WEATHER icon + temperature: 5 small windows at bottom right -->
+  <div style="left:244px; top:362px; width:30px; height:30px;"><img id="nkWx" src="wx-q.png" style="left:-270px; color:#F2BE4A;" /></div>
+  <div style="left:279px; top:373px; width:18px; height:26px;"><img id="nkW0" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:298px; top:373px; width:18px; height:26px;"><img id="nkW1" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:317px; top:373px; width:18px; height:26px;"><img id="nkW2" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:336px; top:373px; width:18px; height:26px;"><img id="nkW3" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:355px; top:373px; width:18px; height:26px;"><img id="nkW4" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
+
+  <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+  <:statusIcons style="#positionStyle{top:10px;left:208px;}" />
+
+  <!-- CIRCULAR SCREEN MASK -->
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>
