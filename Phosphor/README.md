@@ -1,7 +1,7 @@
 # Phosphor watch face (Suunto Race S)
 
 A SuuntoPlus watch face for the Suunto Race S (466 × 466 AMOLED, display id `q`) that looks like an old
-CRT wrist computer in the accent colour you pick on the watch (green gives the phosphor look): glowing condensed type with scan lines, a screen that glows right out to the edge, and Blip, a 1950s-style tin-toy robot of our own, drawn solid like a cartoon, in the middle. The right-hand
+CRT wrist computer in the accent colour you pick on the watch (green gives the phosphor look): glowing condensed type with scan lines, scan lines that run evenly right out to the edge, and Blip, a 1950s-style tin-toy robot of our own, drawn solid like a cartoon, in the middle. The right-hand
 readings sit straight on the screen, and the sun times in a dark framed panel below everything.
 
 ![Mock-up in four accent colours (green, orange, blue, purple) with body resources at 92 %, 62 %, 35 % and 15 %: Blip jumping, idle, tired and asleep](mockup/sample.png)
@@ -61,7 +61,7 @@ scan lines (every third pixel row dimmer).
 
 | Image | Cells | Used for |
 | --- | --- | --- |
-| `bg-q.png` | 466 × 466 | The screen: a glow that fills the whole round screen, a little fainter at the edge, shaded with whole rows (scan lines) at opacity 1/3, with every fixed dim part baked in one level below the bright text: header line, scale ticks, sun frame, RES frame, the `TEMP`, `GOAL` and `RES` labels and the walking figure. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
+| `bg-q.png` | 466 × 466 | The screen: even scan lines over the whole round screen, with no fade to the edges (whole rows at opacity 1/3), with every fixed dim part baked in one level below the bright text: header line, scale ticks, sun frame, RES frame, the `TEMP`, `GOAL` and `RES` labels and the walking figure. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
 | `big-q.png` | 10 × (69 × 103) | Time digits 0–9 (Oswald SemiBold, thin glow, no scan lines) |
 | `med-q.png` | 49 × (22 × 35) | Steps, heart rate, temperature, goal % (Oswald Medium, wide glyphs squeezed to the cell) |
 | `sml-q.png` | 49 × (16 × 26) | Date, today's high, sun times (Oswald Regular) |
@@ -113,7 +113,7 @@ other than Hz (values under 5 are taken as Hz and multiplied by 60), adjust `onH
 
 On AMOLED, only lit pixels draw power, roughly in proportion to their light. Measured on the mock-up, the screen
 glow (`bg-q.png`) was about **23 %** of the face's light at its first strength. It was then dimmed to about half, and later
-widened to fill the screen right to the edge (lit rows at opacity 1/3, a few fewer towards the edge), which adds
+spread evenly right to the edge (lit rows at opacity 1/3, no fade), which adds
 about 20 % to the whole face's light while it is up. The
 full face only shows for the seconds after you raise your wrist; the always-on view is plain dim time either way.
 So removing the glow altogether would cut the display's light-dependent draw by roughly another eighth while the face is up, which
