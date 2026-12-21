@@ -16,7 +16,7 @@ Writes into the folder above this one:
   med-q.png   medium font, cells 22 x 35, CHARS below
   sml-q.png   small font, cells 16 x 26, CHARS below
   wx-q.png    weather icons, cells 37 x 37: Suunto weather types 0-8, 9 = no data
-  bat-q.png   body resources bar, 346 x 24: a full 173 px bar, then 173 px of nothing
+  bat-q.png   body resources bar, 220 x 24: a full 110 px bar, then 110 px of nothing
   goal-q.png  step goal bar, cells 102 x 16: 0-5 lit segments
   bot-q.png   Blip the robot, cells 179 x 226: 0 idle, 1 waving, 2 jumping for joy, 3 walking, 4 asleep,
               5 tired
@@ -210,11 +210,11 @@ def bar(name, w, h, seg_w, gap, pad, n=5):
 
 
 def battery():
-    """One continuous bar: the left 173 px are the full bar, the right 173 px are empty. wf.html slides it inside
-    a 173 px window, so the lit part shows as long as the value (left = -(173 - value in px))."""
-    im, d = canvas(346, 24)
-    d.rectangle([2 * K, 5 * K, 170 * K, 19 * K - 1], fill=255)
-    save_strip([finish(down(im, 346, 24), 2, 0.7, True)], 'bat-q.png')
+    """One continuous bar: the left 110 px are the full bar, the right 110 px are empty. wf.html slides it inside
+    a 110 px window, so the lit part shows as long as the value (left = -(110 - value in px))."""
+    im, d = canvas(220, 24)
+    d.rectangle([2 * K, 5 * K, 107 * K, 19 * K - 1], fill=255)
+    save_strip([finish(down(im, 220, 24), 2, 0.7, True)], 'bat-q.png')
 
 
 # ---------- Blip: a 1950s tin-toy robot, our own design, drawn solid with dark details ----------

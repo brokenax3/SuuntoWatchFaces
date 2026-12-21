@@ -12,7 +12,7 @@
      no canvases. All strips are white alpha2bit images made by mockup/make-images.py:
        big-q.png  time digits 0-9, cells 69 x 103      med-q.png  medium font, cells 22 x 35
        sml-q.png  small font, cells 16 x 26              wx-q.png   weather icons, cells 37 x 37 (0-8, 9 = no data)
-       bat-q.png  body resources bar, 346 x 24    goal-q.png step goal bar, cells 102 x 16 (0-5)
+       bat-q.png  body resources bar, 220 x 24    goal-q.png step goal bar, cells 102 x 16 (0-5)
        bot-q.png  the robot, cells 179 x 226 (0 idle, 1 waving, 2 jumping, 3 walking, 4 asleep, 5 tired)
        bg-q.png   the screen glow with scan lines, 466 x 466
      Cells of med-q.png and sml-q.png: 0-9 digits, 10-35 A-Z, then the characters in CH below.
@@ -235,7 +235,7 @@
     }
     function showRes() {
       var p = RES != null ? RES : RES_HRV;
-      sty('#bar', 'left', (p == null ? -173 : -173 + Math.round(p * 1.73)) + 'px');   // continuous: 1.73 px per %
+      sty('#bar', 'left', (p == null ? -110 : -110 + Math.round(p * 1.1)) + 'px');   // continuous: 1.1 px per %
       setBot();
     }
     function onRes(v) {
@@ -437,16 +437,17 @@
   <div style="left:301px; top:363px; width:16px; height:26px;"><img id="ss4" class="t-color" src="sml-q.png" style="left:-592px; color:#66FF3D;" /></div>
   <div style="left:316px; top:363px; width:16px; height:26px;"><img id="ss5" class="t-color" src="sml-q.png" style="left:-592px; color:#66FF3D;" /></div>
 
-  <!-- BODY RESOURCES BAR: label RES (dim), a thin frame, and a 173 x 24 window onto bat-q.png (a full bar then empty space);
-       left = -(173 - resources px), so the bar grows continuously -->
-  <div style="left:128px; top:402px; width:16px; height:26px;"><img id="a20" class="t-color" src="sml-q.png" style="left:-592px; color:#2F9E22;" /></div>
-  <div style="left:143px; top:402px; width:16px; height:26px;"><img id="a21" class="t-color" src="sml-q.png" style="left:-592px; color:#2F9E22;" /></div>
-  <div style="left:158px; top:402px; width:16px; height:26px;"><img id="a22" class="t-color" src="sml-q.png" style="left:-592px; color:#2F9E22;" /></div>
-  <div style="left:174px; top:402px; width:177px; height:1px; background-color:#2F9E22;"></div>
-  <div style="left:174px; top:426px; width:177px; height:1px; background-color:#2F9E22;"></div>
-  <div style="left:174px; top:402px; width:1px; height:24px; background-color:#2F9E22;"></div>
-  <div style="left:350px; top:402px; width:1px; height:24px; background-color:#2F9E22;"></div>
-  <div style="left:176px; top:402px; width:173px; height:24px;"><img id="bar" class="t-color" src="bat-q.png" style="left:-173px; color:#66FF3D;" /></div>
+  <!-- BODY RESOURCES BAR: label RES (dim), a thin frame, and a 110 x 24 window onto bat-q.png (a full bar then empty space);
+       left = -(110 - resources px), so the bar grows continuously. The row is centred and narrower than the sun row above,
+       since the circle narrows there -->
+  <div style="left:153px; top:402px; width:16px; height:26px;"><img id="a20" class="t-color" src="sml-q.png" style="left:-592px; color:#2F9E22;" /></div>
+  <div style="left:168px; top:402px; width:16px; height:26px;"><img id="a21" class="t-color" src="sml-q.png" style="left:-592px; color:#2F9E22;" /></div>
+  <div style="left:183px; top:402px; width:16px; height:26px;"><img id="a22" class="t-color" src="sml-q.png" style="left:-592px; color:#2F9E22;" /></div>
+  <div style="left:200px; top:402px; width:114px; height:1px; background-color:#2F9E22;"></div>
+  <div style="left:200px; top:426px; width:114px; height:1px; background-color:#2F9E22;"></div>
+  <div style="left:200px; top:402px; width:1px; height:24px; background-color:#2F9E22;"></div>
+  <div style="left:313px; top:402px; width:1px; height:24px; background-color:#2F9E22;"></div>
+  <div style="left:202px; top:402px; width:110px; height:24px;"><img id="bar" class="t-color" src="bat-q.png" style="left:-110px; color:#66FF3D;" /></div>
 
   <!-- TAP the robot to make it wave (a separate empty div on top, as DotMatrix's chart tap) -->
   <div style="left:144px; top:126px; width:179px; height:226px;" onTap="tapBot();"></div>

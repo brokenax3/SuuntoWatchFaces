@@ -98,7 +98,7 @@ for hm in ('00:00', '06:40', '09:59', '11:09', '12:34', '15:02', '19:07', '23:30
                 off = -float(props['left'][:-2])
                 sw = Image.open(os.path.join(ROOT, src)).width
                 if wid == 'bar':
-                    ok = 0 <= off <= 173
+                    ok = 0 <= off <= 110
                 else:
                     ok = off >= 0 and off + w <= sw and off % w == 0
                 if not ok:

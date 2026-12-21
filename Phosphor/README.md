@@ -67,7 +67,7 @@ scan lines (every third pixel row dimmer).
 | `med-q.png` | 49 × (22 × 35) | Steps, heart rate, temperature, goal % (Oswald Medium, wide glyphs squeezed to the cell) |
 | `sml-q.png` | 49 × (16 × 26) | Date, labels, high/low, sun times (Oswald Regular) |
 | `wx-q.png` | 10 × (37 × 37) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
-| `bat-q.png` | 346 × 24 | Body resources bar: a full 173 px bar, then 173 px of nothing. It slides in a 173 px window (left = −(173 − resources px)), so the bar grows continuously, 1.73 px per % |
+| `bat-q.png` | 220 × 24 | Body resources bar: a full 110 px bar, then 110 px of nothing. It slides in a 110 px window (left = −(110 − resources px)), so the bar grows continuously, 1.1 px per %. The RES row is centred and narrower than the sun row, since the circle narrows there |
 | `goal-q.png` | 6 × (102 × 16) | Step goal bar, 0–5 lit segments, one per 20 % |
 | `bot-q.png` | 6 × (179 × 226) | Blip, solid with dark details: idle, waving, jumping, walking, asleep, tired |
 
