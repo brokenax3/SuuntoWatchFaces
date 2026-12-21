@@ -31,7 +31,7 @@ Package id `zwxa3h01`, app id `zwxa3h01`: it is built under the **official Race 
 DotMatrix uses, so the Suunto phone app **keeps it on a sync** instead of removing it as a side-loaded face. See
 [Surviving a phone sync](#surviving-a-phone-sync).
 
-The face was renamed from *Phosphor* (folder `fallout-pipboy`). **It shares the Race 2 id with DotMatrix**, so
+The face was renamed from *Phosphor* (folder `FalloutPipboy`). **It shares the Race 2 id with DotMatrix**, so
 only one of the two can be installed at a time: deploying this one replaces DotMatrix on the watch (and vice
 versa). A copy of the original official Race 2 bundle is in `../Race2/zwxa3h01.wfa`; the official Modern analog
 face (`zw6qqp01`) is kept in `../ModernAnalog/`.
