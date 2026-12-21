@@ -1,0 +1,6 @@
+# Build output (produced by build-app.js)
+*.wfa
+
+# Generated mock-up files
+mockup/preview.png
+mockup/styles.json

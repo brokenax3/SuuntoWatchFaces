@@ -1,0 +1,381 @@
+<!-- WATCH FACE : PHOSPHOR
+     A green phosphor-terminal face. Layout (466 x 466, top to bottom):
+       - status icons (sync, charging, DND...) at the very top
+       - date as a prompt line, e.g. ">MON 21 DEC"
+       - steps on the left (walking figure + count), weather icon + temperature on the right
+       - the time in big blocky digits with scan lines
+       - Blip the robot (bottom left; waves on even minutes and when tapped) beside four readout lines:
+           HR   heart rate (experimental, see HR_ON below)
+           SUN  next sunrise (arrow up) or sunset (arrow down)
+           L/H  today's low / high from the forecast
+           BAT  battery %
+       - battery bar at the bottom
+
+     Drawn like DotMatrix: image strips slid inside small clipping windows with setStyle('#id', 'left', ...),
+     no canvases. All strips are white alpha2bit images made by mockup/make-images.py:
+       big-q.png  time digits 0-9, cells 68 x 116          bcol-q.png colon, 24 x 116
+       med-q.png  date font, cells 26 x 34                  sml-q.png  readout font, cells 19 x 25
+       wx-q.png   weather icons, cells 34 x 34 (types 0-8, 9 = no data)
+       bat-q.png  battery bar, cells 160 x 22 (0-10 segments)
+       bot-q.png  the robot, cells 106 x 126 (0 arms down, 1 waving)
+     Cells of med-q.png and sml-q.png: 0-9 digits, 10-35 A-Z, then the characters in CH below.
+
+     Colours: each image has class t-color (the watch theme colour, so pick the green theme) AND an inline
+     colour (G bright #39FF6E, D dim #1C9A43). If the watch ignores colour on images, the theme colour shows.
+
+     Rules carried over from DotMatrix (see ../DotMatrix/README.md): exact px positions, every strip offset
+     set from JavaScript, only plain JS (substr, Math, formatValue; no regex, no bitwise operators),
+     setStyle only when a value changes (sty), and ids that don't clash with Suunto's imported parts. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    // Heart rate isn't in the data paths seen in working watch faces. The path below is the one sports
+    // apps use during exercise. It is requested last, so if the watch rejects it only the HR line is lost.
+    // Set to 0 to leave heart rate out.
+    var HR_ON = 1;
+    var HR_PATH = '/Activity/Move/-1/HeartRate/Current';
+
+    var now = 0;
+    var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    var BL = 37;   // blank cell
+
+    var LET = {
+      A: 10, B: 11, C: 12, D: 13, E: 14, F: 15, G: 16, H: 17, I: 18, J: 19, K: 20, L: 21, M: 22,
+      N: 23, O: 24, P: 25, Q: 26, R: 27, S: 28, T: 29, U: 30, V: 31, W: 32, X: 33, Y: 34, Z: 35
+    };
+    var UP = {
+      a: 'A', b: 'B', c: 'C', d: 'D', e: 'E', f: 'F', g: 'G', h: 'H', i: 'I', j: 'J', k: 'K', l: 'L', m: 'M',
+      n: 'N', o: 'O', p: 'P', q: 'Q', r: 'R', s: 'S', t: 'T', u: 'U', v: 'V', w: 'W', x: 'X', y: 'Y', z: 'Z'
+    };
+    // Symbols, written in strings as: ~ degree, ^ sunrise arrow, _ sunset arrow, * heart, @ walking figure, # block
+    var CH = { ':': 36, ' ': 37, '-': 38, '~': 39, '%': 40, '/': 41, '>': 42, '.': 43, '^': 44, '_': 45, '*': 46, '@': 47, '#': 48 };
+
+    function cell(ch) {
+      if (ch >= '0' && ch <= '9') return +ch;
+      if (LET[ch] != null) return LET[ch];
+      if (UP[ch]) return LET[UP[ch]];
+      if (CH[ch] != null) return CH[ch];
+      return BL;
+    }
+
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+
+    // Write text s into windows pre0 .. pre(n-1) of a font strip with cells w px wide, left-aligned
+    function txt(pre, n, s, w) {
+      var i;
+      for (i = 0; i < n; i++) sty('#' + pre + i, 'left', (-w * (i < s.length ? cell(s.substr(i, 1)) : BL)) + 'px');
+    }
+    function med(pre, n, s) { txt(pre, n, s, 26); }
+    function sml(pre, n, s) { txt(pre, n, s, 19); }
+
+    function raw(v) {
+      return (v && v.value != null) ? v.value : v;
+    }
+    // true for a missing or non-numeric value (x != x is NaN, without isNaN)
+    function bad(x) {
+      if (x == null) return true;
+      x = +x;
+      return x != x;
+    }
+
+    // ---------- TIME ----------
+    function setTime() {
+      var hhmm, H, h1;
+      if (!now) return;
+      hhmm = formatValue(now, 'time HHmm');
+      H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      h1 = Math.floor(H / 10);
+      sty('#H', 'left', (-68 * h1) + 'px');
+      sty('#h', 'left', (-68 * (H % 10)) + 'px');
+      sty('#M', 'left', (-68 * +hhmm.substr(2, 1)) + 'px');
+      sty('#m', 'left', (-68 * +hhmm.substr(3, 1)) + 'px');
+      sty('#h', 'visibility', 'VISIBLE');
+      sty('#M', 'visibility', 'VISIBLE');
+      sty('#m', 'visibility', 'VISIBLE');
+      sty('#colon', 'visibility', 'VISIBLE');
+      sty('#H', 'visibility', (h1 == 0 && !{SETTING_TIME_24H}) ? 'HIDDEN' : 'VISIBLE');
+    }
+
+    // ---------- DATE: >MON 21 DEC ----------
+    var dateKey = '';
+    function setDate() {
+      var w, dd, mm, key, mo;
+      if (!now) return;
+      w = formatValue(now, 'time ddd');
+      dd = formatValue(now, 'time dd');
+      mm = +formatValue(now, 'time MM');
+      key = w + dd + mm;
+      if (key == dateKey) return;
+      dateKey = key;
+      mo = (mm >= 1 && mm <= 12) ? MONTHS[mm - 1] : '   ';
+      med('d', 11, '>' + w.substr(0, 3) + ' ' + dd + ' ' + mo);
+    }
+
+    // ---------- ROBOT: waves on even minutes, and for a minute after a tap ----------
+    var wave = 0;
+    function setBot() {
+      var mi = now ? +formatValue(now, 'time HHmm').substr(3, 1) : 1;
+      sty('#bot', 'left', ((mi % 2 == 0) != (wave == 1) ? -106 : 0) + 'px');
+    }
+    function tapBot() {
+      wave = 1 - wave;
+      setBot();
+    }
+
+    // ---------- SUN: the next sunrise (^) or sunset (_) ----------
+    var RISE = 0, SET = 0;
+    function hm(t) {
+      var s = formatValue(t, 'time HHmm'), H = +s.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      return (H < 10 ? ' ' : '') + H + ':' + s.substr(2, 2);
+    }
+    function setSun() {
+      var n, r, s;
+      if (!now || !(RISE > 0) || !(SET > 0)) { sml('v1', 6, '--:--'); return; }
+      n = +formatValue(now, 'time HHmm');
+      r = +formatValue(RISE, 'time HHmm');
+      s = +formatValue(SET, 'time HHmm');
+      if (n >= r && n < s) sml('v1', 6, '_' + hm(SET));
+      else sml('v1', 6, '^' + hm(RISE));
+    }
+    function onRise(v) { RISE = +raw(v); setSun(); }
+    function onSet(v) { SET = +raw(v); setSun(); }
+
+    // ---------- STEPS ----------
+    function onSteps(v) {
+      var n = Math.floor(+raw(v));
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      sml('s', 5, '' + n);
+    }
+
+    // ---------- WEATHER: icon + temperature (as DotMatrix) ----------
+    var TUNIT = {APP_UNIT_TEMPERATURE_METRIC} ? 'C' : 'F';
+    function onWxType(v) {
+      var t = raw(v);
+      t = (t == null) ? 9 : Math.floor(+t);
+      if (!(t >= 0 && t <= 8)) t = 9;
+      sty('#wi', 'left', (-34 * t) + 'px');
+    }
+    // whole degrees in the user's unit, as text ('' if no value)
+    function deg(x) {
+      var s, o = '', i, ch;
+      if (bad(x)) return '';
+      s = '' + formatValue(x, 'Temperature_Fourdigits');
+      for (i = 0; i < s.length; i++) {
+        ch = s.substr(i, 1);
+        if (ch == '.' || ch == ',') break;
+        if ((ch >= '0' && ch <= '9') || ch == '-') o = o + ch;
+      }
+      return o;
+    }
+    function onTemp(v) {
+      var d = deg(raw(v));
+      sml('p', 5, d == '' ? '--' : d + '~' + TUNIT);
+    }
+
+    // ---------- LOW / HIGH: today's forecast, fetched one hour at a time, refreshed every hour ----------
+    var LO = null, HI = null, wxHour = -1;
+    function showLoHi() {
+      var l = deg(LO), h = deg(HI);
+      sml('v2', 6, (l == '' || h == '') ? '--/--' : l + '/' + h);
+    }
+    function addT(v) {
+      var x = raw(v);
+      if (bad(x) || +x <= 0) return;
+      x = +x;
+      if (LO == null || x < LO) LO = x;
+      if (HI == null || x > HI) HI = x;
+    }
+    function loadFc(i) {
+      if (i >= 12) { showLoHi(); return; }
+      $.get('/Weather/Future/' + i + '.temp', function(v) { addT(v); loadFc(i + 1); });
+    }
+    function loadLoHi() {
+      LO = null; HI = null;
+      $.get('/Weather/Current/ValidWeatherData.temp', function(v) { addT(v); loadFc(0); });
+    }
+
+    // ---------- BATTERY ----------
+    function onBatt(v) {
+      var p = raw(v);
+      if (bad(p) || +p < 0) { sml('v3', 6, '--'); sty('#bar', 'left', '0px'); return; }
+      p = +p;
+      if (p <= 1) p = p * 100;
+      if (p > 100) p = 100;
+      p = Math.round(p);
+      sml('v3', 6, p + '%');
+      sty('#bar', 'left', (-160 * Math.round(p / 10)) + 'px');
+    }
+
+    // ---------- HEART RATE (experimental) ----------
+    function onHr(v) {
+      var x = +raw(v);
+      if (!(x > 0)) { sml('v0', 6, '---'); return; }
+      if (x < 5) x = x * 60;          // Suunto reports heart rate in Hz
+      sml('v0', 6, '' + Math.round(x));
+    }
+
+    function onTime(t) {
+      var hr;
+      now = t;
+      setTime();
+      setDate();
+      setBot();
+      setSun();
+      hr = +formatValue(t, 'time HHmm').substr(0, 2);
+      if (hr != wxHour) {
+        if (wxHour >= 0) loadLoHi();
+        wxHour = hr;
+      }
+    }
+  "
+  onActivate="
+    // labels and fixed icons are positioned from code, like every window
+    sml('w', 1, '@');
+    sml('a0', 3, 'HR ');
+    sml('a1', 3, 'SUN');
+    sml('a2', 3, 'L/H');
+    sml('a3', 3, 'BAT');
+    sml('v0', 6, '---');
+    sml('v1', 6, '--:--');
+    sml('v2', 6, '--/--');
+    onWxType(null);
+    onTemp(null);
+    // time, date and steps first, so a failing request can't blank them
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.get('/Device/Power/BatteryLevel', onBatt);
+    $.subscribe('/Device/Power/BatteryLevel', onBatt);
+    $.get('/Weather/Current/ValidWeatherData.weatherType', onWxType);
+    $.subscribe('/Weather/Current/ValidWeatherData.weatherType', onWxType);
+    $.get('/Weather/Current/ValidWeatherData.temp', onTemp);
+    $.subscribe('/Weather/Current/ValidWeatherData.temp', onTemp);
+    $.get('/Outdoor/Sunrise/Today', onRise);
+    $.subscribe('/Outdoor/Sunrise/Today', onRise);
+    $.get('/Outdoor/Sunset/Today', onSet);
+    $.subscribe('/Outdoor/Sunset/Today', onSet);
+    loadLoHi();
+    if (HR_ON) {
+      $.get(HR_PATH, onHr);
+      $.subscribe(HR_PATH, onHr);
+    }
+  "
+  onDeactivate="
+    setStyle('#H, #h, #M, #m, #colon', 'visibility', 'HIDDEN');
+    ST['#H visibility'] = ST['#h visibility'] = ST['#M visibility'] = ST['#m visibility'] = ST['#colon visibility'] = '';
+  ">
+
+  <!-- import helper scripts and onActivate/onDeactivate -->
+  <import src="#c-helper" />
+
+  <!-- SCREEN: dark green background and two divider lines -->
+  <div style="left:0px; top:0px; width:466px; height:466px; background-color:#03170A;"></div>
+  <div style="left:50px; top:138px; width:366px; height:2px; background-color:#0E5C27;"></div>
+  <div style="left:50px; top:268px; width:366px; height:2px; background-color:#0E5C27;"></div>
+
+  <!-- DATE: 11 windows onto med-q.png (26 x 34), advance 26 px, top 60. '>' is dim. Start blank (37 = 962 px). -->
+  <div style="left:90px; top:60px; width:26px; height:34px;"><img id="d0" class="t-color" src="med-q.png" style="left:-962px; color:#1C9A43;" /></div>
+  <div style="left:116px; top:60px; width:26px; height:34px;"><img id="d1" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
+  <div style="left:142px; top:60px; width:26px; height:34px;"><img id="d2" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
+  <div style="left:168px; top:60px; width:26px; height:34px;"><img id="d3" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
+  <div style="left:194px; top:60px; width:26px; height:34px;"><img id="d4" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
+  <div style="left:220px; top:60px; width:26px; height:34px;"><img id="d5" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
+  <div style="left:246px; top:60px; width:26px; height:34px;"><img id="d6" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
+  <div style="left:272px; top:60px; width:26px; height:34px;"><img id="d7" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
+  <div style="left:298px; top:60px; width:26px; height:34px;"><img id="d8" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
+  <div style="left:324px; top:60px; width:26px; height:34px;"><img id="d9" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
+  <div style="left:350px; top:60px; width:26px; height:34px;"><img id="d10" class="t-color" src="med-q.png" style="left:-962px; color:#39FF6E;" /></div>
+
+  <!-- STEPS: walking figure (dim) at x 60, then 5 digits from x 80, advance 20, top 102 (sml-q.png 19 x 25, blank = 703 px) -->
+  <div style="left:60px; top:102px; width:19px; height:25px;"><img id="w0" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
+  <div style="left:80px; top:102px; width:19px; height:25px;"><img id="s0" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:100px; top:102px; width:19px; height:25px;"><img id="s1" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:120px; top:102px; width:19px; height:25px;"><img id="s2" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:140px; top:102px; width:19px; height:25px;"><img id="s3" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:160px; top:102px; width:19px; height:25px;"><img id="s4" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+
+  <!-- WEATHER: icon (wx-q.png 34 x 34, no data = cell 9 = 306 px) at x 270, temperature 5 windows from x 306 -->
+  <div style="left:270px; top:98px; width:34px; height:34px;"><img id="wi" class="t-color" src="wx-q.png" style="left:-306px; color:#39FF6E;" /></div>
+  <div style="left:306px; top:102px; width:19px; height:25px;"><img id="p0" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:326px; top:102px; width:19px; height:25px;"><img id="p1" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:346px; top:102px; width:19px; height:25px;"><img id="p2" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:366px; top:102px; width:19px; height:25px;"><img id="p3" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:386px; top:102px; width:19px; height:25px;"><img id="p4" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+
+  <!-- TIME: four 68 x 116 windows onto big-q.png and the colon, top 146, centred. Hidden until the first update. -->
+  <div style="left:85px; top:146px; width:68px; height:116px;">
+    <img id="H" class="t-color" src="big-q.png" style="visibility:hidden; color:#39FF6E;" /></div>
+  <div style="left:153px; top:146px; width:68px; height:116px;">
+    <img id="h" class="t-color" src="big-q.png" style="visibility:hidden; color:#39FF6E;" /></div>
+  <img id="colon" class="t-color" src="bcol-q.png" style="left:221px; top:146px; visibility:hidden; color:#1C9A43;" />
+  <div style="left:245px; top:146px; width:68px; height:116px;">
+    <img id="M" class="t-color" src="big-q.png" style="visibility:hidden; color:#39FF6E;" /></div>
+  <div style="left:313px; top:146px; width:68px; height:116px;">
+    <img id="m" class="t-color" src="big-q.png" style="visibility:hidden; color:#39FF6E;" /></div>
+
+  <!-- ROBOT: 106 x 126 window onto bot-q.png at x 84, top 278. Tap it to make it wave. -->
+  <div style="left:84px; top:278px; width:106px; height:126px;">
+    <img id="bot" class="t-color" src="bot-q.png" style="color:#39FF6E;" /></div>
+
+  <!-- READOUTS: 4 lines at top 286, 316, 346, 376. Label (dim) a#0-2 from x 196, value v#0-5 from x 260. -->
+  <div style="left:196px; top:286px; width:19px; height:25px;"><img id="a00" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
+  <div style="left:216px; top:286px; width:19px; height:25px;"><img id="a01" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
+  <div style="left:236px; top:286px; width:19px; height:25px;"><img id="a02" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
+  <div style="left:260px; top:286px; width:19px; height:25px;"><img id="v00" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:280px; top:286px; width:19px; height:25px;"><img id="v01" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:300px; top:286px; width:19px; height:25px;"><img id="v02" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:320px; top:286px; width:19px; height:25px;"><img id="v03" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:340px; top:286px; width:19px; height:25px;"><img id="v04" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:360px; top:286px; width:19px; height:25px;"><img id="v05" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+
+  <div style="left:196px; top:316px; width:19px; height:25px;"><img id="a10" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
+  <div style="left:216px; top:316px; width:19px; height:25px;"><img id="a11" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
+  <div style="left:236px; top:316px; width:19px; height:25px;"><img id="a12" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
+  <div style="left:260px; top:316px; width:19px; height:25px;"><img id="v10" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:280px; top:316px; width:19px; height:25px;"><img id="v11" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:300px; top:316px; width:19px; height:25px;"><img id="v12" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:320px; top:316px; width:19px; height:25px;"><img id="v13" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:340px; top:316px; width:19px; height:25px;"><img id="v14" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:360px; top:316px; width:19px; height:25px;"><img id="v15" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+
+  <div style="left:196px; top:346px; width:19px; height:25px;"><img id="a20" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
+  <div style="left:216px; top:346px; width:19px; height:25px;"><img id="a21" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
+  <div style="left:236px; top:346px; width:19px; height:25px;"><img id="a22" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
+  <div style="left:260px; top:346px; width:19px; height:25px;"><img id="v20" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:280px; top:346px; width:19px; height:25px;"><img id="v21" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:300px; top:346px; width:19px; height:25px;"><img id="v22" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:320px; top:346px; width:19px; height:25px;"><img id="v23" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:340px; top:346px; width:19px; height:25px;"><img id="v24" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:360px; top:346px; width:19px; height:25px;"><img id="v25" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+
+  <div style="left:196px; top:376px; width:19px; height:25px;"><img id="a30" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
+  <div style="left:216px; top:376px; width:19px; height:25px;"><img id="a31" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
+  <div style="left:236px; top:376px; width:19px; height:25px;"><img id="a32" class="t-color" src="sml-q.png" style="left:-703px; color:#1C9A43;" /></div>
+  <div style="left:260px; top:376px; width:19px; height:25px;"><img id="v30" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:280px; top:376px; width:19px; height:25px;"><img id="v31" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:300px; top:376px; width:19px; height:25px;"><img id="v32" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:320px; top:376px; width:19px; height:25px;"><img id="v33" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:340px; top:376px; width:19px; height:25px;"><img id="v34" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+  <div style="left:360px; top:376px; width:19px; height:25px;"><img id="v35" class="t-color" src="sml-q.png" style="left:-703px; color:#39FF6E;" /></div>
+
+  <!-- TAP the robot to make it wave (a separate empty div on top, as DotMatrix's chart tap) -->
+  <div style="left:84px; top:278px; width:106px; height:126px;" onTap="tapBot();"></div>
+
+  <!-- BATTERY BAR: 160 x 22 window onto bat-q.png at x 153, top 412 -->
+  <div style="left:153px; top:412px; width:160px; height:22px;"><img id="bar" class="t-color" src="bat-q.png" style="color:#39FF6E;" /></div>
+
+  <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+  <:statusIcons style="#positionStyle{top:22px;left:218px;}" />
+
+  <!-- CIRCULAR SCREEN MASK -->
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>
