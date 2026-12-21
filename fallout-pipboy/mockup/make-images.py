@@ -299,12 +299,12 @@ def arc_strip():
 # so the watch tints it with the accent colour; the art's own shading (dark suit, bright trim) comes out
 # as different opacity levels.
 MASCOT_BOXES = [
-    (70, 470, 450, 1108),     # 0 full: flexing
-    (512, 490, 866, 1108),    # 1 high: thumbs up
-    (982, 575, 1273, 1108),   # 2 normal: hands on hips
-    (1425, 617, 1716, 1118),  # 3 low: slumped
-    (1827, 610, 2159, 1118),  # 4 critical: bandaged
-    (2235, 580, 2625, 1222),  # 5 dead: gravestone
+    (63, 557, 430, 1073),     # 0 full: flexing
+    (508, 554, 854, 1073),    # 1 high: thumbs up
+    (993, 565, 1257, 1074),   # 2 normal: hands on hips
+    (1397, 597, 1680, 1073),  # 3 low: hand to the head
+    (1868, 576, 2132, 1072),  # 4 critical: bandaged
+    (2249, 574, 2624, 1071),  # 5 dead: gravestone
 ]
 MASCOT_W, MASCOT_H = 200, 252     # the cell, matching the #bot window in wf.html
 MASCOT_TOP = 240                  # the tallest figure, in px

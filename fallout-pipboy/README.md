@@ -16,9 +16,9 @@ framed panel below everything.
   Vault-Tec emblem (the winged circle, from `mockup/vault-tec-logo.png`) in the middle and heart rate on the
   right (experimental, see below), all three on one line, over a divider
 - **Left:** steps, then the time in tall block digits, hours above minutes
-- **Middle:** the Vault Boy mascot, centred on the screen in a 200 × 252 window (x 133–333, between the header line and the sun times; draw each pose centred in its 200 px cell), whose pose follows your body resources: flexing at 88 % or more, a thumbs up at 62–87 %, hands on hips at
-  37–61 %, slumped at 18–36 %, bandaged at 5–17 %, and a gravestone under 5 %. Without a resources reading it
-  cycles normal / high / low. A tap shows the next pose until the minute changes.
+- **Middle:** the Vault Boy mascot, centred on the screen in a 200 × 252 window (x 133–333, between the header line and the sun times; draw each pose centred in its 200 px cell), whose pose follows your body resources: flexing at 90 % or more, a thumbs up at 70–89 %, hands on hips at
+  50–69 %, a hand to the head at 30–49 %, bandaged at 10–29 %, and a gravestone under 10 %. Without a resources
+  reading it cycles normal / high / low. A tap shows the next pose until the minute changes.
 - **Right:** three readings stacked down one column, centred on the same axis, with short divider lines between
   them: the filled weather icon with today's high (▲) and low (▼) at the top (the icon is as tall as the two
   small temperature rows together), `TEMP` in the middle, then `NOTIF`, your notification count, at the bottom.
@@ -168,5 +168,5 @@ goal, sunrise/sunset and body resources all show. Heart rate shows `--`, so that
 - The accent colour on every part (before, the colours were fixed in the face)
 - The mascot tinted with the accent colour (it used to be a full-colour `c64` image). Its shading comes from
   luminance, so a very dark accent could make the dark suit hard to see; the fallback is to lighten the mascot's
-  cut-out (`lo`/`hi` in `mascot_cells()`)
+  cut-out (`cut` in `mascot_cells()`)
 - The status icons moved to the top (`top:20px`)
