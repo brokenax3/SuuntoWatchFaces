@@ -54,26 +54,27 @@ python make-mockup.py styles.json preview.png
 
 ### Images
 
-All white on transparent, with only 4 opacity levels so `alpha2bit` loses nothing; the soft parts (glow,
-screen) are dithered. Type is anti-aliased and gets a soft glow; the time digits, Blip and the screen also get
+All white on transparent, with only 4 opacity levels so `alpha2bit` loses nothing. Levels are rounded rather
+than dithered (a dotted dither pattern looked grainy on the watch); only the screen glow spreads its in-between
+levels over whole pixel rows. The whole layout is 8 % larger than the first version, scaled about the centre. Type is anti-aliased and gets a soft glow; the time digits, Blip and the screen also get
 scan lines (every third pixel row dimmer).
 
 | Image | Cells | Used for |
 | --- | --- | --- |
-| `bg-q.png` | 466 × 466 | The screen: glow in the middle fading to the edges, with scan lines (at most opacity 170) |
-| `big-q.png` | 10 × (64 × 95) | Time digits 0–9 (Oswald SemiBold, strong glow) |
-| `med-q.png` | 49 × (20 × 32) | Steps, heart rate, temperature, goal % (Oswald Medium, wide glyphs squeezed to the cell) |
-| `sml-q.png` | 49 × (15 × 24) | Date, labels, high/low, sun times (Oswald Regular) |
-| `wx-q.png` | 10 × (34 × 34) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
-| `bat-q.png` | 320 × 22 | Body resources bar: a full 160 px bar, then 160 px of nothing. It slides in a 160 px window (left = −(160 − resources px)), so the bar grows continuously, 1.6 px per % |
+| `bg-q.png` | 466 × 466 | The screen: glow in the middle fading to the edges, shaded with whole rows (scan lines) rather than a dotted pattern (at most opacity 170) |
+| `big-q.png` | 10 × (69 × 103) | Time digits 0–9 (Oswald SemiBold, strong glow) |
+| `med-q.png` | 49 × (22 × 35) | Steps, heart rate, temperature, goal % (Oswald Medium, wide glyphs squeezed to the cell) |
+| `sml-q.png` | 49 × (16 × 26) | Date, labels, high/low, sun times (Oswald Regular) |
+| `wx-q.png` | 10 × (37 × 37) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
+| `bat-q.png` | 346 × 24 | Body resources bar: a full 173 px bar, then 173 px of nothing. It slides in a 173 px window (left = −(173 − resources px)), so the bar grows continuously, 1.73 px per % |
 | `goal-q.png` | 11 × (102 × 16) | Step goal bar, 0–10 lit segments |
-| `bot-q.png` | 6 × (166 × 209) | Blip, solid with dark details: idle, waving, jumping, walking, asleep, tired |
+| `bot-q.png` | 6 × (179 × 226) | Blip, solid with dark details: idle, waving, jumping, walking, asleep, tired |
 
 `med-q.png` and `sml-q.png` cells: 0–9 digits, 10–35 A–Z, 36 `:`, 37 blank, 38 `-`, 39 degree sign, 40 `%`,
 41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block. In `wf.html` strings
 the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart, `@` walking figure, `#` block.
 
-**Size:** stored as alpha2bit the images take about 142 KB, about two and a half times DotMatrix's; the screen image alone is
+**Size:** stored as alpha2bit the images take about 157 KB, about three times DotMatrix's; the screen image alone is
 54 KB. If the face is slow or runs out of memory, delete the `<img id="crt" ...>` line in `wf.html` (and
 `bg-q.png` from the manifest) first: the face still works on the plain dark background.
 
@@ -96,7 +97,7 @@ background, frame lines and panels (`#041203` with `#1E6A16` edges) are `<div>`s
 | `/Outdoor/Sunrise/Today`, `/Outdoor/Sunset/Today` | Today's sunrise and sunset | Grid WF |
 | `/Activity/TrainingLab/StressBalance` | Body resources (0–1 or 0–100): the `RES` bar and Blip's pose | Grid WF, which labels it RES |
 | `/Hrv/RecoveryData` (`recovery`) | Fallback for body resources | Grid WF |
-| `/Activity/Move/-1/HeartRate/Current` | Heart rate | **Only in sports apps during exercise.** Experimental here |
+| `/Activity/Move/-1/HeartRate/Current` | Heart rate | Sports apps during exercise only. **On the Race S face it shows `--`**: it doesn't work here |
 
 **Heart rate:** no watch face seen so far reads heart rate, and DotMatrix found that an unknown data path can
 stop the rest of `onActivate`. So it is requested **last**: if the watch rejects it, only the heart rate stays at
@@ -134,12 +135,12 @@ window sits on the round screen, and every strip offset the script sets (at many
 several weather types) lands on a whole cell inside its strip. It also lists the data paths, the number of
 subscriptions (10) and the image memory.
 
+## Tried on the watch (Race S, 21 Dec 2026)
+
+It builds and runs. The inline green colours, the screen glow, date, steps, weather and today's high/low, step
+goal, sunrise/sunset and body resources all show. Heart rate shows `--`, so that path doesn't work in a face.
+
 ## Not tried on the watch yet
 
-- That the build accepts it, and whether the watch has room and speed for it: 71 image windows against DotMatrix's
-  42, and about 142 KB of images against about 50 KB for DotMatrix and 67 KB for Suunto's own Race 2 face
-- Inline colours on images, the full-screen screen image and background `<div>`
-- The heart rate path, and the forecast / sunrise / sunset / body resources paths on the Race S (seen working on a
-  Vertical 2 face). Body resources are requested after everything but heart rate, so if the watch rejects them,
-  only the bar stays empty and Blip falls back to standing, waving and walking
+- This larger version (about 157 KB of images)
 - The status icons moved to the top (`top:20px`)
