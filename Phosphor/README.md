@@ -15,7 +15,7 @@ at the edges, and Blip, a 1950s-style tin-toy robot of our own, in the middle.
 - **Middle:** Blip the robot: hand on hip on odd minutes, waving (with happy eyes) on even ones. A tap flips the pose.
 - **Right:** weather icon with today's high and low, `TEMP`, and `GOAL` (% of your daily step target) with a bar
 - **Bottom:** the next sunrise or sunset on the right (the other one, dimmer, in the middle), battery %, and a
-  10-segment `BAT` bar
+  continuous `BAT` bar in a thin frame
 - **Always-on display:** plain dim green time in the watch's own font, moved a little each minute (as DotMatrix)
 
 Package id `zwphos01`, app id `phosph01`, its own ids rather than an official face's, so it doesn't replace
@@ -60,7 +60,7 @@ scan lines (every third pixel row dimmer).
 | `med-q.png` | 49 × (20 × 32) | Steps, heart rate, temperature, goal % (Share Tech Mono) |
 | `sml-q.png` | 49 × (15 × 24) | Date, labels, high/low, sun times, battery % (Share Tech Mono) |
 | `wx-q.png` | 10 × (34 × 34) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
-| `bat-q.png` | 11 × (160 × 22) | Battery bar, 0–10 lit segments, unlit ones as faint outlines |
+| `bat-q.png` | 320 × 22 | Battery bar: a full 160 px bar, then 160 px of nothing. It slides in a 160 px window (left = −(160 − charge px)), so the bar grows continuously, 1.6 px per % |
 | `goal-q.png` | 11 × (102 × 16) | Step goal bar, 0–10 lit segments |
 | `bot-q.png` | 2 × (130 × 160) | Blip: hand on hip, waving |
 
@@ -98,6 +98,15 @@ stop the rest of `onActivate`. So it is requested **last**: if the watch rejects
 other than Hz (values under 5 are taken as Hz and multiplied by 60), adjust `onHr`.
 
 **Not available:** a UV index. No data path for it has turned up, so the face doesn't show one.
+
+## Power
+
+On AMOLED, only lit pixels draw power, roughly in proportion to their light. Measured on the mock-up, the screen
+glow (`bg-q.png`) is about **23 %** of the face's light; everything else is the type, Blip and the bars. The
+full face only shows for the seconds after you raise your wrist; the always-on view is plain dim time either way.
+So removing the glow cuts the display's light-dependent draw by about a quarter while the face is up, which
+over a day is likely too small to notice. The scan lines in the type and Blip *remove* light, so dropping them
+would use slightly more power, not less.
 
 ## Building and installing
 

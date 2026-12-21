@@ -216,13 +216,13 @@
     // ---------- BATTERY ----------
     function onBatt(v) {
       var p = raw(v);
-      if (bad(p) || +p < 0) { sml('b', 4, '--'); sty('#bar', 'left', '0px'); return; }
+      if (bad(p) || +p < 0) { sml('b', 4, '--'); sty('#bar', 'left', '-160px'); return; }
       p = +p;
       if (p <= 1) p = p * 100;
       if (p > 100) p = 100;
       p = Math.round(p);
       sml('b', 4, p + '%');
-      sty('#bar', 'left', (-160 * Math.round(p / 10)) + 'px');
+      sty('#bar', 'left', (-160 + Math.round(p * 1.6)) + 'px');   // continuous: 1.6 px per %
     }
 
     // ---------- HEART RATE (experimental) ----------
@@ -407,11 +407,16 @@
   <div style="left:256px; top:358px; width:15px; height:24px;"><img id="n4" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
   <div style="left:270px; top:358px; width:15px; height:24px;"><img id="n5" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
 
-  <!-- BATTERY BAR: label (dim) and 160 x 22 window onto bat-q.png, top 396 -->
+  <!-- BATTERY BAR: label (dim), a thin frame, and a 160 x 22 window onto bat-q.png (a full bar then empty space);
+       left = -(160 - charge px), so the bar grows continuously -->
   <div style="left:132px; top:398px; width:15px; height:24px;"><img id="a20" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
   <div style="left:146px; top:398px; width:15px; height:24px;"><img id="a21" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
   <div style="left:160px; top:398px; width:15px; height:24px;"><img id="a22" class="t-color" src="sml-q.png" style="left:-555px; color:#1C9A43;" /></div>
-  <div style="left:180px; top:396px; width:160px; height:22px;"><img id="bar" class="t-color" src="bat-q.png" style="color:#39FF6E;" /></div>
+  <div style="left:178px; top:397px; width:164px; height:1px; background-color:#1C9A43;"></div>
+  <div style="left:178px; top:418px; width:164px; height:1px; background-color:#1C9A43;"></div>
+  <div style="left:178px; top:397px; width:1px; height:22px; background-color:#1C9A43;"></div>
+  <div style="left:341px; top:397px; width:1px; height:22px; background-color:#1C9A43;"></div>
+  <div style="left:180px; top:396px; width:160px; height:22px;"><img id="bar" class="t-color" src="bat-q.png" style="left:-160px; color:#39FF6E;" /></div>
 
   <!-- TAP the robot to make it wave (a separate empty div on top, as DotMatrix's chart tap) -->
   <div style="left:192px; top:146px; width:130px; height:160px;" onTap="tapBot();"></div>

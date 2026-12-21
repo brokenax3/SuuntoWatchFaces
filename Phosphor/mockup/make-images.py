@@ -16,7 +16,7 @@ Writes into the folder above this one:
   med-q.png   medium font, cells 20 x 32, CHARS below
   sml-q.png   small font, cells 15 x 24, CHARS below
   wx-q.png    weather icons, cells 34 x 34: Suunto weather types 0-8, 9 = no data
-  bat-q.png   battery bar, cells 160 x 22: 0-10 lit segments, unlit segments faint
+  bat-q.png   battery bar, 320 x 22: a full 160 px bar, then 160 px of nothing
   goal-q.png  step goal bar, cells 102 x 16: 0-10 lit segments
   bot-q.png   Blip the robot, cells 130 x 160: 0 = hand on hip, 1 = waving
   bg-q.png    the screen: 466 x 466, centre glow fading to the edges, with scan lines
@@ -191,6 +191,14 @@ def bar(name, w, h, seg_w, gap, pad):
     save_strip(cells, name)
 
 
+def battery():
+    """One continuous bar: the left 160 px are the full bar, the right 160 px are empty. wf.html slides it inside
+    a 160 px window, so the lit part shows as long as the charge (left = -(160 - charge in px))."""
+    im, d = canvas(320, 22)
+    d.rectangle([2 * K, 5 * K, 157 * K, 17 * K - 1], fill=255)
+    save_strip([finish(down(im, 320, 22), 2, 0.7, True)], 'bat-q.png')
+
+
 # ---------- Blip: a 1950s tin-toy robot, our own design ----------
 def robot(waving):
     W, H = 130, 160
@@ -280,7 +288,7 @@ def main():
     text_strip('ShareTechMono-Regular.ttf', 30, 20, 32, 26, 'med-q.png', 2, 0.7)
     text_strip('ShareTechMono-Regular.ttf', 22, 15, 24, 19, 'sml-q.png', 2, 0.6)
     weather()
-    bar('bat-q.png', 160, 22, 13, 3, 2)
+    battery()
     bar('goal-q.png', 102, 16, 8, 2, 2)
     save_strip([robot(False), robot(True)], 'bot-q.png')
     save_strip([background()], 'bg-q.png')
