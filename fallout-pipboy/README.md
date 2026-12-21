@@ -104,7 +104,8 @@ colour is the black background. Preview it in another colour with
 
 The mascot is white on transparent like everything else, so it takes the accent colour too. It is cut out fully
 opaque (the dark line art of the source becomes transparent, so the outlines show as dark), which keeps the
-screen's scan lines from showing through it.
+screen's scan lines from showing through it. The gravestone pose uses a higher cut (`mascot_cells()`), so the
+small lettering on the stone stays legible once it is scaled to the cell.
 
 ## Data
 

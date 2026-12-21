@@ -317,9 +317,12 @@ def mascot_cells():
     each, bottom-aligned on a common baseline. The figure is fully opaque, so the screen's scan lines show
     only round it, never through it."""
     src = Image.open(os.path.join(HERE, 'mascot-strip.jpeg')).convert('RGB')
-    cut = 48                      # luminance above this is the figure; below it the black screen or an outline
-    lut = [255 if v > cut else 0 for v in range(256)]
-    figs = [src.crop(b).convert('L').point(lut) for b in MASCOT_BOXES]
+    # Luminance above the cut is the figure; below it the black screen or an outline. The gravestone (dead) uses
+    # a higher cut, so its small lettering stays legible once the pose is scaled down to the cell.
+    figs = []
+    for b, cut in zip(MASCOT_BOXES, (48, 48, 48, 48, 48, 78)):
+        lut = [255 if v > cut else 0 for v in range(256)]
+        figs.append(src.crop(b).convert('L').point(lut))
     scale = float(MASCOT_TOP) / max(f.height for f in figs)
     cells = []
     for f in figs:
