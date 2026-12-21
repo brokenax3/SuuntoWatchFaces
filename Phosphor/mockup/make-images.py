@@ -16,9 +16,10 @@ Writes into the folder above this one:
   med-q.png   medium font, cells 20 x 32, CHARS below
   sml-q.png   small font, cells 15 x 24, CHARS below
   wx-q.png    weather icons, cells 34 x 34: Suunto weather types 0-8, 9 = no data
-  bat-q.png   battery bar, 320 x 22: a full 160 px bar, then 160 px of nothing
+  bat-q.png   body resources bar, 320 x 22: a full 160 px bar, then 160 px of nothing
   goal-q.png  step goal bar, cells 102 x 16: 0-10 lit segments
-  bot-q.png   Blip the robot, cells 166 x 209: 0 idle, 1 waving, 2 jumping for joy, 3 walking, 4 asleep
+  bot-q.png   Blip the robot, cells 166 x 209: 0 idle, 1 waving, 2 jumping for joy, 3 walking, 4 asleep,
+              5 tired
   bg-q.png    the screen: 466 x 466, centre glow fading to the edges, with scan lines
 """
 import math
@@ -209,8 +210,8 @@ def battery():
 
 
 # ---------- Blip: a 1950s tin-toy robot, our own design, drawn solid with dark details ----------
-# Five poses in one strip (cells 166 x 209): 0 idle (hand on hip), 1 waving, 2 jumping for joy,
-# 3 walking, 4 asleep. Each is built from the same parts: a head (tilted per pose), a body, arms and legs
+# Six poses in one strip (cells 166 x 209): 0 idle (hand on hip), 1 waving, 2 jumping for joy,
+# 3 walking, 4 asleep, 5 tired. Each is built from the same parts: a head (tilted per pose), a body, arms and legs
 # given as point lists, and extras (motion lines, sparkles, Zzz).
 BW, BH = 156, 196      # drawing units
 OUT_W, OUT_H = 166, 209   # the cells, drawn about 6 % larger than the units
@@ -239,6 +240,10 @@ POSES = {
             left=[(42, 94), (32, 118), (34, 130)], lhand=(34, 136),
             right=[(114, 94), (124, 118), (122, 130)], rhand=(122, 136),
             legs=[[(64, 141), (62, 172)], [(92, 141), (94, 172)]], extras=['zzz']),
+    5: dict(dy=4, tilt=-9, eyes='tired', mouth='wobbly',
+            left=[(42, 94), (34, 120), (36, 134)], lhand=(36, 140),
+            right=[(114, 94), (122, 120), (120, 134)], rhand=(120, 140),
+            legs=[[(64, 141), (60, 168)], [(92, 141), (96, 168)]], extras=['sweat', 'droop']),
 }
 
 
@@ -254,7 +259,7 @@ def head(pose):
         getattr(dm, fn)([c * k for c in box], fill=255, **kw)
 
     # antenna (droops when asleep) with a ball, ear bolts, head
-    if pose['eyes'] == 'shut':
+    if pose['eyes'] in ('shut', 'tired'):
         both('line', (50, 34, 50, 22), width=3 * k)
         both('line', (50, 22, 60, 16), width=3 * k)
         both('ellipse', (56, 10, 68, 22))
@@ -270,6 +275,11 @@ def head(pose):
         if pose['eyes'] == 'open':
             dv.ellipse([(cx - 10) * k, 42 * k, (cx + 10) * k, 62 * k], fill=OFF)
             dv.ellipse([(cx - 2) * k, 48 * k, (cx + 7) * k, 57 * k], fill=ON)
+        elif pose['eyes'] == 'tired':
+            dv.ellipse([(cx - 10) * k, 42 * k, (cx + 10) * k, 62 * k], fill=OFF)
+            dv.ellipse([(cx - 3) * k, 51 * k, (cx + 5) * k, 59 * k], fill=ON)           # pupils low
+            dv.rectangle([(cx - 11) * k, 41 * k, (cx + 11) * k, 51 * k], fill=ON)       # heavy lids
+            dv.line([(cx - 10) * k, 51 * k, (cx + 10) * k, 51 * k], fill=OFF, width=2 * k)
         elif pose['eyes'] == 'happy':
             dv.arc([(cx - 10) * k, 45 * k, (cx + 10) * k, 67 * k], 200, 340, fill=OFF, width=3 * k)
         else:
@@ -282,6 +292,8 @@ def head(pose):
         dv.chord([28 * k, 58 * k, 72 * k, 82 * k], 0, 180, fill=OFF)
         for x in (38, 46, 54, 62):
             dv.line([x * k, 70 * k, x * k, 75 * k], fill=ON, width=k)
+    elif pose['mouth'] == 'wobbly':
+        dv.line([36 * k, 75 * k, 43 * k, 72 * k, 50 * k, 75 * k, 57 * k, 72 * k, 64 * k, 75 * k], fill=OFF, width=3 * k)
     else:
         dv.line([40 * k, 74 * k, 60 * k, 74 * k], fill=OFF, width=3 * k)
     if pose['tilt']:
@@ -350,6 +362,9 @@ def robot(n):
         elif e == 'speed':
             for y, x0 in ((100, 16), (114, 12), (128, 18)):
                 d.line([x0 * k, y * k, (x0 + 18) * k, y * k], fill=ON, width=2 * k)
+        elif e == 'sweat':
+            d.polygon(P(26, 44, 21, 56, 31, 56), fill=ON)
+            d.ellipse(P(21, 51, 31, 61), fill=ON)
         elif e == 'zzz':
             f = ImageFont.truetype(os.path.join(FONTS, 'Oswald-Variable.ttf'), 18 * k)
             f.set_variation_by_name('Bold')
@@ -379,7 +394,7 @@ def main():
     weather()
     battery()
     bar('goal-q.png', 102, 16, 8, 2, 2)
-    save_strip([robot(n) for n in range(5)], 'bot-q.png')
+    save_strip([robot(n) for n in range(6)], 'bot-q.png')
     save_strip([background()], 'bg-q.png')
 
 

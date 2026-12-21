@@ -1,6 +1,6 @@
 // Runs the onLoad and onActivate code of ../wf.html in Node with sample watch data and prints the
 // resulting styles (left / visibility per #id) as JSON. make-mockup.py draws them.
-// Usage: node run-face.js [HH:MM] [weatherType] [24h 0/1]
+// Usage: node run-face.js [HH:MM] [weatherType] [24h 0/1] [body resources %]
 var fs = require('fs'), path = require('path');
 var html = fs.readFileSync(path.join(__dirname, '..', 'wf.html'), 'utf8');
 function attr(name) {
@@ -8,11 +8,13 @@ function attr(name) {
   return html.substring(i + name.length + 2, j);
 }
 var args = process.argv.slice(2), hm = (args[0] || '11:09').split(':'), wxType = +(args[1] || 1), h24 = args[2] == null ? 1 : +args[2];
+var res = args[3] == null ? 62 : +args[3];
 var NOW = new Date(2026, 11, 21, +hm[0], +hm[1]).getTime();
 var DATA = {
   '/Dev/Time/LocalTime/Min': NOW,
   '/Activity/ActivityMonitor/StepsCount': { value: 4504 },
-  '/Device/Power/BatteryLevel': 65,
+  '/Activity/TrainingLab/StressBalance': { value: res / 100 },
+  '/Hrv/RecoveryData': { data: { recovery: res / 100 } },
   '/Weather/Current/ValidWeatherData.weatherType': wxType,
   '/Weather/Current/ValidWeatherData.temp': 301.55,                     // 28.4 C
   '/Outdoor/Sunrise/Today': new Date(2026, 11, 21, 7, 9).getTime(),
