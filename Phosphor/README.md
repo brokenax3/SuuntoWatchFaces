@@ -1,7 +1,7 @@
 # Phosphor watch face (Suunto Race S)
 
 A SuuntoPlus watch face for the Suunto Race S (466 × 466 AMOLED, display id `q`) that looks like an old
-CRT wrist computer in the accent colour you pick on the watch (green gives the phosphor look): glowing lime-green condensed type with scan lines, a screen that glows right out to the edge, and Blip, a 1950s-style tin-toy robot of our own, drawn solid like a cartoon, in the middle. The right-hand
+CRT wrist computer in the accent colour you pick on the watch (green gives the phosphor look): glowing condensed type with scan lines, a screen that glows right out to the edge, and Blip, a 1950s-style tin-toy robot of our own, drawn solid like a cartoon, in the middle. The right-hand
 readings sit straight on the screen, and the sun times in a dark framed panel below everything.
 
 ![Mock-up in four accent colours (green, orange, blue, purple) with body resources at 92 %, 62 %, 35 % and 15 %: Blip jumping, idle, tired and asleep](mockup/sample.png)
