@@ -17,6 +17,7 @@ var DATA = {
   '/Weather/Current/ValidWeatherData.temp': 301.55,                     // 28.4 C
   '/Outdoor/Sunrise/Today': new Date(2026, 11, 21, 7, 9).getTime(),
   '/Outdoor/Sunset/Today': new Date(2026, 11, 21, 19, 7).getTime(),
+  '/Settings/User/Target/Steps': 10000,
   '/Activity/Move/-1/HeartRate/Current': 1.12                          // Hz = 67 bpm
 };
 for (var i = 0; i < 12; i++) DATA['/Weather/Future/' + i + '.temp'] = 296.15 + 8 * Math.sin(i / 3);

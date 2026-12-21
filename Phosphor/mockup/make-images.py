@@ -7,13 +7,13 @@ scan lines: every third pixel row is drawn at opacity 170.
 
 Run with Python 3 and Pillow:  python make-images.py
 Writes into the folder above this one:
-  big-q.png   time digits 0-9, cells 68 x 116 (5 x 9 blocks of 12 px)
-  bcol-q.png  time colon, 24 x 116
+  big-q.png   time digits 0-9, cells 51 x 105 (5 x 9 blocks of 9 x 11 px)
   med-q.png   medium font (date), cells 26 x 34 (5 x 7 blocks of 4 px), CHARS below
   sml-q.png   small font (readouts), cells 19 x 25 (5 x 7 blocks of 3 px), CHARS below
   wx-q.png    weather icons, cells 34 x 34 (7 x 7 blocks of 4 px): Suunto weather types 0-8, 9 = no data
   bat-q.png   battery bar, cells 160 x 22: 0-10 lit segments, unlit segments faint
-  bot-q.png   the mascot (Blip the robot), cells 106 x 126: 0 = arms down, 1 = waving
+  goal-q.png  step goal bar, cells 102 x 16: 0-10 lit segments
+  bot-q.png   the mascot (Blip the robot), cells 126 x 150: 0 = arms down, 1 = waving
 """
 import os
 
@@ -146,15 +146,16 @@ def quantize(img):
 
 
 def glyph(rows, px, glow, scan, cell_w, cell_h, dim=None):
-    """One cell: blocks of px (minus a 1 px gap), glow of `glow` px at opacity 85, optional scan lines.
-    `dim` is an optional set of (x, y) blocks drawn at opacity 85 (unlit segments)."""
+    """One cell: blocks of px (or (width, height)) minus a 1 px gap, glow of `glow` px at opacity 85,
+    optional scan lines. `dim` is an optional list of rectangles drawn at opacity 85."""
+    pw, ph = px if isinstance(px, tuple) else (px, px)
     core = Image.new('L', (cell_w, cell_h), 0)
     d = ImageDraw.Draw(core)
     for y, row in enumerate(rows):
         for x, ch in enumerate(row):
             if ch == '#':
-                x0, y0 = glow + x * px, glow + y * px
-                d.rectangle([x0, y0, x0 + px - 2, y0 + px - 2], fill=255)
+                x0, y0 = glow + x * pw, glow + y * ph
+                d.rectangle([x0, y0, x0 + pw - 2, y0 + ph - 2], fill=255)
     if scan:
         pix = core.load()
         for yy in range(cell_h):
@@ -193,10 +194,8 @@ def strip(cells, name):
 
 
 def main():
-    # time digits: 12 px blocks, 4 px glow -> 68 x 116
-    strip([glyph(BIG[str(n)], 12, 4, True, 68, 116) for n in range(10)], 'big-q.png')
-    # colon: two 12 px blocks at rows 2 and 6
-    strip([glyph(['.', '.', '#', '.', '.', '.', '#', '.', '.'], 12, 4, True, 24, 116)], 'bcol-q.png')
+    # time digits (hours above minutes): tall 9 x 11 px blocks, 3 px glow -> 51 x 105
+    strip([glyph(BIG[str(n)], (9, 11), 3, True, 51, 105) for n in range(10)], 'big-q.png')
     # medium font: 4 px blocks, 3 px glow -> 26 x 34
     strip([glyph(from_values(c, 5), 4, 3, False, 26, 34) for c in CHARS7], 'med-q.png')
     # small font: 3 px blocks, 2 px glow -> 19 x 25
@@ -220,8 +219,25 @@ def main():
         c.putalpha(img)
         cells.append(c)
     strip(cells, 'bat-q.png')
-    # mascot: 5 px blocks, 3 px glow -> 106 x 126
-    strip([glyph(BOT0, 5, 3, True, 106, 126), glyph(BOT1, 5, 3, True, 106, 126)], 'bot-q.png')
+    # step goal bar: 10 segments of 8 x 12 with 2 px gaps, 2 px glow -> 102 x 16
+    cells = []
+    for lit in range(11):
+        img = Image.new('L', (102, 16), 0)
+        d = ImageDraw.Draw(img)
+        for s in range(10):
+            x0 = 2 + s * 10
+            d.rectangle([x0, 2, x0 + 7, 13], fill=255 if s < lit else 85)
+        halo = img.point(lambda v: 255 if v == 255 else 0).filter(ImageFilter.MaxFilter(5)).point(lambda v: 85 if v else 0)
+        a, h = img.load(), halo.load()
+        for yy in range(16):
+            for xx in range(102):
+                a[xx, yy] = max(a[xx, yy], h[xx, yy])
+        c = Image.new('RGBA', (102, 16), (255, 255, 255, 0))
+        c.putalpha(img)
+        cells.append(c)
+    strip(cells, 'goal-q.png')
+    # mascot: 6 px blocks, 3 px glow -> 126 x 150
+    strip([glyph(BOT0, 6, 3, True, 126, 150), glyph(BOT1, 6, 3, True, 126, 150)], 'bot-q.png')
 
 
 if __name__ == '__main__':

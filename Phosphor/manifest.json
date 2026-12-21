@@ -8,20 +8,78 @@
   "watchface": {
     "id": "zwphos01",
     "buildTarget": [
-      { "variant": "Porvoo", "isDefault": false },
-      { "variant": "Tianjin", "isDefault": false },
-      { "variant": "Ulsan", "isDefault": true },
-      { "variant": "Wismar", "isDefault": false }
+      {
+        "variant": "Porvoo",
+        "isDefault": false
+      },
+      {
+        "variant": "Tianjin",
+        "isDefault": false
+      },
+      {
+        "variant": "Ulsan",
+        "isDefault": true
+      },
+      {
+        "variant": "Wismar",
+        "isDefault": false
+      }
     ]
   },
   "modificationTime": 1797840000,
   "template": [
-    { "name": "wf.html", "displays": ["q"] },
-    { "name": "wf-lowp-q.html", "displays": ["q"] },
-    { "name": "wf-preview-q.html", "displays": ["q"] }
+    {
+      "name": "wf.html",
+      "displays": [
+        "q"
+      ]
+    },
+    {
+      "name": "wf-lowp-q.html",
+      "displays": [
+        "q"
+      ]
+    },
+    {
+      "name": "wf-preview-q.html",
+      "displays": [
+        "q"
+      ]
+    }
   ],
-  "image": [ { "name": "big-q.png", "type": "alpha2bit" }, { "name": "bcol-q.png", "type": "alpha2bit" }, { "name": "med-q.png", "type": "alpha2bit" }, { "name": "sml-q.png", "type": "alpha2bit" }, { "name": "wx-q.png", "type": "alpha2bit" }, { "name": "bat-q.png", "type": "alpha2bit" }, { "name": "bot-q.png", "type": "alpha2bit" } ],
+  "image": [
+    {
+      "name": "big-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "med-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "sml-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "wx-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "bat-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "goal-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "bot-q.png",
+      "type": "alpha2bit"
+    }
+  ],
   "complications": [],
-  "capabilityRequirements": ["feat_zappwf_v5"],
+  "capabilityRequirements": [
+    "feat_zappwf_v5"
+  ],
   "defaultTheme": "green"
 }
