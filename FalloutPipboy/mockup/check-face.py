@@ -20,7 +20,7 @@ problems, notes = [], []
 manifest = json.load(open(os.path.join(ROOT, 'manifest.json')))
 html = open(os.path.join(ROOT, 'wf.html'), encoding='utf8').read()
 
-# 1. manifest: templates and images exist, every image used is declared, complications empty
+# 1. manifest: templates and images exist, every image used is declared, every complication is imported
 for t in manifest['template']:
     if not os.path.exists(os.path.join(ROOT, t['name'])):
         problems.append('template missing: ' + t['name'])
@@ -28,13 +28,15 @@ declared = {i['name'] for i in manifest['image']}
 for i in manifest['image']:
     if not os.path.exists(os.path.join(ROOT, i['name'])):
         problems.append('image missing: ' + i['name'])
-used = set(re.findall(r'src="([a-z0-9-]+\.png)"', html)) - {'fullscreen-mask.png'}
+used = set(n for n in re.findall(r'src="([a-z0-9-]+\.png)"', html) if n != 'fullscreen-mask.png' and not n.startswith('cwf-'))   # the watch's own images
 for u in used - declared:
     problems.append('image used but not in manifest: ' + u)
 for u in declared - used:
     problems.append('image in manifest but not used: ' + u)
-if manifest.get('complications') != []:
-    problems.append('complications should be [] (DotMatrix: an unused one fails the build)')
+# every declared complication must be imported in wf.html, or the build fails
+for n, c in enumerate(manifest.get('complications', [])):
+    if '{@WF_COMPL %d}' % n not in html:
+        problems.append('complication %d (%s) is declared but wf.html has no <import src="{@WF_COMPL %d}" />' % (n, c.get('name'), n))
 
 # 2. ids: unique, not Suunto's own
 ids = re.findall(r'\bid="([^"]+)"', html)

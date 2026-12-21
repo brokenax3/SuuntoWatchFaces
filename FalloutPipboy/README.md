@@ -13,8 +13,8 @@ framed panel below everything.
 - **Left edge:** a column of scale ticks
 - **Top:** an arc over the date that fills from left to right with your steps, 20 pieces of 5 % of your daily
   step target each; system status icons; the date (`MON 21.12`); then `[24H]` / `[12H]` on the left, the
-  Vault-Tec emblem (the winged circle, from `mockup/vault-tec-logo.png`) in the middle and heart rate on the
-  right (experimental, see below), all three on one line, over a divider
+  Vault-Tec emblem (the winged circle, from `mockup/vault-tec-logo.png`) in the middle and a complication slot on the
+  right for heart rate (see below), all three on one line, over a divider
 - **Left:** steps, then the time in tall block digits, hours above minutes
 - **Middle:** the Vault Boy mascot, centred on the screen in a 200 × 252 window (x 133–333, between the header line and the sun times; draw each pose centred in its 200 px cell), whose pose follows your body resources: flexing at 90 % or more, a thumbs up at 70–89 %, hands on hips at
   50–69 %, a hand to the head at 30–49 %, bandaged at 10–29 %, and a gravestone under 10 %. Without a resources
@@ -40,7 +40,7 @@ face (`zw6qqp01`) is kept in `../ModernAnalog/`.
 
 | File | What it is |
 | --- | --- |
-| `manifest.json` | App type `watchface`, templates, images (all `alpha2bit`), empty `complications`, default theme green |
+| `manifest.json` | App type `watchface`, templates, images (all `alpha2bit`), one `w6` complication (heart rate, picked on the watch), default theme green |
 | `main.js` | Chooses the view (same as DotMatrix) |
 | `wf.html` | The face |
 | `wf-lowp-q.html` | Always-on view |
@@ -121,13 +121,16 @@ small lettering on the stone stays legible once it is scaled to the cell.
 | `/Outdoor/Sunrise/Today`, `/Outdoor/Sunset/Today` | Today's sunrise and sunset | Grid WF |
 | `/Activity/TrainingLab/StressBalance` | Body resources (0–1 or 0–100): the `RES` bar and the mascot's pose | Grid WF, which labels it RES |
 | `/Hrv/RecoveryData` (`recovery`) | Fallback for body resources | Grid WF |
-| `/Activity/Move/-1/HeartRate/Current` | Heart rate | Sports apps during exercise only. **On the Race S face it shows `--`**: it doesn't work here, so it is off (`HR_ON = 0` in `wf.html`) |
+| `/Activity/Move/-1/HeartRate/Current` | (not used) | Sports apps during exercise only. **On the Race S face it showed `--`**, so heart rate is now a complication |
 | (not known yet) | Notification count, `NOTIF` | No path for it has turned up in working faces. Set `NOTIF_PATH` at the top of the script in `wf.html` if you find one; it is requested last, so a wrong path only loses the count |
 
-**Heart rate:** no watch face seen so far reads heart rate, and DotMatrix found that an unknown data path can
-stop the rest of `onActivate`. So it is requested **last**: if the watch rejects it, only the heart rate stays at
-`--`. To leave it out, set `HR_ON = 0` at the top of `wf.html`'s `onLoad`. If the watch reports something
-other than Hz (values under 5 are taken as Hz and multiplied by 60), adjust `onHr`.
+**Heart rate:** a watch face's script can't read heart rate: the sports-app path only ever gave `--` here, and
+Suunto's own faces (Race 2, Modern analog) read no such data either. They show readings in **complications**,
+slots the watch fills and draws itself, which you choose on the watch. This face has one `w6` slot (the type
+Race 2 uses) where the heart rate was, declared in `manifest.json` and imported with
+`<import src="{@WF_COMPL 0}" />` in `wf.html`. It starts as `tsb` (a name Suunto's own manifests use, so the
+build accepts it); on the watch choose **Customize > Complications**, tap the slot and pick heart rate. The watch
+draws it in its own style, not the face's font. It doesn't show in the mock-up.
 
 **Not available:** a UV index. No data path for it has turned up, so the face doesn't show one.
 
@@ -178,7 +181,7 @@ the `apps.json` entry. To use the Modern analog slot instead, use `zw6qqp01` (se
 ## Checks
 
 `python mockup/check-face.py` checks what can be checked without the watch, using DotMatrix's findings: manifest
-images and templates match the files, `complications` is `[]`, ids are unique and don't clash with Suunto's parts,
+images and templates match the files, every complication is imported in `wf.html`, ids are unique and don't clash with Suunto's parts,
 the script has no regular expressions, bitwise operators, `toString()` or `isNaN`, every position is in px, every
 window sits on the round screen, and every strip offset the script sets (at many times of day, both clock modes,
 several weather types) lands on a whole cell inside its strip. It also lists the data paths, the number of

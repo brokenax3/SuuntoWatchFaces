@@ -44,7 +44,7 @@ def main(styles_path, out_path):
     def draw(sid, src, style, x, y, w, h, own_pos=False):
         s = st.get('#' + sid, {}) if sid else {}
         vis = s.get('visibility', 'HIDDEN' if 'visibility:hidden' in style.replace(' ', '') else 'VISIBLE')
-        if vis.upper() == 'HIDDEN':
+        if vis.upper() == 'HIDDEN' or src.startswith('cwf-'):   # cwf-: the watch's own customize-mode images
             return
         # inside a window, left is the strip offset; a standalone image's own left is its position
         left = float(s['left'][:-2]) if 'left' in s else (0.0 if own_pos else px(style, 'left'))

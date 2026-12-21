@@ -31,12 +31,9 @@
      setStyle only when a value changes (sty), and ids that don't clash with Suunto's imported parts. -->
 <uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
   onLoad="
-    // Heart rate isn't in the data paths seen in working watch faces. The path below is the one sports
-    // apps use during exercise. It is requested last, so if the watch rejects it only the heart rate is lost.
-    // Set to 0 to leave heart rate out. Off: on the Race S the path only ever gave --, and a request that can't
-    // be answered still costs time on every wake.
-    var HR_ON = 0;
-    var HR_PATH = '/Activity/Move/-1/HeartRate/Current';
+    // Heart rate: a watch face can't read it from a data path (the sports-app path only ever gave --), so it is
+    // a complication, the slot Suunto's own faces use: the watch draws it, and you pick heart rate for it under
+    // Customize > Complications. See HEART RATE below the header in the markup.
     // Notifications: no data path for the notification count has turned up in working faces yet, so the count
     // shows -- until one is set here. It is requested last of all, so a wrong path can only lose the count.
     var NOTIF_PATH = '';
@@ -274,14 +271,6 @@
       med('n', 4, x > 99 ? '99+' : '' + x);
     }
 
-    // ---------- HEART RATE (experimental) ----------
-    function onHr(v) {
-      var x = +raw(v);
-      if (!(x > 0)) { med('r', 4, '--*'); return; }
-      if (x < 5) x = x * 60;          // Suunto reports heart rate in Hz
-      med('r', 4, Math.round(x) + '*');
-    }
-
     function onTime(t) {
       var hr;
       now = t;
@@ -304,7 +293,6 @@
     med('w', 1, '@');
     if (!started) {
       started = 1;
-      med('r', 4, '--*');
       sml('u', 4, '{--');
       sml('l', 4, '}--');
       sml('sr', 6, '^--:--');
@@ -334,10 +322,6 @@
     $.subscribe('/Activity/TrainingLab/StressBalance', onRes);
     $.get('/Hrv/RecoveryData', onRec);
     $.subscribe('/Hrv/RecoveryData', onRec);
-    if (HR_ON) {
-      $.get(HR_PATH, onHr);
-      $.subscribe(HR_PATH, onHr);
-    }
     if (NOTIF_PATH != '') {
       $.get(NOTIF_PATH, onNotif);
       $.subscribe(NOTIF_PATH, onNotif);
@@ -393,14 +377,10 @@
   <div style="left:270px; top:30px; width:16px; height:26px;"><img id="d7" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
   <div style="left:285px; top:30px; width:16px; height:26px;"><img id="d8" class="t-color" src="sml-q.png" style="left:-592px;" /></div>
 
-  <!-- CLOCK MODE (24H / 12H), dim, left; HEART RATE: value + heart in 4 medium windows (22 x 35), right -->
+  <!-- CLOCK MODE (24H / 12H), dim, left (heart rate, on the right, is a complication: see below) -->
   <div style="left:83px; top:77px; width:16px; height:26px;"><img id="c0" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
   <div style="left:98px; top:77px; width:16px; height:26px;"><img id="c1" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
   <div style="left:113px; top:77px; width:16px; height:26px;"><img id="c2" class="t-color" src="sml-d-q.png" style="left:-592px;" /></div>
-  <div style="left:310px; top:72px; width:22px; height:35px;"><img id="r0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:331px; top:72px; width:22px; height:35px;"><img id="r1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:352px; top:72px; width:22px; height:35px;"><img id="r2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:373px; top:72px; width:22px; height:35px;"><img id="r3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
 
   <!-- STEPS: walking figure + 5 digits, medium font -->
   <div style="left:37px; top:118px; width:22px; height:35px;"><img id="w0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
@@ -422,6 +402,15 @@
 
   <!-- VAULT-TEC: the emblem, centred under the date, on the header line between [24H] and the heart rate -->
   <div style="left:179px; top:72px; width:108px; height:36px;"><img id="vtl" class="t-color" src="vt-q.png" style="" /></div>
+
+  <!-- HEART RATE: complication 0, a w6 slot like the two in Suunto's Race 2 face, where the heart rate reading was.
+       The watch draws it in its own style. Pick Heart rate for it on the watch: Customize > Complications.
+       In customize mode (viewMode 3) the slot is outlined and a tap opens its list, as in Suunto's faces. -->
+  <div class="cc-w6" style="left:300px; top:66px;"><import src="{@WF_COMPL 0}" /></div>
+  <:if test="{?viewMode}+0 == 3">
+    <img id="cc-0" src="cwf-cc-w6-hl.png" style="left:298px; top:64px;" />
+    <div class="cc-w6" style="left:300px; top:66px;" onTap="custComp(0);"></div>
+  </:if>
 
   <!-- MASCOT: 200 x 252 window onto bot-q.png (6 poses), centred on the screen (x 133-333), filling the gap between
        the header line and the sun times -->

@@ -89,7 +89,19 @@
       "type": "alpha2bit"
     }
   ],
-  "complications": [],
+  "complications": [
+    {
+      "name": "tsb",
+      "type": "w6",
+      "coordinates": [
+        {
+          "display": "q",
+          "x": 300,
+          "y": 66
+        }
+      ]
+    }
+  ],
   "capabilityRequirements": [
     "feat_zappwf_v5"
   ],
