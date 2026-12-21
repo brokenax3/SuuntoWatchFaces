@@ -10,16 +10,18 @@ readings sit straight on the screen, and the sun times in a dark framed panel be
 *Mock-up drawn by `mockup/make-mockup.py` from the face's own code and sample data, not a photo of the watch.*
 
 - **Left edge:** a column of scale ticks
-- **Top:** system status icons, the date (`MON 21.12`), then the clock mode (`24H` / `12H`) on the left and
-  heart rate on the right (experimental, see below), above a thin header line
+- **Top:** an arc over the date that fills from left to right with your steps, 20 pieces of 5 % of your daily
+  step target each; system status icons; the date (`MON 21.12`); then `[24H]` / `[12H]` on the left and heart
+  rate on the right (experimental, see below), over a divider
 - **Left:** steps, then the time in tall block digits, hours above minutes
 - **Middle:** Blip the robot, centred on the screen in a 200 × 252 window (x 133–333, between the header line and the sun times; draw each pose centred in its 200 px cell), whose pose follows your body resources: waving or jumping for joy at 75 % or more,
   idle or walking at 50–74 %, tired (heavy eyelids, a drooping antenna, a bead of sweat) at 25–49 %, and asleep
   under 25 %. Without a resources reading it stands, waves and walks in turn. A tap shows the next pose until the
   minute changes.
-- **Right:** weather icon with today's high and low, `TEMP`, and `GOAL` (% of your daily step target) with a bar
-- **Bottom:** sunrise (arrow up) and sunset (arrow down) side by side in a framed panel below the clock, Blip and
-  the readings, then a continuous `RES` bar for your body resources in a thin frame
+- **Right:** a filled weather icon with today's high (▲) and low (▼), `TEMP`, a divider, then `NOTIF`: your
+  notification count, which shows `--` until a data path for it is known (see Data)
+- **Bottom:** sunrise (arrow up) and sunset (arrow down) side by side in a dark box edged with corner brackets,
+  then the `RES` bar for your body resources: 10 segments, one per 10 %, in a thin frame
 - **Always-on display:** plain time in the theme colour and the watch's own font, moved a little each minute (as DotMatrix)
 
 Package id `zwphos01`, app id `phosph01`, its own ids rather than an official face's, so it doesn't replace
@@ -62,19 +64,20 @@ scan lines (every third pixel row dimmer).
 
 | Image | Cells | Used for |
 | --- | --- | --- |
-| `bg-q.png` | 466 × 466 | The screen: faint scan lines (every 4th pixel row in the middle, every 8th further out, none at the edge) at opacity 1/3, with every fixed dim part baked in one level below the bright text: header line, scale ticks, sun frame, RES frame, the `TEMP`, `GOAL` and `RES` labels and the walking figure. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
+| `bg-q.png` | 466 × 466 | The screen: faint scan lines (every 4th pixel row in the middle, every 8th further out, none at the edge) at opacity 1/3, with every fixed part baked in: the dim step arc and its end ticks, the `[24H]` brackets, the dividers, the sun box's corner brackets, the `RES` frame, the scale ticks and the `TEMP`, `NOTIF` and `RES` labels. Their places are in `mockup/screen-layout.json`, written with `wf.html` |
 | `big-q.png` | 10 × (69 × 103) | Time digits 0–9 (Oswald SemiBold, thin glow, no scan lines) |
-| `med-q.png` | 49 × (22 × 35) | Steps, heart rate, temperature, goal % (Oswald Medium, wide glyphs squeezed to the cell) |
+| `med-q.png` | 51 × (22 × 35) | Steps, heart rate, temperature, notifications (Oswald Medium, wide glyphs squeezed to the cell) |
 | `sml-q.png` | 49 × (16 × 26) | Date, today's high, sun times (Oswald Regular) |
 | `sml-d-q.png` | 49 × (16 × 26) | `sml-q.png` one alpha level dimmer, for `24H`/`12H` and today's low |
-| `wx-q.png` | 10 × (37 × 37) | Weather types 0–8 (same drawings as DotMatrix), 9 = no data |
-| `bat-q.png` | 220 × 24 | Body resources bar: a full 110 px bar, then 110 px of nothing. It slides in a 110 px window (left = −(110 − resources px)), so the bar grows continuously, 1.1 px per %. The RES row is centred and narrower than the sun row, since the circle narrows there |
-| `goal-q.png` | 6 × (82 × 16) | Step goal bar, 0–5 lit segments, one per 20 % |
+| `wx-q.png` | 10 × (37 × 37) | Filled weather icons, types 0–8 (sun, sun behind a cloud, cloud, two clouds, shower, rain, storm, snow, mist), 9 = no data |
+| `bat-q.png` | 11 × (110 × 24) | Body resources bar: 0–10 of 10 segments lit, the rest as dim blocks |
+| `arc-q.png` | 20 × (24 × 24) | The step arc's bright pieces; each window sits on its piece of the arc (places in `mockup/screen-layout.json`) and is shown or hidden |
 | `bot-q.png` | 6 × (200 × 252) | The mascot, one pose per cell: idle, waving, jumping, walking, asleep, tired. `make-images.py` never writes it; it draws Blip, solid with dark details, to `mockup/blip-q.png`, so copy that over to use Blip |
 
 `med-q.png` and `sml-q.png` cells: 0–9 digits, 10–35 A–Z, 36 `:`, 37 blank, 38 `-`, 39 degree sign, 40 `%`,
-41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block. In `wf.html` strings
-the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart, `@` walking figure, `#` block.
+41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block, 49 triangle up,
+50 triangle down. In `wf.html` strings the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart,
+`@` walking figure, `#` block, `{` triangle up, `}` triangle down.
 
 **Size:** stored as alpha2bit the images take about 159 KB, about three times DotMatrix's; the screen image alone is
 54 KB. If the face is slow or runs out of memory, delete the `<img id="crt" ...>` line in `wf.html` (and
@@ -85,7 +88,7 @@ the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart, `@`
 Every image has class `t-color` and no colour of its own, so the accent colour you pick for the face on the watch
 colours all of it (green gives the phosphor look; the default theme is green). The images are white, so a part
 can't take a second colour: the dim parts are dim in the images instead. Fixed ones (lines, frames, ticks, labels,
-the walking figure) are baked into `bg-q.png`, and changing dim text uses `sml-d-q.png`. The only `<div>` with a
+the step arc) are baked into `bg-q.png`, and changing dim text uses `sml-d-q.png`. The only `<div>` with a
 colour is the black background. Preview it in another colour with
 `python make-mockup.py styles.json preview.png FF8A1F`.
 
@@ -94,14 +97,15 @@ colour is the black background. Preview it in another colour with
 | Path | Used for | Seen working in |
 | --- | --- | --- |
 | `/Dev/Time/LocalTime/Min` | Time, date, Blip's pose | DotMatrix |
-| `/Activity/ActivityMonitor/StepsCount` | Steps, goal % | DotMatrix |
-| `/Settings/User/Target/Steps` | Daily step target, for the goal % and bar | Grid WF |
+| `/Activity/ActivityMonitor/StepsCount` | Steps, and the step arc | DotMatrix |
+| `/Settings/User/Target/Steps` | Daily step target, for the step arc | Grid WF |
 | `/Weather/Current/ValidWeatherData.weatherType` / `.temp` | Weather icon, temperature | DotMatrix |
 | `/Weather/Future/0` … `11.temp` | Today's high / low (with the current temperature), refreshed each hour, one request at a time | A community face (Grid WF for the Vertical 2) |
 | `/Outdoor/Sunrise/Today`, `/Outdoor/Sunset/Today` | Today's sunrise and sunset | Grid WF |
 | `/Activity/TrainingLab/StressBalance` | Body resources (0–1 or 0–100): the `RES` bar and Blip's pose | Grid WF, which labels it RES |
 | `/Hrv/RecoveryData` (`recovery`) | Fallback for body resources | Grid WF |
 | `/Activity/Move/-1/HeartRate/Current` | Heart rate | Sports apps during exercise only. **On the Race S face it shows `--`**: it doesn't work here |
+| (not known yet) | Notification count, `NOTIF` | No path for it has turned up in working faces. Set `NOTIF_PATH` at the top of the script in `wf.html` if you find one; it is requested last, so a wrong path only loses the count |
 
 **Heart rate:** no watch face seen so far reads heart rate, and DotMatrix found that an unknown data path can
 stop the rest of `onActivate`. So it is requested **last**: if the watch rejects it, only the heart rate stays at

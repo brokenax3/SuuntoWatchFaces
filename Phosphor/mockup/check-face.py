@@ -108,10 +108,7 @@ for hm in ('00:00', '06:40', '09:59', '11:09', '12:34', '15:02', '19:07', '23:30
                 x, y, w, h, src = windows[wid]
                 off = -float(props['left'][:-2])
                 sw = Image.open(os.path.join(ROOT, src)).width
-                if wid == 'bar':
-                    ok = 0 <= off <= 110
-                else:
-                    ok = off >= 0 and off + w <= sw and off % w == 0
+                ok = off >= 0 and off + w <= sw and off % w == 0
                 if not ok:
                     bad_offsets.add('%s -> %s' % (wid, props['left']))
 # the mascot strip must be 6 cells the size of its window

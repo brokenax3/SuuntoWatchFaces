@@ -16,8 +16,8 @@ Writes into the folder above this one:
   med-q.png   medium font, cells 22 x 35, CHARS below
   sml-q.png   small font, cells 16 x 26, CHARS below
   wx-q.png    weather icons, cells 37 x 37: Suunto weather types 0-8, 9 = no data
-  bat-q.png   body resources bar, 220 x 24: a full 110 px bar, then 110 px of nothing
-  goal-q.png  step goal bar, cells 82 x 16: 0-5 lit segments
+  bat-q.png   body resources bar, 11 cells of 110 x 24: 0-10 of 10 segments lit
+  arc-q.png   the step arc's 20 bright pieces, cells 24 x 24 (their places are in screen-layout.json)
   blip-q.png  Blip the robot, cells 200 x 252, written to mockup/ (never over ../bot-q.png, which may hold your own
               mascot; copy it there to use Blip): 0 idle, 1 waving, 2 jumping for joy, 3 walking, 4 asleep,
               5 tired
@@ -37,23 +37,10 @@ K = 4   # supersampling
 
 # Cells of med-q.png and sml-q.png (keep in step with CH in wf.html):
 # 0-9 digits, 10-35 A-Z, 36 ':', 37 blank, 38 '-', 39 degree, 40 '%', 41 '/', 42 '>', 43 '.',
-# 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block
+# 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block, 49 triangle up, 50 triangle down
 CHARS = list('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ') + [':', ' ', '-', 'deg', '%', '/', '>', '.',
-                                                         'up', 'down', 'heart', 'walk', 'block']
+                                                         'up', 'down', 'heart', 'walk', 'block', 'tri_up', 'tri_down']
 
-# 7 x 7 weather icons, 64 = leftmost column (same drawings as DotMatrix/mockup/make-digits.ps1)
-WX = [
-    [8, 34, 28, 93, 28, 34, 8],        # 0 clear
-    [32, 112, 38, 15, 63, 127, 0],     # 1 few clouds
-    [0, 0, 24, 62, 127, 127, 0],       # 2 scattered clouds
-    [0, 6, 15, 48, 124, 126, 0],       # 3 broken clouds
-    [24, 62, 127, 127, 0, 36, 0],      # 4 shower rain
-    [24, 62, 127, 127, 0, 85, 85],     # 5 rain
-    [24, 62, 127, 127, 12, 24, 8],     # 6 thunderstorm
-    [8, 42, 28, 127, 28, 42, 8],       # 7 snow
-    [0, 127, 0, 127, 0, 127, 0],       # 8 mist
-    [0, 0, 0, 54, 0, 0, 0],            # 9 no data
-]
 
 # ---------- the CRT treatment ----------
 ROW_ORDER = [0, 2, 1, 3]   # threshold order of the rows in each group of 4 (screen glow only)
@@ -130,14 +117,29 @@ def symbol(d, name, x0, y0, s, stroke):
             pts.append((x0 + s / 2 + hx / 34.0 * s, y0 + s * 0.42 - hy / 34.0 * s))
         d.polygon(pts, fill=255)
     elif name == 'walk':
+        # a walker mid-stride, drawn with round-ended strokes: head, leaning body, swinging arms, long legs
         u = s / 10.0
-        d.ellipse([x0 + 4.2 * u, y0, x0 + 6.4 * u, y0 + 2.2 * u], fill=255)
-        d.line([x0 + 5.2 * u, y0 + 2.4 * u, x0 + 4.4 * u, y0 + 6 * u], fill=255, width=stroke)
-        d.line([x0 + 2.4 * u, y0 + 4.8 * u, x0 + 4.9 * u, y0 + 3.2 * u, x0 + 7.2 * u, y0 + 5 * u], fill=255, width=stroke)
-        d.line([x0 + 4.4 * u, y0 + 6 * u, x0 + 2.6 * u, y0 + 10 * u], fill=255, width=stroke)
-        d.line([x0 + 4.4 * u, y0 + 6 * u, x0 + 6.4 * u, y0 + 8 * u, x0 + 6.8 * u, y0 + 10 * u], fill=255, width=stroke)
+        st = int(stroke * 1.15)
+        def seg(*pts):
+            pts = [(x0 + a * u, y0 + b * u) for a, b in pts]
+            d.line(pts, fill=255, width=st, joint='curve')
+            for px, py in (pts[0], pts[-1]):
+                d.ellipse([px - st / 2, py - st / 2, px + st / 2, py + st / 2], fill=255)
+        d.ellipse([x0 + 4.6 * u, y0 - 0.2 * u, x0 + 6.8 * u, y0 + 2.0 * u], fill=255)    # head
+        seg((5.4, 2.9), (4.8, 6.0))                     # body
+        seg((5.3, 3.6), (3.4, 5.0), (2.6, 6.4))         # back arm
+        seg((5.3, 3.6), (6.6, 5.0), (7.8, 5.4))         # front arm
+        seg((4.8, 6.0), (3.6, 8.0), (2.4, 9.8))         # back leg
+        seg((4.8, 6.0), (6.0, 7.8), (6.4, 9.8))         # front leg
     elif name == 'block':
         d.rectangle([x0 + s * 0.1, y0, x0 + s * 0.9, y0 + s], fill=255)
+    elif name in ('tri_up', 'tri_down'):
+        cx, h = x0 + s / 2, s * 0.55
+        top = y0 + (s - h) / 2
+        if name == 'tri_up':
+            d.polygon([(cx, top), (cx - s * 0.36, top + h), (cx + s * 0.36, top + h)], fill=255)
+        else:
+            d.polygon([(cx, top + h), (cx - s * 0.36, top), (cx + s * 0.36, top)], fill=255)
 
 
 def text_strip(size, variation, cell_w, cell_h, baseline, name, glow, strength):
@@ -177,47 +179,114 @@ def big_digits():
     save_strip(cells, 'big-q.png')
 
 
+def cloud(d, cx, cy, w):
+    """A filled cloud w wide (supersampled px), its flat base on y = cy."""
+    r1, r2, r3 = w * 0.2, w * 0.27, w * 0.17
+    d.ellipse([cx - w * 0.5, cy - 2 * r1, cx - w * 0.5 + 2 * r1, cy], fill=255)
+    d.ellipse([cx - w * 0.28, cy - 2 * r2 - w * 0.12, cx - w * 0.28 + 2 * r2, cy - w * 0.12], fill=255)
+    d.ellipse([cx + w * 0.5 - 2 * r3 - w * 0.02, cy - 2 * r3 - w * 0.06, cx + w * 0.5 - w * 0.02, cy - w * 0.06], fill=255)
+    d.rounded_rectangle([cx - w * 0.5 + r1 * 0.4, cy - r1 * 1.3, cx + w * 0.5 - w * 0.03, cy], radius=r1 * 0.9, fill=255)
+
+
+def sun(d, cx, cy, r, rays=True):
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255)
+    if rays:
+        for i in range(8):
+            a = math.pi * i / 4
+            d.line([cx + math.cos(a) * r * 1.45, cy + math.sin(a) * r * 1.45,
+                    cx + math.cos(a) * r * 2.0, cy + math.sin(a) * r * 2.0], fill=255, width=int(1.8 * K))
+
+
 def weather():
-    cells = []
-    for icon in WX:
+    """Filled weather icons in 37 x 37 cells: 0 clear, 1 few clouds, 2 scattered clouds, 3 broken clouds,
+    4 shower rain, 5 rain, 6 thunderstorm, 7 snow, 8 mist, 9 no data. Where one shape sits in front of another,
+    a thin dark gap is cut round the front one."""
+    from PIL import ImageChops
+    k = K
+
+    def layer(fn):
         im, d = canvas(37, 37)
-        for row in range(7):
-            for col in range(7):
-                if (icon[row] >> (6 - col)) & 1:
-                    x0, y0 = (3.2 + col * 4.3) * K, (3.2 + row * 4.3) * K
-                    d.rounded_rectangle([x0, y0, x0 + 3.3 * K, y0 + 3.3 * K], radius=K, fill=255)
+        fn(d)
+        return im
+
+    def front(back, fore, gap=2):
+        halo = fore.filter(ImageFilter.MaxFilter(2 * gap * k + 1))
+        return ImageChops.lighter(ImageChops.subtract(back, halo), fore)
+
+    cells = []
+    for t in range(10):
+        if t == 0:
+            im = layer(lambda d: sun(d, 18.5 * k, 18.5 * k, 7 * k))
+        elif t in (1, 4):
+            cy = 29 if t == 1 else 24
+            im = front(layer(lambda d: sun(d, 24 * k, 12 * k, 5.2 * k)), layer(lambda d: cloud(d, 16 * k, cy * k, 26 * k)))
+        elif t == 3:
+            im = front(layer(lambda d: cloud(d, 23 * k, 18 * k, 20 * k)), layer(lambda d: cloud(d, 16 * k, 29 * k, 27 * k)))
+        elif t in (2, 5, 6, 7):
+            im = layer(lambda d: cloud(d, 17.5 * k, (28 if t == 2 else 22) * k, 28 * k))
+        elif t == 8:
+            def mist(d):
+                for i, (a0, b0) in enumerate(((8, 29), (4, 33), (8, 29))):
+                    y = (11 + 7 * i) * k
+                    d.rounded_rectangle([a0 * k, y, b0 * k, y + 3 * k], radius=1.5 * k, fill=255)
+            im = layer(mist)
+        else:
+            im = layer(lambda d: d.rounded_rectangle([11 * k, 17 * k, 26 * k, 20 * k], radius=1.5 * k, fill=255))
+        if t in (4, 5):                           # rain: slanted drops under the cloud
+            xs = (10, 17, 24) if t == 5 else (11, 18)
+            im = ImageChops.lighter(im, layer(lambda d: [d.line([(x + 2) * k, 26 * k, x * k, 33 * k], fill=255, width=int(2.2 * k)) for x in xs]))
+        if t == 6:                                # lightning bolt over the cloud's lower edge
+            bolt = layer(lambda d: d.polygon([(19 * k, 15 * k), (24 * k, 15 * k), (20.5 * k, 23 * k), (24.5 * k, 23 * k),
+                                              (14 * k, 35 * k), (17 * k, 25 * k), (13.5 * k, 25 * k)], fill=255))
+            im = front(im, bolt, 1)
+        if t == 7:                                # snow: dots under the cloud
+            im = ImageChops.lighter(im, layer(lambda d: [d.ellipse([x * k - 1.6 * k, y * k - 1.6 * k, x * k + 1.6 * k, y * k + 1.6 * k], fill=255)
+                                                          for x, y in ((10, 27), (18, 30), (26, 27), (14, 34), (22, 34))]))
         cells.append(finish(down(im, 37, 37), 1, 0.5, False))
     save_strip(cells, 'wx-q.png')
 
 
-def bar(name, w, h, seg_w, gap, pad, n=5):
-    """n + 1 cells: 0-n lit segments with a glow; unlit segments as faint outlines."""
+def battery():
+    """Body resources: 10 segments in a 110 x 24 window, 11 cells (0-10 lit). Unlit segments stay as dim blocks."""
+    n, seg, gap, pad = 10, 9, 2, 2
     cells = []
     for lit in range(n + 1):
-        im, d = canvas(w, h)
-        for s in range(lit):
-            x0 = pad + s * (seg_w + gap)
-            d.rounded_rectangle([x0 * K, pad * K, (x0 + seg_w) * K - 1, (h - pad) * K - 1], radius=K, fill=255)
-        cell = finish(down(im, w, h), 2, 0.7, False)
+        im, d = canvas(110, 24)
+        for i in range(lit):
+            x0 = pad + i * (seg + gap)
+            d.rectangle([x0 * K, 5 * K, (x0 + seg) * K - 1, 19 * K - 1], fill=255)
+        cell = finish(down(im, 110, 24), 1, 0.5, False)
         a = cell.getchannel('A')
         al = a.load()
-        for s in range(lit, n):
-            x0 = pad + s * (seg_w + gap)
-            for x in range(x0, x0 + seg_w):
-                for y in range(pad, h - pad):
-                    if y in (pad, h - pad - 1) or x in (x0, x0 + seg_w - 1):
-                        al[x, y] = max(al[x, y], 85)
+        for i in range(lit, n):
+            x0 = pad + i * (seg + gap)
+            for x in range(x0, x0 + seg):
+                for y in range(5, 19):
+                    al[x, y] = max(al[x, y], 85)
         cell.putalpha(a)
         cells.append(cell)
-    save_strip(cells, name)
+    save_strip(cells, 'bat-q.png')
 
 
-def battery():
-    """One continuous bar: the left 110 px are the full bar, the right 110 px are empty. wf.html slides it inside
-    a 110 px window, so the lit part shows as long as the value (left = -(110 - value in px))."""
-    im, d = canvas(220, 24)
-    d.rectangle([2 * K, 5 * K, 107 * K, 19 * K - 1], fill=255)
-    save_strip([finish(down(im, 220, 24), 2, 0.7, True)], 'bat-q.png')
+def arc_strip():
+    """The step arc's bright pieces, one 24 x 24 cell each, drawn where screen-layout.json puts their windows."""
+    import json
+    arc = json.load(open(os.path.join(HERE, 'screen-layout.json')))['arc']
+    cs, n = arc['cell'], arc['n']
+    cells = []
+    for i, (wx, wy) in enumerate(arc['wins']):
+        im, d = canvas(cs, cs)
+        a0 = arc['a0'] + (arc['a1'] - arc['a0']) * i / float(n)
+        a1 = arc['a0'] + (arc['a1'] - arc['a0']) * (i + 1) / float(n)
+        lo, hi = min(a0, a1) - 0.4, max(a0, a1) + 0.4       # a little overlap, so the pieces join without seams
+        pts, steps = [], 12
+        for rr, rng in ((arc['r'] + arc['w'] / 2.0, range(steps + 1)), (arc['r'] - arc['w'] / 2.0, range(steps, -1, -1))):
+            for j in rng:
+                a = math.radians(lo + (hi - lo) * j / steps)
+                pts.append(((arc['cx'] + rr * math.cos(a) - wx) * K, (arc['cy'] - rr * math.sin(a) - wy) * K))
+        d.polygon(pts, fill=255)
+        cells.append(finish(down(im, cs, cs), 0, 0, False))
+    save_strip(cells, 'arc-q.png')
 
 
 # ---------- Blip: a 1950s tin-toy robot, our own design, drawn solid with dark details ----------
@@ -411,6 +480,22 @@ def background():
         for yy in range(y, y + h):
             for xx in range(x, x + w):
                 q[xx, yy] = 0
+    arc = lay['arc']                                    # the step arc, dim, with a tick at each end
+    for y in range(S):
+        for x in range(S):
+            dx, dy = x + 0.5 - arc['cx'], arc['cy'] - (y + 0.5)
+            rr = math.hypot(dx, dy)
+            a = math.degrees(math.atan2(dy, dx))
+            if abs(rr - arc['r']) <= arc['w'] / 2.0 and min(arc['a0'], arc['a1']) <= a <= max(arc['a0'], arc['a1']):
+                q[x, y] = max(q[x, y], 1)
+    for a in (arc['a0'], arc['a1']):
+        t = math.radians(a)
+        for j in range(int(arc['r'] - 12) * 4, int(arc['r'] + arc['w'] / 2.0) * 4):
+            rr = j / 4.0
+            for o in (-0.6, 0.0, 0.6):
+                x = arc['cx'] + rr * math.cos(t) + o * math.sin(t)
+                y = arc['cy'] - rr * math.sin(t) + o * math.cos(t)
+                q[int(x), int(y)] = max(q[int(x), int(y)], 2)
     for x, y, w, h, level in lay['lines']:
         for yy in range(y, y + h):
             for xx in range(x, x + w):
@@ -445,7 +530,7 @@ def main():
     text_strip(23, 'Regular', 16, 26, 22, 'sml-q.png', 1, 0.45)
     weather()
     battery()
-    bar('goal-q.png', 82, 16, 14, 2, 2)
+    arc_strip()
     save_strip([robot(n) for n in range(6)], 'blip-q.png', HERE)   # not bot-q.png: that is the face's mascot
     dim_copy('sml-q.png', 'sml-d-q.png')
     save_strip([background()], 'bg-q.png')
