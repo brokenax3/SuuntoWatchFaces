@@ -7,20 +7,20 @@
                   high, hands on hips when normal, slumped when low, bandaged when critical, a gravestone when
                   nearly empty; a tap shows the next pose
        look       an old green CRT: glowing Monofonto terminal type, scan lines, a screen that fades at the edges
-       right      three same-size readings on a slight arc: weather icon + high/low, TEMP, then NOTIF
+       right      weather icon (as tall as the high+low rows) + high/low, TEMP and NOTIF, with short dividers
        bottom     sunrise and sunset side by side in a bracketed box, then the body resources (RES) bar in 10 segments
 
      Drawn like DotMatrix: image strips slid inside small clipping windows with setStyle('#id', 'left', ...),
      no canvases. All strips are white alpha2bit images made by mockup/make-images.py:
        big-q.png  time digits 0-9, cells 69 x 103      med-q.png  medium font, cells 22 x 35
        sml-q.png  small font, cells 16 x 26              sml-d-q.png the same, one level dimmer
-       wx-q.png   weather icons, cells 37 x 37 (0-8, 9 = no data)
+       wx-q.png   weather icons, cells 70 x 70 (0-8, 9 = no data), as tall as the two temperature rows
        bat-q.png  body resources bar, 11 cells of 110 x 24 (0-10 segments)
        arc-q.png  the step arc's 20 bright pieces, cells 24 x 24
        vt-q.png   the Vault-Tec emblem, cells 108 x 36, in the header
        bot-q.png  the mascot, cells 200 x 252 (0 full, 1 high, 2 normal, 3 low, 4 critical, 5 dead)
-       bg-q.png   the screen glow with scan lines, plus the dim step arc, lines, frames, ticks and the
-                  TEMP/NOTIF/RES labels baked in, 466 x 466 (their places are in mockup/screen-layout.json)
+       bg-q.png   the screen glow with scan lines (cleared behind the mascot), plus the dim step arc, lines,
+                  frames, ticks and the TEMP/NOTIF/RES labels baked in, 466 x 466 (places in screen-layout.json)
      Cells of med-q.png and sml-q.png: 0-9 digits, 10-35 A-Z, then the characters in CH below.
 
      Colour: every image has class t-color and no colour of its own, so the accent colour picked on the watch
@@ -192,7 +192,7 @@
       var t = raw(v);
       t = (t == null) ? 9 : Math.floor(+t);
       if (!(t >= 0 && t <= 8)) t = 9;
-      sty('#wi', 'left', (-37 * t) + 'px');
+      sty('#wi', 'left', (-70 * t) + 'px');
     }
     // whole degrees in the user's unit, as text ('' if no value)
     function deg(x) {
@@ -421,15 +421,15 @@
     <img id="bot" class="t-color" src="bot-q.png" style="" /></div>
 
   <!-- WEATHER: icon (no data = cell 9 = 333 px); today's high and low beside it, after triangles -->
-  <div style="left:303px; top:116px; width:37px; height:37px;"><img id="wi" class="t-color" src="wx-q.png" style="left:-333px;" /></div>
-  <div style="left:342px; top:116px; width:22px; height:35px;"><img id="u0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:363px; top:116px; width:22px; height:35px;"><img id="u1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:384px; top:116px; width:22px; height:35px;"><img id="u2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:405px; top:116px; width:22px; height:35px;"><img id="u3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:342px; top:150px; width:22px; height:35px;"><img id="l0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:363px; top:150px; width:22px; height:35px;"><img id="l1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:384px; top:150px; width:22px; height:35px;"><img id="l2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
-  <div style="left:405px; top:150px; width:22px; height:35px;"><img id="l3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:280px; top:126px; width:70px; height:70px;"><img id="wi" class="t-color" src="wx-q.png" style="left:-630px;" /></div>
+  <div style="left:354px; top:126px; width:22px; height:35px;"><img id="u0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:375px; top:126px; width:22px; height:35px;"><img id="u1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:396px; top:126px; width:22px; height:35px;"><img id="u2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:417px; top:126px; width:22px; height:35px;"><img id="u3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:354px; top:160px; width:22px; height:35px;"><img id="l0" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:375px; top:160px; width:22px; height:35px;"><img id="l1" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:396px; top:160px; width:22px; height:35px;"><img id="l2" class="t-color" src="med-q.png" style="left:-814px;" /></div>
+  <div style="left:417px; top:160px; width:22px; height:35px;"><img id="l3" class="t-color" src="med-q.png" style="left:-814px;" /></div>
 
   <!-- TEMP: label (dim) and value (medium font) -->
   <div style="left:356px; top:235px; width:22px; height:35px;"><img id="p0" class="t-color" src="med-q.png" style="left:-814px;" /></div>

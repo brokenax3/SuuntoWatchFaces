@@ -196,19 +196,23 @@ def sun(d, cx, cy, r, rays=True):
 
 
 def weather():
-    """Filled weather icons in 37 x 37 cells: 0 clear, 1 few clouds, 2 scattered clouds, 3 broken clouds,
+    """Filled weather icons in 70 x 70 cells (as tall as the two temperature rows): 0 clear, 1 few clouds,
+    2 scattered clouds, 3 broken clouds,
     4 shower rain, 5 rain, 6 thunderstorm, 7 snow, 8 mist, 9 no data. Where one shape sits in front of another,
     a thin dark gap is cut round the front one."""
     from PIL import ImageChops
-    k = K
+    cell = 70                                   # as tall as the two temperature rows together
+    k = K * cell / 37.0
 
     def layer(fn):
-        im, d = canvas(37, 37)
+        im, d = canvas(cell, cell)
         fn(d)
         return im
 
     def front(back, fore, gap=2):
-        halo = fore.filter(ImageFilter.MaxFilter(2 * gap * k + 1))
+        size = int(2 * gap * k + 1)
+        size += 1 - size % 2                         # MaxFilter needs an odd size
+        halo = fore.filter(ImageFilter.MaxFilter(size))
         return ImageChops.lighter(ImageChops.subtract(back, halo), fore)
 
     cells = []
@@ -240,7 +244,7 @@ def weather():
         if t == 7:                                # snow: dots under the cloud
             im = ImageChops.lighter(im, layer(lambda d: [d.ellipse([x * k - 1.6 * k, y * k - 1.6 * k, x * k + 1.6 * k, y * k + 1.6 * k], fill=255)
                                                           for x, y in ((10, 27), (18, 30), (26, 27), (14, 34), (22, 34))]))
-        cells.append(finish(down(im, 37, 37), 1, 0.5, False))
+        cells.append(finish(down(im, cell, cell), 1, 0.5, False))
     save_strip(cells, 'wx-q.png')
 
 
@@ -305,8 +309,7 @@ MASCOT_BOXES = [
 MASCOT_W, MASCOT_H = 200, 252     # the cell, matching the #bot window in wf.html
 MASCOT_TOP = 240                  # the tallest figure, in px
 MASCOT_BASE = 6                   # px of space under the feet
-QUIET_R = 135    # px: within this circle of the screen centre the screen draws only the sparser scan lines, so
-                 # they don't show through the mascot's shaded parts. Circular, to match the round glow
+MASCOT_X, MASCOT_Y = 133, 114   # the #bot window on the screen; the scan lines are cleared inside its poses
 
 
 def mascot_cells():
@@ -336,23 +339,31 @@ def background():
     S = 466
     c = S / 2.0
     # Scan lines on every 8th row only, at opacity 1/3: in the middle all of them, further out every other one
-    # (every 16th row), and none near the edge, so the glow still fades.
+    # (every 16th row), and none near the edge, so the glow still fades. They are then cleared behind the
+    # mascot, so the lines stay in the background and don't show through its shaded parts.
     lv = Image.new('L', (S, S), 0)
     q = lv.load()
-    quiet2 = QUIET_R * QUIET_R
     for y in range(S):
         if (y - 1) % 8:
             continue
         need = 0.06 if (y - 1) % 16 == 0 else 0.3   # how much glow the row needs to be lit here
-        mid = (y - 1) % 16 != 0                    # this is one of the extra middle rows
-        dy = y - c + 0.5
         for x in range(S):
-            dx = x - c + 0.5
-            if mid and dx * dx + dy * dy < quiet2:
-                continue
-            r = math.hypot(dx, dy) / c
+            r = math.hypot(x - c + 0.5, y - c + 0.5) / c
             if max(0.0, 1.0 - r ** 2.4) * 0.6 > need:
                 q[x, y] = 1
+    from PIL import ImageChops
+    bot = Image.open(os.path.join(ROOT, 'bot-q.png')).convert('RGBA')
+    union = Image.new('L', (MASCOT_W, MASCOT_H), 0)
+    for i in range(6):                              # every pose, so the cleared area covers them all
+        union = ImageChops.lighter(union, bot.crop((i * MASCOT_W, 0, (i + 1) * MASCOT_W, MASCOT_H)).getchannel('A'))
+    union = union.filter(ImageFilter.MaxFilter(9))  # a little wider than the ink
+    u = union.load()
+    for yy in range(MASCOT_H):
+        for xx in range(MASCOT_W):
+            if u[xx, yy]:
+                X, Y = MASCOT_X + xx, MASCOT_Y + yy
+                if 0 <= X < S and 0 <= Y < S:
+                    q[X, Y] = 0
     lay = json.load(open(os.path.join(HERE, 'screen-layout.json')))
     for x, y, w, h in lay['clear']:                     # dark box behind the sun times
         for yy in range(y, y + h):
