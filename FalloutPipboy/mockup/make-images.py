@@ -35,7 +35,7 @@ FONTS = os.path.join(HERE, 'fonts')
 FONT = os.path.join(FONTS, 'Monofonto-Regular.otf')
 K = 4   # supersampling
 
-# Cells of med-q.png and sml-q.png (keep in step with CH in wf.html):
+# Cells of med-q.png and sml-q.png (keep in step with the string in makeCells in wf.html):
 # 0-9 digits, 10-35 A-Z, 36 ':', 37 blank, 38 '-', 39 degree, 40 '%', 41 '/', 42 '>', 43 '.',
 # 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block, 49 triangle up, 50 triangle down
 CHARS = list('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ') + [':', ' ', '-', 'deg', '%', '/', '>', '.',
@@ -270,8 +270,8 @@ def battery():
     save_strip(cells, 'bat-q.png')
 
 
-def arc_strip():
-    """The step arc's bright pieces, one 24 x 24 cell each, drawn where screen-layout.json puts their windows."""
+def arc_pieces():
+    """The step arc's 20 bright pieces, each drawn in a 24 x 24 cell at the place screen-layout.json gives it."""
     import json
     arc = json.load(open(os.path.join(HERE, 'screen-layout.json')))['arc']
     cs, n = arc['cell'], arc['n']
@@ -288,7 +288,13 @@ def arc_strip():
                 pts.append(((arc['cx'] + rr * math.cos(a) - wx) * K, (arc['cy'] - rr * math.sin(a) - wy) * K))
         d.polygon(pts, fill=255)
         cells.append(finish(down(im, cs, cs), 0, 0, False))
-    save_strip(cells, 'arc-q.png')
+    return arc, cells
+
+
+def arc_strip():
+    """The step arc's bright pieces, one 24 x 24 cell each, drawn where screen-layout.json puts their windows.
+    Kept as 20 small windows: merging them into 4 larger windows of 5 made the face laggy on the watch."""
+    save_strip(arc_pieces()[1], 'arc-q.png')
 
 
 # ---------- The mascot: Vault Boy, cut from mockup/mascot-strip.jpeg ----------
@@ -334,11 +340,11 @@ def mascot_cells():
     return cells
 
 
-def background():
+def background(scan=True):
     """The screen in one image, all in the theme colour: a glow fading to the edges, drawn as faint scan
     lines (every 8th pixel row at most, opacity 1/3), with the fixed dim parts baked in
     one alpha level down from the bright text: the lines, frames, scale ticks, TEMP/NOTIF/RES and the walking figure.
-    Their places come from screen-layout.json, which wf.html's generator writes."""
+    Their places come from screen-layout.json, which wf.html's generator writes. scan=False: the fixed parts only."""
     import json
     S = 466
     c = S / 2.0
@@ -348,7 +354,7 @@ def background():
     lv = Image.new('L', (S, S), 0)
     q = lv.load()
     for y in range(S):
-        if (y - 1) % 8:
+        if not scan or (y - 1) % 8:
             continue
         need = 0.06 if (y - 1) % 16 == 0 else 0.3   # how much glow the row needs to be lit here
         for x in range(S):
@@ -396,6 +402,86 @@ def background():
     return out
 
 
+def fixed_parts(tile=32):
+    """The fixed dim parts without the scan lines, cut into small windows instead of one 466 x 466 image: drawing
+    the full-screen image on every wake was about 39 % of all the pixels the face drew. The screen is cut into
+    tile x tile squares; the lit squares of a row that touch are joined, and each run is cropped to its pixels.
+    The pieces are packed side by side into fix-q.png (one row, each piece at the top). Writes the windows for
+    wf.html to fixed-windows.html, to paste between the FIXED PARTS comments, and returns them."""
+    a = background(scan=False).getchannel('A')
+    S = a.width
+    boxes = []
+    for ty in range(0, S, tile):
+        cur = None
+        for tx in list(range(0, S, tile)) + [None]:
+            b = None
+            if tx is not None:
+                bb = a.crop((tx, ty, min(S, tx + tile), min(S, ty + tile))).getbbox()
+                b = bb and (tx + bb[0], ty + bb[1], tx + bb[2], ty + bb[3])
+            if b and cur and b[0] - cur[2] <= 2:
+                cur = (min(cur[0], b[0]), min(cur[1], b[1]), max(cur[2], b[2]), max(cur[3], b[3]))
+            else:
+                if cur:
+                    boxes.append(cur)
+                cur = b
+    H = max(b[3] - b[1] for b in boxes)
+    W = sum(b[2] - b[0] for b in boxes)
+    sheet = Image.new('L', (W, H), 0)
+    lines, x = [], 0
+    for i, (x0, y0, x1, y1) in enumerate(boxes):
+        sheet.paste(a.crop((x0, y0, x1, y1)), (x, 0))
+        lines.append('  <div style="left:%dpx; top:%dpx; width:%dpx; height:%dpx;"><img id="f%d" class="t-color" '
+                     'src="fix-q.png" style="left:%dpx;" /></div>' % (x0, y0, x1 - x0, y1 - y0, i, -x))
+        x += x1 - x0
+    out = Image.new('RGBA', (W, H), (255, 255, 255, 0))
+    out.putalpha(sheet)
+    out.save(os.path.join(ROOT, 'fix-q.png'))
+    open(os.path.join(HERE, 'fixed-windows.html'), 'w', encoding='utf8', newline='').write('\n'.join(lines) + '\n')
+    print('fix-q.png  %d pieces in %d x %d; %d px drawn instead of %d' %
+          (len(boxes), W, H, sum((b[2] - b[0]) * (b[3] - b[1]) for b in boxes), S * S))
+    return boxes
+
+
+def scan_lines():
+    """bg-q.png's faint scan lines as thin windows: one 1 px tall window per run of lit pixels in a row (the dark
+    box behind the sun times splits some rows in two), all onto scan-q.png, one 466 x 1 line at opacity 1/3.
+    The same rule as background(): every 8th row in the middle, every 16th further out, none near the edge.
+    About 15 000 px drawn instead of a 466 x 466 image. Writes the windows for wf.html to scan-windows.html,
+    to paste between the SCAN LINES comments, and returns the runs (x0, y, x1)."""
+    import json
+    S = 466
+    c = S / 2.0
+    lay = json.load(open(os.path.join(HERE, 'screen-layout.json')))
+    runs = []
+    for y in range(S):
+        if (y - 1) % 8:
+            continue
+        need = 0.06 if (y - 1) % 16 == 0 else 0.3
+        lit = []
+        for x in range(S):
+            r = math.hypot(x - c + 0.5, y - c + 0.5) / c
+            on = max(0.0, 1.0 - r ** 2.4) * 0.6 > need
+            for bx, by, bw, bh in lay['clear']:
+                if bx <= x < bx + bw and by <= y < by + bh:
+                    on = False
+            lit.append(on)
+        x = 0
+        while x < S:
+            if lit[x]:
+                x0 = x
+                while x < S and lit[x]:
+                    x += 1
+                runs.append((x0, y, x))
+            x += 1
+    line = Image.new('RGBA', (S, 1), (255, 255, 255, 85))
+    line.save(os.path.join(ROOT, 'scan-q.png'))
+    lines = ['  <div style="left:%dpx; top:%dpx; width:%dpx; height:1px;"><img id="sl%d" class="t-color" '
+             'src="scan-q.png" style="left:0px;" /></div>' % (x0, y, x1 - x0, i) for i, (x0, y, x1) in enumerate(runs)]
+    open(os.path.join(HERE, 'scan-windows.html'), 'w', encoding='utf8', newline='').write('\n'.join(lines) + '\n')
+    print('scan-q.png  %d line windows, %d px drawn' % (len(runs), sum(x1 - x0 for x0, y, x1 in runs)))
+    return runs
+
+
 def dim_copy(src, dst):
     """The same strip one alpha level down (glow gone, edges and cores dimmer), for dim text that changes."""
     im = Image.open(os.path.join(ROOT, src)).convert('RGBA')
@@ -425,7 +511,9 @@ def main():
     vault_tec()
     save_strip(mascot_cells(), 'bot-q.png')
     dim_copy('sml-q.png', 'sml-d-q.png')
-    save_strip([background()], 'bg-q.png')
+    save_strip([background()], 'bg-q.png')        # not used by wf.html at the moment: see fixed_parts()
+    scan_lines()
+    fixed_parts()
 
 
 if __name__ == '__main__':
