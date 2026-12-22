@@ -18,7 +18,7 @@ Writes into the folder above this one:
   wx-q.png    weather icons, cells 37 x 37: Suunto weather types 0-8, 9 = no data
   bat-q.png   body resources bar, 11 cells of 110 x 24: 0-10 of 10 segments lit
   arc-q.png   the step arc's 20 bright pieces, cells 24 x 24 (their places are in screen-layout.json)
-  bot-q.png   the Vault Boy mascot, 6 poses x 4 frames, cells 200 x 252: full, high, normal, low,
+  bot-q.png   the Vault Boy mascot, 6 poses x 3 frames, cells 200 x 252: full, high, normal, low,
               critical, dead, cut from mockup/mascot-anim-strip.jpeg
   sml-d-q.png sml-q.png one alpha level dimmer (24H/12H, today's low)
   bg-q.png    the screen: 466 x 466, centre glow fading to the edges in scan lines, with the fixed dim parts
@@ -300,16 +300,20 @@ def arc_strip():
 # ---------- The mascot: Vault Boy, animated ----------
 # Source: mockup/mascot-anim-strip.jpeg, a 6 x 4 grid of frames cut from the supplied clips
 # (mockup/mascot-anim/*.mp4). Rows are the six poses in the same order as before: full, high, normal, low,
-# critical, dead. Columns are four evenly spaced frames (0, 7, 15, 22 of the 30-frame clips). Each source
+# critical, dead. Columns are four evenly spaced frames (0, 7, 15, 22 of the 30-frame clips), of which
+# MASCOT_COLS picks the ones used: 0, 1 and 3 (clip frames 0, 7 and 22), so the three frames still go round the
+# whole loop and the strip is a quarter smaller than with all four. Each source
 # cell is 360 x 580 (the 360 x 640 clip cropped at y 20..600) on a black screen. The black screen is turned
 # into transparency, and every pose/frame is scaled by one factor (so their relative sizes are kept) and
 # centred, standing on a common baseline. Like every other strip it is white on transparent, so the watch
 # tints it with the accent colour; the art's own shading (dark suit, bright trim) comes out as different
-# opacity levels. Cell order in bot-q.png is pose-major: full 0-3, high 0-3, ..., dead 0-3.
+# opacity levels. Cell order in bot-q.png is pose-major: full 0-2, high 0-2, ..., dead 0-2.
+# BOT_FRAMES in wf.html must match MASCOT_FRAMES; check-face.py checks the strip's size against it.
 MASCOT_SRC = os.path.join(HERE, 'mascot-anim-strip.jpeg')
 MASCOT_SRC_W, MASCOT_SRC_H = 360, 580
 MASCOT_MODES = 6
-MASCOT_FRAMES = 4
+MASCOT_COLS = (0, 1, 3)           # which columns of the 4-column source grid become frames
+MASCOT_FRAMES = len(MASCOT_COLS)
 MASCOT_CUTS = (48, 48, 48, 48, 48, 78)
 MASCOT_W, MASCOT_H = 200, 252     # the cell, matching the #bot window in wf.html
 MASCOT_TOP = 240                  # the tallest figure, in px
@@ -330,7 +334,7 @@ def mascot_cells():
         # (dead) uses a higher cut, so its small lettering stays legible once it is scaled to the cell.
         cut = MASCOT_CUTS[r]
         lut = [255 if v > cut else 0 for v in range(256)]
-        for c in range(MASCOT_FRAMES):
+        for c in MASCOT_COLS:
             box = (c * MASCOT_SRC_W, r * MASCOT_SRC_H,
                    (c + 1) * MASCOT_SRC_W, (r + 1) * MASCOT_SRC_H)
             fig = src.crop(box).convert('L').point(lut)

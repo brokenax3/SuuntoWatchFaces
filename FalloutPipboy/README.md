@@ -18,9 +18,9 @@ in a dark framed panel below everything.
 - **Left:** steps, then the time in tall block digits, hours above minutes
 - **Middle:** the Vault Boy mascot, centred on the screen in a 200 × 252 window (x 133–333, between the header line and the sun times; draw each pose centred in its 200 px cell), whose pose follows your body resources: flexing at 90 % or more, a thumbs up at 70–89 %, hands on hips at
   50–69 %, a hand to the head at 30–49 %, bandaged at 10–29 %, and a gravestone under 10 %. Without a resources
-  reading it cycles normal / high / low. A tap shows the next pose until the minute changes. Each pose has four
+  reading it cycles normal / high / low. A tap shows the next pose until the minute changes. Each pose has three
   animation frames, played for about 3.6 s (12 frames, 300 ms apart) when the face wakes and after each tap, then
-  it rests on the first frame. If the watch has no `setInterval` or `setTimeout`, it plays one round of the four
+  it rests on the first frame. If the watch has no `setInterval` or `setTimeout`, it plays one round of the three
   frames, one a second, from the `/Dev/Time/LocalTime` feed instead.
 - **Right:** three readings stacked down one column, centred on the same axis, with short divider lines between
   them: the filled weather icon with today's high (▲) and low (▼) at the top (the icon is as tall as the two
@@ -51,7 +51,7 @@ face (`zw6qqp01`) is kept in `../ModernAnalog/`.
 | `en.json` | Name and description |
 | `*-q.png` | Image strips, made by `mockup/make-images.py` (don't edit by hand) |
 | `mockup/make-images.py` | Draws every strip (Python 3 + Pillow) |
-| `mockup/mascot-anim-strip.jpeg` | Source animation frames for the mascot, a 6 × 4 grid (6 poses, 4 frames each) |
+| `mockup/mascot-anim-strip.jpeg` | Source animation frames for the mascot, a 6 × 4 grid (6 poses, 4 frames each); `MASCOT_COLS` in `make-images.py` picks 3 of the 4 |
 | `mockup/mascot-anim/` | The six original clips the animation strip is cut from (`full`, `high`, `normal`, `low`, `critical`, `dead`) |
 | `mockup/vault-tec-logo.png` | The supplied Vault-Tec logo; `make-images.py` cuts the emblem (not the wordmark) from it |
 | `mockup/fonts/` | Monofonto, Typodermic Desktop EULA (the PDF is next to it), as on a Pip-Boy terminal |
@@ -90,16 +90,17 @@ opaque, so none show through it.
 | `bat-q.png` | 11 × (110 × 24) | Body resources bar: 0–10 of 10 segments lit, the rest as dim blocks |
 | `arc-q.png` | 20 × (24 × 24) | The step arc's bright pieces; each window sits on its piece of the arc (places in `mockup/screen-layout.json`) and is shown or hidden. Merging them into 4 windows of 5 (70 × 43 and 78 × 19 cells) made the face clearly laggier on the watch, so they stay as 20 small windows |
 | `vt-q.png` | 1 × (108 × 36) | The Vault-Tec emblem (the winged circle, no wordmark) in the header, cut from `mockup/vault-tec-logo.png` by `make-images.py` |
-| `bot-q.png` | 24 × (200 × 252) | The animated Vault Boy mascot, four frames per pose, cut from `mockup/mascot-anim-strip.jpeg` by `make-images.py`: full, high, normal, low, critical, dead |
+| `bot-q.png` | 18 × (200 × 252) | The animated Vault Boy mascot, three frames per pose, cut from `mockup/mascot-anim-strip.jpeg` by `make-images.py`: full, high, normal, low, critical, dead |
 
 `med-q.png` and `sml-q.png` cells: 0–9 digits, 10–35 A–Z, 36 `:`, 37 blank, 38 `-`, 39 degree sign, 40 `%`,
 41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block, 49 triangle up, 50 triangle down.
 In `wf.html` strings the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart,
 `@` walking figure, `#` block, `{` triangle up, `}` triangle down.
 
-**Size:** stored as alpha2bit the images take about 369 KB, about seven times DotMatrix's; the 24-frame
-`bot-q.png` is about 302 KB of that. If the face is slow or runs out of memory, the animation frames are the
-first thing to cut back (3 frames per pose instead of 4); `bg-q.png` is already unused.
+**Size:** stored as alpha2bit the images take about 293 KB, about six times DotMatrix's; the 18-frame
+`bot-q.png` is about 227 KB of that (it was 302 KB with 4 frames a pose). If the face is still slow or runs out
+of memory, 2 frames a pose (`MASCOT_COLS = (0, 2)` in `make-images.py`, `BOT_FRAMES = 2` in `wf.html`) is the
+next step; `bg-q.png` is already unused.
 
 ### Colour
 
@@ -113,8 +114,8 @@ colour is the black background. Preview it in another colour with
 The mascot is white on transparent like everything else, so it takes the accent colour too. It is cut out fully
 opaque (the dark line art of the source becomes transparent, so the outlines show as dark), which keeps the
 screen's scan lines from showing through it. The gravestone pose uses a higher cut (`mascot_cells()`), so the
-small lettering on the stone stays legible once it is scaled to the cell. The four frames per pose are ordered
-full 0–3, high 0–3, normal 0–3, low 0–3, critical 0–3, dead 0–3.
+small lettering on the stone stays legible once it is scaled to the cell. The three frames per pose are ordered
+full 0–2, high 0–2, normal 0–2, low 0–2, critical 0–2, dead 0–2 (columns 0, 1 and 3 of the source grid).
 
 `mascot-anim-strip.jpeg` is a 6 × 4 grid built from the clips in `mockup/mascot-anim/`: frames 0, 7, 15 and 22
 of each 30-frame clip, cropped to 360 × 580 from y 20 of the 360 × 640 source, in the pose order above.
@@ -206,8 +207,8 @@ Subscribed, it updated about every second. Reading it with a one-off `$.get` onc
 
 ## Not tried on the watch yet
 
-- This larger version (about 369 KB of images, including the 24-frame mascot animation)
-- The mascot animation itself: 4 frames per pose, 300 ms apart for about 3.6 s after a wake or a tap, started
+- This larger version (about 293 KB of images, including the 18-frame mascot animation)
+- The mascot animation itself: 3 frames per pose, 300 ms apart for about 3.6 s after a wake or a tap, started
   last in `onActivate` and stopped in `onDeactivate`. No Suunto face we've seen uses `setInterval` or
   `setTimeout`, so the face checks for both before using them: calling a missing one would throw and stop
   everything after it. Without either, it steps one frame a second from `/Dev/Time/LocalTime`, the feed Modern
