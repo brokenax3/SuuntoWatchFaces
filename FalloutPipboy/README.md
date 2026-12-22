@@ -19,7 +19,9 @@ in a dark framed panel below everything.
 - **Middle:** the Vault Boy mascot, centred on the screen in a 200 × 252 window (x 133–333, between the header line and the sun times; draw each pose centred in its 200 px cell), whose pose follows your body resources: flexing at 90 % or more, a thumbs up at 70–89 %, hands on hips at
   50–69 %, a hand to the head at 30–49 %, bandaged at 10–29 %, and a gravestone under 10 %. Without a resources
   reading it cycles normal / high / low. A tap shows the next pose until the minute changes. Each pose has four
-  animation frames, cycled every 300 ms while the face is awake.
+  animation frames, played for about 3.6 s (12 frames, 300 ms apart) when the face wakes and after each tap, then
+  it rests on the first frame. If the watch has no `setInterval` or `setTimeout`, it plays one round of the four
+  frames, one a second, from the `/Dev/Time/LocalTime` feed instead.
 - **Right:** three readings stacked down one column, centred on the same axis, with short divider lines between
   them: the filled weather icon with today's high (▲) and low (▼) at the top (the icon is as tall as the two
   small temperature rows together), `TEMP` in the middle, then `NOTIF`, your notification count, at the bottom.
@@ -205,8 +207,11 @@ Subscribed, it updated about every second. Reading it with a one-off `$.get` onc
 ## Not tried on the watch yet
 
 - This larger version (about 369 KB of images, including the 24-frame mascot animation)
-- The mascot animation itself: 4 frames per pose, 300 ms apart, started in `onActivate` and stopped in
-  `onDeactivate` (with a `setTimeout` fallback)
+- The mascot animation itself: 4 frames per pose, 300 ms apart for about 3.6 s after a wake or a tap, started
+  last in `onActivate` and stopped in `onDeactivate`. No Suunto face we've seen uses `setInterval` or
+  `setTimeout`, so the face checks for both before using them: calling a missing one would throw and stop
+  everything after it. Without either, it steps one frame a second from `/Dev/Time/LocalTime`, the feed Modern
+  Analog's seconds hand uses. Which of the three ways the watch takes isn't known yet
 - The accent colour on every part (before, the colours were fixed in the face)
 - The mascot tinted with the accent colour (it used to be a full-colour `c64` image). Its shading comes from
   luminance, so a very dark accent could make the dark suit hard to see; the fallback is to lighten the mascot's
