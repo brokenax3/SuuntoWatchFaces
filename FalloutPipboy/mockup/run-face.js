@@ -42,7 +42,15 @@ var $ = {
   get: function (p, cb) { requested.push(p); if (!(p in DATA)) throw new Error('no sample data for ' + p); cb(DATA[p]); },
   subscribe: function (p, cb) {}
 };
+// The watch face starts its mascot animation with setInterval; the mock-up only needs the first frame,
+// but the timer must not keep Node alive.
+var timers = {}, timerId = 0;
+function setInterval(fn, ms) { timers[++timerId] = fn; return timerId; }
+function clearInterval(id) { delete timers[id]; }
+function setTimeout(fn, ms) { timers[++timerId] = fn; return timerId; }
+function clearTimeout(id) { delete timers[id]; }
 var code = attr('onLoad') + '\n' + attr('onActivate') + '\n';
 code = code.split('{SETTING_TIME_24H}').join(String(h24)).split('{APP_UNIT_TEMPERATURE_METRIC}').join('1');
-new Function('setStyle', 'formatValue', '$', 'styles', code + '\nreturn ST;')(setStyle, formatValue, $, styles);
+new Function('setStyle', 'formatValue', '$', 'styles', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout',
+             code + '\nreturn ST;')(setStyle, formatValue, $, styles, setInterval, clearInterval, setTimeout, clearTimeout);
 process.stdout.write(JSON.stringify({ styles: styles, requested: requested }, null, 1));

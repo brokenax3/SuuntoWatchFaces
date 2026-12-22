@@ -1,8 +1,8 @@
 """Renders the image strips for the Fallout Pip-Boy face (Suunto Race S, 466 x 466, display id q).
 
 Look: an old green CRT. Monofonto terminal type with a thin glow (kept thin so edges stay sharp on the watch),
-a dark screen that glows a little in the middle and fades at the edges, and the Vault Boy mascot, cut from
-the supplied sprite strip (mockup/mascot-strip.jpeg).
+a dark screen that glows a little in the middle and fades at the edges, and the animated Vault Boy mascot,
+cut from the supplied clips (mockup/mascot-anim/).
 
 Every image is white on a transparent background with only 4 opacity levels (0, 85, 170, 255), so it can be
 stored as alpha2bit: levels are rounded, and only the screen glow spreads in-between levels over whole rows. The watch tints each image by its colour.
@@ -18,8 +18,8 @@ Writes into the folder above this one:
   wx-q.png    weather icons, cells 37 x 37: Suunto weather types 0-8, 9 = no data
   bat-q.png   body resources bar, 11 cells of 110 x 24: 0-10 of 10 segments lit
   arc-q.png   the step arc's 20 bright pieces, cells 24 x 24 (their places are in screen-layout.json)
-  bot-q.png   the Vault Boy mascot, cells 200 x 252: 0 full, 1 high, 2 normal, 3 low, 4 critical,
-              5 dead, cut from mockup/mascot-strip.jpeg
+  bot-q.png   the Vault Boy mascot, 6 poses x 4 frames, cells 200 x 252: full, high, normal, low,
+              critical, dead, cut from mockup/mascot-anim-strip.jpeg
   sml-d-q.png sml-q.png one alpha level dimmer (24H/12H, today's low)
   bg-q.png    the screen: 466 x 466, centre glow fading to the edges in scan lines, with the fixed dim parts
               (lines, frames, ticks, TEMP/GOAL/RES, walking figure) baked in at the places in screen-layout.json
@@ -297,46 +297,47 @@ def arc_strip():
     save_strip(arc_pieces()[1], 'arc-q.png')
 
 
-# ---------- The mascot: Vault Boy, cut from mockup/mascot-strip.jpeg ----------
-# The source is a strip of six illustrated panels (100 % FULL, 75 % HIGH, 50 % NORMAL, 25 % LOW,
-# 10 % CRITICAL, 0 % DEAD) drawn on a black screen. Each panel is cropped to just its figure, the black
-# screen is turned into transparency, and the six figures are scaled by one factor (so their relative sizes
-# are kept) and centred, standing on a common baseline. Like every other strip it is white on transparent,
-# so the watch tints it with the accent colour; the art's own shading (dark suit, bright trim) comes out
-# as different opacity levels.
-MASCOT_BOXES = [
-    (63, 557, 430, 1073),     # 0 full: flexing
-    (508, 554, 854, 1073),    # 1 high: thumbs up
-    (993, 565, 1257, 1074),   # 2 normal: hands on hips
-    (1397, 597, 1680, 1073),  # 3 low: hand to the head
-    (1868, 576, 2132, 1072),  # 4 critical: bandaged
-    (2249, 574, 2624, 1071),  # 5 dead: gravestone
-]
+# ---------- The mascot: Vault Boy, animated ----------
+# Source: mockup/mascot-anim-strip.jpeg, a 6 x 4 grid of frames cut from the supplied clips
+# (mockup/mascot-anim/*.mp4). Rows are the six poses in the same order as before: full, high, normal, low,
+# critical, dead. Columns are four evenly spaced frames (0, 7, 15, 22 of the 30-frame clips). Each source
+# cell is 360 x 580 (the 360 x 640 clip cropped at y 20..600) on a black screen. The black screen is turned
+# into transparency, and every pose/frame is scaled by one factor (so their relative sizes are kept) and
+# centred, standing on a common baseline. Like every other strip it is white on transparent, so the watch
+# tints it with the accent colour; the art's own shading (dark suit, bright trim) comes out as different
+# opacity levels. Cell order in bot-q.png is pose-major: full 0-3, high 0-3, ..., dead 0-3.
+MASCOT_SRC = os.path.join(HERE, 'mascot-anim-strip.jpeg')
+MASCOT_SRC_W, MASCOT_SRC_H = 360, 580
+MASCOT_MODES = 6
+MASCOT_FRAMES = 4
+MASCOT_CUTS = (48, 48, 48, 48, 48, 78)
 MASCOT_W, MASCOT_H = 200, 252     # the cell, matching the #bot window in wf.html
 MASCOT_TOP = 240                  # the tallest figure, in px
 MASCOT_BASE = 6                   # px of space under the feet
-MASCOT_X, MASCOT_Y = 133, 114   # the #bot window on the screen; the scan lines are cleared inside its poses
 
 
 def mascot_cells():
-    """Cuts the six mascot figures out of mockup/mascot-strip.jpeg and returns one 200 x 252 white cell
-    each, bottom-aligned on a common baseline. The figure is fully opaque, so the screen's scan lines show
-    only round it, never through it."""
-    src = Image.open(os.path.join(HERE, 'mascot-strip.jpeg')).convert('RGB')
-    # Luminance above the cut is the figure; below it the black screen or an outline. The gravestone (dead) uses
-    # a higher cut, so its small lettering stays legible once the pose is scaled down to the cell.
-    figs = []
-    for b, cut in zip(MASCOT_BOXES, (48, 48, 48, 48, 48, 78)):
-        lut = [255 if v > cut else 0 for v in range(256)]
-        figs.append(src.crop(b).convert('L').point(lut))
-    scale = float(MASCOT_TOP) / max(f.height for f in figs)
+    """Cuts the six animated figures (one 200 x 252 white cell per frame) out of
+    mockup/mascot-anim-strip.jpeg, bottom-aligned on a common baseline. The figure is fully opaque, so the
+    screen's scan lines show only round it, never through it."""
+    src = Image.open(MASCOT_SRC).convert('RGB')
+    scale = float(MASCOT_TOP) / MASCOT_SRC_H
+    w = max(1, int(round(MASCOT_SRC_W * scale)))
+    h = max(1, int(round(MASCOT_SRC_H * scale)))
     cells = []
-    for f in figs:
-        w = max(1, int(round(f.width * scale)))
-        h = max(1, int(round(f.height * scale)))
-        cell = Image.new('L', (MASCOT_W, MASCOT_H), 0)
-        cell.paste(f.resize((w, h), Image.LANCZOS), ((MASCOT_W - w) // 2, MASCOT_H - MASCOT_BASE - h))
-        cells.append(finish(cell, 0, 0.0, False))
+    for r in range(MASCOT_MODES):
+        # Luminance above the cut is the figure; below it the black screen or an outline. The gravestone
+        # (dead) uses a higher cut, so its small lettering stays legible once it is scaled to the cell.
+        cut = MASCOT_CUTS[r]
+        lut = [255 if v > cut else 0 for v in range(256)]
+        for c in range(MASCOT_FRAMES):
+            box = (c * MASCOT_SRC_W, r * MASCOT_SRC_H,
+                   (c + 1) * MASCOT_SRC_W, (r + 1) * MASCOT_SRC_H)
+            fig = src.crop(box).convert('L').point(lut)
+            cell = Image.new('L', (MASCOT_W, MASCOT_H), 0)
+            cell.paste(fig.resize((w, h), Image.LANCZOS),
+                       ((MASCOT_W - w) // 2, MASCOT_H - MASCOT_BASE - h))
+            cells.append(finish(cell, 0, 0.0, False))
     return cells
 
 

@@ -84,6 +84,11 @@ for wid, (x, y, w, h, src) in windows.items():
         problems.append('window %s goes off the screen' % wid)
 bad_offsets = set()
 shown = {}   # window id -> the cell offsets the script set for it
+bot_frames_match = re.search(r'var BOT_FRAMES = (\d+);', html)
+bot_frames = int(bot_frames_match.group(1)) if bot_frames_match else 1
+if 'bot' in windows:
+    # The animation shows every frame of every pose in turn; check every cell, not just the first frame.
+    shown['bot'] = set(range(6 * bot_frames))
 runs = [(hm, wx, h24, '62', '4504') for hm in ('00:00', '06:40', '09:59', '11:09', '12:34', '15:02', '19:07', '23:30', '23:59')
         for wx in ('0', '5', '9') for h24 in ('1', '0')]
 runs += [('11:09', '1', '1', res, st) for res in ('0', '35', '100')
@@ -122,13 +127,14 @@ for wid, (x, y, w, h, src) in windows.items():
                for ly in range(h) for lx in range(w)):
             problems.append('window %s can light pixels outside the round screen' % wid)
             break
-# the mascot strip must be 6 cells the size of its window
+# the mascot strip must be 6 poses x bot_frames cells the size of its window
 if 'bot' in windows:
     bw, bh = windows['bot'][2], windows['bot'][3]
     im = Image.open(os.path.join(ROOT, 'bot-q.png'))
-    if im.size != (6 * bw, bh):
-        problems.append('bot-q.png is %d x %d; the mascot window needs 6 cells of %d x %d (%d x %d in all). '
-                        'Run mockup/make-images.py to redraw it' % (im.width, im.height, bw, bh, 6 * bw, bh))
+    if im.size != (6 * bot_frames * bw, bh):
+        problems.append('bot-q.png is %d x %d; the mascot window needs %d cells of %d x %d (%d x %d in all). '
+                        'Run mockup/make-images.py to redraw it' % (im.width, im.height, 6 * bot_frames, bw, bh,
+                                                                   6 * bot_frames * bw, bh))
         bad_offsets = set(b for b in bad_offsets if not b.startswith('bot '))
 for b in sorted(bad_offsets):
     problems.append('strip offset outside its strip or between cells: ' + b)

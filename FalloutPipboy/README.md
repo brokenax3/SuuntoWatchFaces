@@ -2,11 +2,11 @@
 
 A SuuntoPlus watch face for the Suunto Race S (466 × 466 AMOLED, display id `q`) that looks like an old
 CRT wrist computer in the accent colour you pick on the watch (green gives the phosphor look): glowing terminal type with scan lines, a screen that glows in the middle and fades
-at the edges, and a Vault Boy mascot in the middle whose pose follows your body resources, drawn in the accent
-colour like everything else. The right-hand readings sit straight on the screen, and the sun times in a dark
-framed panel below everything.
+at the edges, and an animated Vault Boy mascot in the middle whose pose follows your body resources, drawn in
+the accent colour like everything else. The right-hand readings sit straight on the screen, and the sun times
+in a dark framed panel below everything.
 
-![Mock-ups at body resources 95 %, 68 %, 45 %, 22 %, 8 % and 0 %: the mascot flexing, giving a thumbs up, hands on hips, slumped, bandaged and finally a gravestone](mockup/sample.png)
+![Mock-ups at body resources 95 %, 80 %, 62 %, 45 %, 22 % and 8 %: the mascot flexing, giving a thumbs up, hands on hips, slumped, bandaged and finally a gravestone](mockup/sample.png)
 
 *Mock-up drawn by `mockup/make-mockup.py` from the face's own code and sample data, not a photo of the watch.*
 
@@ -18,7 +18,8 @@ framed panel below everything.
 - **Left:** steps, then the time in tall block digits, hours above minutes
 - **Middle:** the Vault Boy mascot, centred on the screen in a 200 × 252 window (x 133–333, between the header line and the sun times; draw each pose centred in its 200 px cell), whose pose follows your body resources: flexing at 90 % or more, a thumbs up at 70–89 %, hands on hips at
   50–69 %, a hand to the head at 30–49 %, bandaged at 10–29 %, and a gravestone under 10 %. Without a resources
-  reading it cycles normal / high / low. A tap shows the next pose until the minute changes.
+  reading it cycles normal / high / low. A tap shows the next pose until the minute changes. Each pose has four
+  animation frames, cycled every 300 ms while the face is awake.
 - **Right:** three readings stacked down one column, centred on the same axis, with short divider lines between
   them: the filled weather icon with today's high (▲) and low (▼) at the top (the icon is as tall as the two
   small temperature rows together), `TEMP` in the middle, then `NOTIF`, your notification count, at the bottom.
@@ -48,7 +49,8 @@ face (`zw6qqp01`) is kept in `../ModernAnalog/`.
 | `en.json` | Name and description |
 | `*-q.png` | Image strips, made by `mockup/make-images.py` (don't edit by hand) |
 | `mockup/make-images.py` | Draws every strip (Python 3 + Pillow) |
-| `mockup/mascot-strip.jpeg` | The supplied Vault Boy sprite strip the mascot is cut from |
+| `mockup/mascot-anim-strip.jpeg` | Source animation frames for the mascot, a 6 × 4 grid (6 poses, 4 frames each) |
+| `mockup/mascot-anim/` | The six original clips the animation strip is cut from (`full`, `high`, `normal`, `low`, `critical`, `dead`) |
 | `mockup/vault-tec-logo.png` | The supplied Vault-Tec logo; `make-images.py` cuts the emblem (not the wordmark) from it |
 | `mockup/fonts/` | Monofonto, Typodermic Desktop EULA (the PDF is next to it), as on a Pip-Boy terminal |
 | `mockup/run-face.js` | Runs `wf.html`'s own JavaScript in Node with sample data and prints the styles it sets |
@@ -86,16 +88,16 @@ opaque, so none show through it.
 | `bat-q.png` | 11 × (110 × 24) | Body resources bar: 0–10 of 10 segments lit, the rest as dim blocks |
 | `arc-q.png` | 20 × (24 × 24) | The step arc's bright pieces; each window sits on its piece of the arc (places in `mockup/screen-layout.json`) and is shown or hidden. Merging them into 4 windows of 5 (70 × 43 and 78 × 19 cells) made the face clearly laggier on the watch, so they stay as 20 small windows |
 | `vt-q.png` | 1 × (108 × 36) | The Vault-Tec emblem (the winged circle, no wordmark) in the header, cut from `mockup/vault-tec-logo.png` by `make-images.py` |
-| `bot-q.png` | 6 × (200 × 252) | The Vault Boy mascot, cut from `mockup/mascot-strip.jpeg` by `make-images.py`: full, high, normal, low, critical, dead |
+| `bot-q.png` | 24 × (200 × 252) | The animated Vault Boy mascot, four frames per pose, cut from `mockup/mascot-anim-strip.jpeg` by `make-images.py`: full, high, normal, low, critical, dead |
 
 `med-q.png` and `sml-q.png` cells: 0–9 digits, 10–35 A–Z, 36 `:`, 37 blank, 38 `-`, 39 degree sign, 40 `%`,
 41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block, 49 triangle up, 50 triangle down.
 In `wf.html` strings the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart,
 `@` walking figure, `#` block, `{` triangle up, `}` triangle down.
 
-**Size:** stored as alpha2bit the images take about 159 KB, about three times DotMatrix's; the screen image alone is
-54 KB. If the face is slow or runs out of memory, delete the `<img id="crt" ...>` line in `wf.html` (and
-`bg-q.png` from the manifest) first: the face still works on the plain dark background.
+**Size:** stored as alpha2bit the images take about 369 KB, about seven times DotMatrix's; the 24-frame
+`bot-q.png` is about 302 KB of that. If the face is slow or runs out of memory, the animation frames are the
+first thing to cut back (3 frames per pose instead of 4); `bg-q.png` is already unused.
 
 ### Colour
 
@@ -109,7 +111,11 @@ colour is the black background. Preview it in another colour with
 The mascot is white on transparent like everything else, so it takes the accent colour too. It is cut out fully
 opaque (the dark line art of the source becomes transparent, so the outlines show as dark), which keeps the
 screen's scan lines from showing through it. The gravestone pose uses a higher cut (`mascot_cells()`), so the
-small lettering on the stone stays legible once it is scaled to the cell.
+small lettering on the stone stays legible once it is scaled to the cell. The four frames per pose are ordered
+full 0–3, high 0–3, normal 0–3, low 0–3, critical 0–3, dead 0–3.
+
+`mascot-anim-strip.jpeg` is a 6 × 4 grid built from the clips in `mockup/mascot-anim/`: frames 0, 7, 15 and 22
+of each 30-frame clip, cropped to 360 × 580 from y 20 of the 360 × 640 source, in the pose order above.
 
 ## Data
 
@@ -185,7 +191,7 @@ images and templates match the files, `complications` is `[]`, ids are unique an
 the script has no regular expressions, bitwise operators, `toString()` or `isNaN`, every position is in px, every
 window sits on the round screen, and every strip offset the script sets (at many times of day, both clock modes,
 several weather types) lands on a whole cell inside its strip. It also lists the data paths, the number of
-subscriptions (9) and the image memory.
+subscriptions (10) and the image memory. It also checks every animation frame of the mascot.
 
 ## Tried on the watch (Race S, 21 Dec 2026)
 
@@ -198,7 +204,9 @@ Subscribed, it updated about every second. Reading it with a one-off `$.get` onc
 
 ## Not tried on the watch yet
 
-- This larger version (about 159 KB of images)
+- This larger version (about 369 KB of images, including the 24-frame mascot animation)
+- The mascot animation itself: 4 frames per pose, 300 ms apart, started in `onActivate` and stopped in
+  `onDeactivate` (with a `setTimeout` fallback)
 - The accent colour on every part (before, the colours were fixed in the face)
 - The mascot tinted with the accent colour (it used to be a full-colour `c64` image). Its shading comes from
   luminance, so a very dark accent could make the dark suit hard to see; the fallback is to lighten the mascot's
