@@ -21,14 +21,14 @@
     { "name": "wf-preview-q.html", "displays": ["q"] }
   ],
   "image": [
-    { "name": "base-q.png", "type": "alpha2bit" },
-    { "name": "ink-q.png", "type": "alpha2bit" },
-    { "name": "gold-q.png", "type": "alpha2bit" },
-    { "name": "big-q.png", "type": "alpha2bit" },
-    { "name": "col-q.png", "type": "alpha2bit" },
-    { "name": "small-q.png", "type": "alpha2bit" },
-    { "name": "vnum-q.png", "type": "alpha2bit" },
-    { "name": "wx-q.png", "type": "alpha2bit" }
+    { "name": "bga-q.png", "type": "c64" },
+    { "name": "bgb-q.png", "type": "c64" },
+    { "name": "at0-q.png", "type": "c64" },
+    { "name": "at1-q.png", "type": "c64" },
+    { "name": "at2-q.png", "type": "c64" },
+    { "name": "at3-q.png", "type": "c64" },
+    { "name": "txt-q.png", "type": "alpha2bit" },
+    { "name": "txt-o-q.png", "type": "alpha2bit" }
   ],
   "complications": [],
   "capabilityRequirements": ["feat_zappwf_v5"],

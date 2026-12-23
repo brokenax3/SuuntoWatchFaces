@@ -1,13 +1,15 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <!-- Mockup template for Nuka-Cola. make-mockup.ps1 injects the onLoad code from ../wf.html at WFCODE
      and writes preview.html. Every dynamic image-strip window of wf.html is listed in WIN below;
-     setStyle() records the strip offsets and visibility. Static art layers are drawn tinted. -->
+     setStyle() records the strip offsets and visibility. The background is mockup/bg-sim.png (frame 0 in its 64 colours); each
+     window is drawn as on the watch: its outline strip in dark red, then its fill strip. -->
 <html><head><meta charset="utf-8"><title>Nuka-Cola mockup</title>
 <style>html,body{background:#000;margin:0}canvas{display:block}</style></head>
 <body><canvas id="c" width="466" height="466"></canvas>
 <script>
 var control = function () {}, setText = function () {};
 var styles = {};
+var $ = { subscribe: function () {} };
 var setStyle = function (sel, prop, val) { sel.split(',').forEach(function (s) { s = s.trim(); (styles[s] = styles[s] || {})[prop] = val; }); };
 var HP = location.hash.slice(1).split('-'), WHITE = '#FBEFD0', CREAM = '#F6E4BD', GOLD = '#F2BE4A', INK = '#3B0707', RED = '#A61B1B';
 function formatValue(t, f) {
@@ -27,8 +29,8 @@ var S = 466, main = document.getElementById('c').getContext('2d');
 main.fillStyle = RED; main.fillRect(0, 0, S, S);
 
 var sample = new Date(2026, 11, 17, 10, 42, 38).getTime();
+initStrips();
 onTime(sample);
-onSec(sample);
 onSteps({ value: 12480 });
 onBattery({ value: 84 });
 onKcal({ value: 615 * 4184 });
@@ -38,38 +40,37 @@ onTemp(285.15);
 
 // [id, x, y, cell width, cell height, strip, tint, hidden at start]
 var WIN = [];
-[['nkH', 166], ['nkh', 210], ['nkM', 267], ['nkm', 311]].forEach(function (w) { WIN.push([w[0], w[1], 206, 44, 80, 'big', WHITE, true]); });
-WIN.push(['nkCol', 254, 206, 13, 80, 'col', WHITE, true]);
-[359, 377, 395].forEach(function (x, i) { WIN.push(['nkSec' + i, x, 209, 18, 26, 'small', CREAM, false]); });
-[377, 395].forEach(function (x, i) { WIN.push(['nkAp' + i, x, 250, 18, 26, 'small', CREAM, false]); });
-[195, 214, 233, 252].forEach(function (x, i) { WIN.push(['nkB' + i, x, 63, 18, 26, 'small', GOLD, false]); });
-[177, 196, 215, 234, 253, 272, 291, 310, 329, 348].forEach(function (x, i) { WIN.push(['nkD' + i, x, 320, 18, 26, 'small', INK, false]); });
-for (var i = 0; i < 5; i++) WIN.push(['nkS' + i, 23, 252 + 18 * i, 24, 18, 'vnum', GOLD, false]);
-for (var i = 0; i < 3; i++) WIN.push(['nkR' + i, 419, 270 + 18 * i, 24, 18, 'vnum', GOLD, false]);
-[112, 131, 150, 169].forEach(function (x, i) { WIN.push(['nkK' + i, x, 375, 18, 26, 'small', CREAM, false]); });
-WIN.push(['nkWx', 244, 362, 30, 30, 'wx', GOLD, false]);
-[279, 298, 317, 336, 355].forEach(function (x, i) { WIN.push(['nkW' + i, x, 373, 18, 26, 'small', CREAM, false]); });
+[['nkH', 356, 120], ['nkh', 400, 120], ['nkM', 356, 204], ['nkm', 400, 204]].forEach(function (w) { WIN.push([w[0], w[1], w[2], 44, 80, 'big', WHITE, true]); });
+function row(id, xs, y, tint) { xs.forEach(function (x, i) { WIN.push([id + i, x, y, 18, 26, 'small', tint, false]); }); }
+row('nkB', [199, 216, 233, 250], 30, GOLD);
+row('nkAp', [404, 421], 288, GOLD);
+row('nkS', [355, 372, 389, 406, 423], 322, CREAM);
+row('nkWd', [10, 27, 44], 182, GOLD);
+row('nkD', [10, 27, 44, 61, 78, 95], 210, CREAM);
+WIN.push(['nkWx', 10, 240, 30, 30, 'wx', GOLD, false]);
+row('nkW', [44, 61, 78, 95], 242, CREAM);
+row('nkR', [10, 27, 44], 272, CREAM);
+row('nkK', [48, 65, 82, 99], 340, CREAM);
 
-var IMG = {}, names = ['base', 'ink', 'gold', 'big', 'col', 'small', 'vnum', 'wx'], loaded = 0;
-names.forEach(function (n) { var im = new Image(); im.onload = function () { if (++loaded == names.length) drawAll(); }; im.src = '../' + n + '-q.png'; IMG[n] = im; });
+// the background: frame 0 in the shared 64-colour palette, as c64 shows it (mockup/bg-sim.png)
+var IMG = {}, names = ['txt', 'txt-o'], loaded = 0, ROW = { big: 0, small: 80, wx: 106 };
+function done() { if (++loaded == names.length + 1) drawAll(); }
+names.forEach(function (n) { var im = new Image(); im.onload = done; im.src = '../' + n + '-q.png'; IMG[n] = im; });
+IMG.bg = new Image(); IMG.bg.onload = done; IMG.bg.src = 'bg-sim.png';
 
-var LAYERS = [['base', CREAM], ['ink', INK], ['gold', GOLD]];
 function drawAll() {
-  main.fillStyle = RED; main.fillRect(0, 0, S, S);
-  LAYERS.forEach(function (l) {
-    var c = document.createElement('canvas'); c.width = S; c.height = S; var k = c.getContext('2d');
-    k.drawImage(IMG[l[0]], 0, 0);
-    k.globalCompositeOperation = 'source-in'; k.fillStyle = l[1]; k.fillRect(0, 0, S, S);
-    main.drawImage(c, 0, 0);
-  });
+  main.drawImage(IMG.bg, 0, 0);
   WIN.forEach(function (w) {
     var st = styles['#' + w[0]] || {}, off = -parseFloat(st.left || '0');
     var hidden = st.visibility ? st.visibility == 'HIDDEN' : w[7];
     if (hidden) return;
-    var c = document.createElement('canvas'); c.width = w[3]; c.height = w[4]; var k = c.getContext('2d');
-    k.drawImage(IMG[w[5]], off, 0, w[3], w[4], 0, 0, w[3], w[4]);
-    k.globalCompositeOperation = 'source-in'; k.fillStyle = w[6]; k.fillRect(0, 0, w[3], w[4]);
-    main.drawImage(c, w[1], w[2]);
+    // outline strip in dark red, then the fill strip on top, as each window does on the watch
+    [['txt-o', INK], ['txt', w[6]]].forEach(function (l) {
+      var c = document.createElement('canvas'); c.width = w[3]; c.height = w[4]; var k = c.getContext('2d');
+      k.drawImage(IMG[l[0]], off, ROW[w[5]], w[3], w[4], 0, 0, w[3], w[4]);
+      k.globalCompositeOperation = 'source-in'; k.fillStyle = l[1]; k.fillRect(0, 0, w[3], w[4]);
+      main.drawImage(c, w[1], w[2]);
+    });
   });
   mask();
 }

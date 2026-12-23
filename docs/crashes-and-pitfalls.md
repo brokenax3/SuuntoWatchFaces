@@ -69,6 +69,7 @@ Don't use these ids: `si`, `circ-mask`, `c-wf`, `charging-icon`, `syncing-icon`,
 | --- | --- |
 | `The number 1 of manifests and the number 0 of HTML templates do not match` | A complication is declared in `manifest.json` but `wf.html` has no `<import src="{@WF_COMPL 0}"/>`. Use `"complications": []` |
 | `'' must have required property 'complications'` (a warning) | The `complications` key was removed. Keep it, even if empty |
+| `DisplayId q has 19 images exceeding the maximum of 16`, then `Build successful` | More than 16 images in the manifest for one display. **Nothing is written**: the old `.wfa` stays, so check its time. Combine strips into one image with rows (the Nuka-Cola lettering) |
 
 ## Lag
 
@@ -85,6 +86,7 @@ Don't use these ids: `si`, `circ-mask`, `c-wf`, `charging-icon`, `syncing-icon`,
 | The step arc's 20 small windows (24 × 24, hidden when unlit) merged into 4 larger windows of 5 (70 × 43 and 78 × 19, always shown, a cell per number of lit pieces): 32 fewer elements, but the Pip-Boy face was clearly laggier on the watch | Keep many small windows that are hidden when unused; fewer elements is not worth bigger always-drawn images |
 | A sensor value (heart rate) read with a one-off `$.get` every minute: the measurement thread blocked the watch for about 0.9 s (`ERR WBMAIN ... *1: mea 884 DPC` in the watch log, with `app` and `ui` waiting) | Subscribe, keep the latest value in the callback, and draw it on the minute tick |
 | A path that answers 404 (`/Hrv/RecoveryData` on the Race S): `$.get` throws (`ERR DUKTAPE : WB:get` in the watch log) and nothing after it in `onActivate` runs | Leave the path out; check the watch log for `WBAPI ... 404` lines |
+| An animation of 9 colour patches spread over the screen (Nuka-Cola): each step changed every patch with its own `setStyle` calls, and drawing took about 0.7 s (`ERR WBMAIN ... ui 675 Wait` in the watch log) against a 0.4 s step, so steps piled up and parts of the picture moved out of step | Give every (patch, frame) tile its own window and swap a whole frame with two `setStyle` calls on comma-joined ids (hide the shown frame, show the next); animate only areas next to each other, so the changed area stays small; and step no faster than the watch can draw (0.6 s) |
 
 ## Script inside HTML attributes
 
