@@ -1,5 +1,7 @@
 # Suunto Race S watch faces
 
+[![Donate via PayPal](https://img.shields.io/badge/Buy%20Me%20Coffee-grey?style=for-the-badge&logo=paypal)](https://www.paypal.com/paypalme/brokenax3)
+
 Custom SuuntoPlus watch faces for the **Suunto Race S** (466 × 466 AMOLED, display id `q`), built and tested on
 the real watch. Each folder is one face; its README covers the layout, images, data and how to build it.
 
