@@ -4,7 +4,7 @@
                   [24H] / [12H] on the left, the Vault-Tec emblem in the middle, heart rate on the right, over a divider
        left       steps, then the time in tall block digits, hours above minutes
        middle     the Vault Boy mascot, whose pose follows your body resources: flexing at full, thumbs up when
-                  high, hands on hips when normal, slumped when low, bandaged when critical, a gravestone when
+                  high, hands on hips when normal, slumped when low, bandaged when critical, an angel rising from his body when
                   nearly empty; a tap shows the next pose
        look       an old green CRT: glowing Monofonto terminal type, scan lines, a screen that fades at the edges
        right      weather icon (as tall as the high+low rows) + high/low, TEMP and NOTIF, with short dividers
@@ -19,7 +19,7 @@
        arc-q.png  the step arc's 20 bright pieces, cells 24 x 24
        vt-q.png   the Vault-Tec emblem, cells 108 x 36, in the header
        bot0-q.png .. bot5-q.png  the mascot, one image per pose (0 full, 1 high, 2 normal, 3 low, 4 critical,
-                  5 dead), each 3 animation frames of 200 x 252 side by side. One long strip of every pose and frame
+                  5 dead), each 3 animation frames side by side, cropped to the figure (at most 176 x 231). One long strip of every pose and frame
                   (3600 or 4800 px wide) left the mascot blank on the watch, while every other image showed
        scan-q.png the faint scan lines: one 466 x 1 line, shown in 49 thin windows
        fix-q.png  the dim step arc, lines, frames, ticks and TEMP/NOTIF/RES labels, cut into 23 pieces side by side
@@ -135,6 +135,7 @@
     // Without a resources reading it cycles normal / high / low. A tap shows the next pose until the minute changes.
     var TAPN = 0;
     var BOT_FRAMES = 3;    // must match MASCOT_FRAMES in mockup/make-images.py
+    var BOT_W = [149, 143, 120, 127, 122, 173];   // each pose's cell width, from mockup/mascot-windows.html
     var BOT_MS = 300;      // time per frame when the watch has a timer
     var BOT_PLAY = 3000;   // play for about this long after a wake or a tap, then rest on frame 0
     var botFrame = 0;
@@ -163,7 +164,7 @@
         sty('#bot' + p, 'visibility', 'VISIBLE');
         botShown = p;
       }
-      sty('#bot' + p, 'left', (-200 * botFrame) + 'px');
+      sty('#bot' + p, 'left', (-BOT_W[p] * botFrame) + 'px');
     }
     // Neither Modern Analog nor Race 2 uses setInterval or setTimeout, so the watch may not have them. Look before
     // using them: calling a missing one throws and stops the rest of the script. Without a timer, step one frame
@@ -344,7 +345,7 @@
     var hrTok = null, hrDone = 0;
     function hrStop() {
       if (hrTok == null) return;
-      try { $.unsubscribe(hrTok); } catch (e) {}
+      $.unsubscribe(hrTok);
       hrTok = null;
     }
     function hrStart() {
@@ -597,15 +598,19 @@
   <!-- VAULT-TEC: the emblem, centred under the date, on the header line between [24H] and the heart rate -->
   <div style="left:179px; top:72px; width:108px; height:36px;"><img id="vtl" class="t-color" src="vt-q.png" style="" /></div>
 
-  <!-- MASCOT: six 200 x 252 windows in the same place, one per pose (bot0-q.png to bot5-q.png, 3 animation frames
-       each); only the current pose's is shown. Centred on the screen (x 133-333), filling the gap between the
-       header line and the sun times -->
-  <div style="left:133px; top:114px; width:200px; height:252px;"><img id="bot0" class="t-color" src="bot0-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:133px; top:114px; width:200px; height:252px;"><img id="bot1" class="t-color" src="bot1-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:133px; top:114px; width:200px; height:252px;"><img id="bot2" class="t-color" src="bot2-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:133px; top:114px; width:200px; height:252px;"><img id="bot3" class="t-color" src="bot3-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:133px; top:114px; width:200px; height:252px;"><img id="bot4" class="t-color" src="bot4-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:133px; top:114px; width:200px; height:252px;"><img id="bot5" class="t-color" src="bot5-q.png" style="left:0px; visibility:hidden;" /></div>
+  <!-- MASCOT: one window per pose (bot0-q.png to bot5-q.png, 3 animation frames each); only the current pose's
+       is shown. Each image is cropped to the box its figure covers in any frame, and its window placed so the
+       figure sits where it did in the old 200 x 252 area (x 133-333, y 114-366, the tap window below). Made by
+       mascot_strips() in mockup/make-images.py, which writes these lines to mockup/mascot-windows.html; paste
+       them back here, and the widths into BOT_W. -->
+  <!-- MASCOT start -->
+  <div style="left:158px; top:138px; width:149px; height:218px;"><img id="bot0" class="t-color" src="bot0-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:161px; top:142px; width:143px; height:213px;"><img id="bot1" class="t-color" src="bot1-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:173px; top:131px; width:120px; height:226px;"><img id="bot2" class="t-color" src="bot2-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:158px; top:135px; width:127px; height:220px;"><img id="bot3" class="t-color" src="bot3-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:173px; top:129px; width:122px; height:231px;"><img id="bot4" class="t-color" src="bot4-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:158px; top:149px; width:173px; height:209px;"><img id="bot5" class="t-color" src="bot5-q.png" style="left:0px; visibility:hidden;" /></div>
+  <!-- MASCOT end -->
 
   <!-- WEATHER: icon (no data = cell 9 = 333 px); today's high and low beside it, after triangles -->
   <div style="left:322px; top:126px; width:52px; height:52px;"><img id="wi" class="t-color" src="wx-q.png" style="left:-468px;" /></div>

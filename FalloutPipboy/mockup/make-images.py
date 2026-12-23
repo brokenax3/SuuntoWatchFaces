@@ -319,6 +319,22 @@ MASCOT_CUTS = (48, 48, 48, 48, 48, 78)
 MASCOT_W, MASCOT_H = 200, 252     # the cell, matching the #bot window in wf.html
 MASCOT_TOP = 240                  # the tallest figure, in px
 MASCOT_BASE = 6                   # px of space under the feet
+# The last pose (dead) comes from its own clip instead of the grid: mockup/mascot-angel.gif (640 x 360, 30 frames
+# of 100 ms, a ghost with wings and a halo rising from the body lying below; mascot-angel.jpeg is a still of it).
+# Three frames evenly round the loop (0, 10, 20: frame 20 is closest to 0, so the jump back is smallest), cut to
+# the box the figure covers in every frame and scaled to MASCOT_TOP tall. One cut can't suit both figures: the
+# glowing ghost needs a high one (or its glow turns it into a blob) and the dark blue body the usual low one, so
+# rows above ANGEL_SPLIT (the gap between the ghost's tail and the body, in GIF px) use ANGEL_CUTS[0], the rest [1].
+ANGEL_POSE = 5
+ANGEL_SRC = os.path.join(HERE, 'mascot-angel.gif')
+ANGEL_FRAMES = (0, 10, 20)
+ANGEL_BOX = (186, 11, 455, 343)
+ANGEL_SPLIT = 254
+ANGEL_CUTS = (130, 48)
+# The lying body makes this pose wider than the rest; centred in the 200 px cell it ran into the clock's minutes.
+# So it is at most ANGEL_W wide and sits at the cell's right edge: on screen x 157-333, between the clock (to 152)
+# and the right-hand column (from 337).
+ANGEL_W = 176
 
 
 def mascot_cells():
@@ -343,8 +359,67 @@ def mascot_cells():
             cell.paste(fig.resize((w, h), Image.LANCZOS),
                        ((MASCOT_W - w) // 2, MASCOT_H - MASCOT_BASE - h))
             cells.append(finish(cell, 0, 0.0, False))
+    if ANGEL_POSE is not None and os.path.exists(ANGEL_SRC):
+        cells[ANGEL_POSE * MASCOT_FRAMES:(ANGEL_POSE + 1) * MASCOT_FRAMES] = angel_cells()
     return cells
 
+
+def angel_cells():
+    """The dead pose's three frames from mockup/mascot-angel.gif (see ANGEL_SRC above), standing on the same
+    baseline as the other poses."""
+    gif = Image.open(ANGEL_SRC)
+    split = ANGEL_SPLIT - ANGEL_BOX[1]
+    out = []
+    for f in ANGEL_FRAMES:
+        gif.seek(f)
+        fig = gif.convert('L').crop(ANGEL_BOX)
+        hi = [255 if v > ANGEL_CUTS[0] else 0 for v in range(256)]
+        lo = [255 if v > ANGEL_CUTS[1] else 0 for v in range(256)]
+        top = fig.crop((0, 0, fig.width, split)).point(hi)
+        fig = fig.point(lo)
+        fig.paste(top, (0, 0))
+        h = MASCOT_TOP
+        w = int(round(fig.width * float(h) / fig.height))
+        if w > ANGEL_W:
+            w, h = ANGEL_W, int(round(fig.height * float(ANGEL_W) / fig.width))
+        cell = Image.new('L', (MASCOT_W, MASCOT_H), 0)
+        cell.paste(fig.resize((w, h), Image.LANCZOS), (MASCOT_W - w, MASCOT_H - MASCOT_BASE - h))
+        out.append(finish(cell, 0, 0.0, False))
+    return out
+
+
+
+# Where the 200 x 252 mascot area sits on the screen (the tap window in wf.html covers all of it)
+MASCOT_X, MASCOT_Y = 133, 114
+
+
+def mascot_strips(cells):
+    """Saves bot0-q.png .. bot5-q.png, each pose cropped to the box its figure covers in any of its frames (the
+    rest of the 200 x 252 cell is empty, but the watch would still store and draw it), and writes each pose's
+    window, placed so the figure stays where it was, to mockup/mascot-windows.html: paste those lines back into
+    wf.html between the MASCOT comments, and the widths into BOT_W."""
+    lines, widths = [], []
+    for p in range(MASCOT_MODES):
+        frames = cells[p * MASCOT_FRAMES:(p + 1) * MASCOT_FRAMES]
+        box = None
+        for f in frames:
+            b = f.getchannel('A').getbbox()
+            if b is None:
+                continue
+            box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
+        if box is None:
+            box = (0, 0, MASCOT_W, MASCOT_H)
+        save_strip([f.crop(box) for f in frames], 'bot%d-q.png' % p)
+        w, h = box[2] - box[0], box[3] - box[1]
+        widths.append(w)
+        lines.append('  <div style="left:%dpx; top:%dpx; width:%dpx; height:%dpx;"><img id="bot%d" class="t-color" '
+                     'src="bot%d-q.png" style="left:0px; visibility:hidden;" /></div>'
+                     % (MASCOT_X + box[0], MASCOT_Y + box[1], w, h, p, p))
+    lines.append('  <!-- BOT_W = [%s] -->' % ', '.join('%d' % w for w in widths))
+    open(os.path.join(HERE, 'mascot-windows.html'), 'w', encoding='utf8', newline='').write('\n'.join(lines) + '\n')
+    print('mascot     %d px a frame at most (was %d)' % (max(w * h for w, h in
+          [(int(l.split('width:')[1].split('px')[0]), int(l.split('height:')[1].split('px')[0])) for l in lines[:-1]]),
+          MASCOT_W * MASCOT_H))
 
 def background(scan=True):
     """The screen in one image, all in the theme colour: a glow fading to the edges, drawn as faint scan
@@ -515,9 +590,7 @@ def main():
     battery()
     arc_strip()
     vault_tec()
-    cells = mascot_cells()
-    for p in range(MASCOT_MODES):
-        save_strip(cells[p * MASCOT_FRAMES:(p + 1) * MASCOT_FRAMES], 'bot%d-q.png' % p)
+    mascot_strips(mascot_cells())
     dim_copy('sml-q.png', 'sml-d-q.png')
     save_strip([background()], 'bg-q.png')        # not used by wf.html at the moment: see fixed_parts()
     scan_lines()

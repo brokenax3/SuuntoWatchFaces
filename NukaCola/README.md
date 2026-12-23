@@ -11,7 +11,7 @@ with the supplied poster animation (`nukacola-animation-2.mp4`) as its full-colo
 
 - **Background: the poster animation** (six frames evenly through the clip's 5 s loop) in full colour, to the
   edge of the screen. The camera is still, so frame 0 is one still picture and only the figure and the bottle's
-  bubbles are animated, as 3 patches. After each wake, and on a tap on the bottle, it plays one loop (6 frames,
+  bubbles are animated, as 3 patches (the figure in 3 bands), each tile cropped to what changes. After each wake, and on a tap on the bottle, it plays one loop (6 frames,
   0.6 s each) and then rests on frame 0 with every patch hidden. Same timer handling as the Pip-Boy mascot.
 - Every reading is lettered like the poster: cream (or gold) with a dark-red outline, readable on red, on cream
   and over stars, with no panel behind it
@@ -43,7 +43,7 @@ Package/app id `zwnuka01`, watchface id `zwnuka01`, default theme `red`.
 | `mockup/make-mockup.ps1` | Renders a browser mock-up screenshot from the real `wf.html` code |
 | `mockup/template.html` | Mock-up harness (the still background as the watch shows it, simulated data) |
 | `bga-q.png`, `bgb-q.png` | Still background (frame 0): top half (y 0) and bottom half (y 233), 466 x 233 each, `c64` |
-| `at0-q.png` .. `at3-q.png` | Patch tiles (patch p, frame 1–5) packed side by side, tallest first, `c64`. Each tile has its own window `#nkP<p>f<f>` |
+| `at0-q.png` .. `at3-q.png` | Animation tiles (part p, frame 1–5), each cropped to what changes from frame 0, packed side by side, tallest first, at most 512 px wide, `c64`. Each tile has its own window `#nkP<p>f<f>` |
 | `txt-q.png`, `txt-o-q.png` | Lettering fill and outline, 810 x 136, three rows: time digits (y 0, cells 44 x 80), small text (y 80, cells 18 x 26: 0–9, A–Z, `:`, blank, `.`, `%`, `-`, `/`, degree, bullet, `,`), weather icons (y 106, cells 30 x 30) |
 
 Why it is built this way:
@@ -58,6 +58,13 @@ Why it is built this way:
   the watch log); with stars and sparkles animated too, the changed area spanned nearly the whole screen on every
   step and steps piled up. The figure and bottle sit side by side (x 104–314, y 86–415), and a step every 0.6 s
   leaves time to draw it.
+- Each tile only covers what differs from frame 0. The clip's compression makes faint differences everywhere, which
+  stretched every tile to its whole patch, so differences of at most 32 levels and lone specks count as no change,
+  and the figure, which sways as a whole, is cut into 3 bands, each cropped on its own. At most 42 000 px of tiles a
+  frame (30 000 on average) instead of 60 000, and 371 KB down to 284 KB. 48 levels lost most of frame 5's movement.
+- No tile image is wider than 512 px: `bitmapConv -t c64` crashed (no message, build error) on 1011 x 102 and from
+  768 px wide.
+- A character cell with nothing in it (AM/PM in 24-hour mode, unused digit places) is hidden, not drawn blank.
 - The clip's poster sits on a paper margin, which showed as an off-white strip round the top and sides. The
   margin is replaced by the poster's own outer strip mirrored outward.
 
@@ -115,7 +122,7 @@ $env:ELECTRON_RUN_AS_NODE = '1'
   --appID zwnuka01 --input "$env:USERPROFILE\Suunto\NukaCola" --output "$env:USERPROFILE\Suunto\NukaCola"
 ```
 
-Expected output: `zwnuka01-q-en.wfa`, about 371 KB. The build finishes with `Build successful` and no warnings.
+Expected output: `zwnuka01-q-en.wfa`, about 284 KB. The build finishes with `Build successful` and no warnings.
 **Check that the `.wfa` was actually rewritten:** with more than 16 images the build prints
 `DisplayId q has N images exceeding the maximum of 16`, still says `Build successful`, and writes nothing.
 
@@ -140,4 +147,5 @@ How it got there:
   date never came back after the first wake.
 - The still-camera clip with 9 patches and outlined lettering: looked right, but the animation lagged and parts
   moved out of step, and the poster's paper margin showed at the top and sides.
-- Now: 3 patches (figure and bottle) swapped in two calls a step, 0.6 s a step, margin replaced.
+- 3 patches (figure and bottle) swapped in two calls a step, 0.6 s a step, margin replaced: works on the watch.
+- Now (24 Dec 2026): the same, with each tile cropped to what changes and blank cells hidden; not yet tried on the watch.
