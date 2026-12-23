@@ -241,11 +241,27 @@
     }
 
     // ---------- HEART RATE: 3 digits, left-aligned before the BPM label ----------
+    // A one-off $.get alone gives nothing: the sensor only measures while something is subscribed. So each wake
+    // subscribes, draws the first real reading, and unsubscribes (no reading every second while the face is on).
+    var hrTok = null, hrDone = 0;
     function onHr(v) {
       var x = raw(v), s = '';
+      if (hrDone) return;
       if (x != null) s = digits(formatValue(x, 'HeartRate_Fourdigits'), 3);
-      if (s.length == 0) s = '--';
+      if (s.length == 0 || +s == 0) return;
       cells('nkR', 3, s, false);
+      hrDone = 1;
+      hrStop();
+    }
+    function hrStop() {
+      if (hrTok == null) return;
+      try { $.unsubscribe(hrTok); } catch (e) {}
+      hrTok = null;
+    }
+    function hrStart() {
+      hrDone = 0;
+      hrTok = $.subscribe('/Device/Measurement/Ohr/HeartRateData.average', onHr);
+      if (hrDone) hrStop();
     }
 
     // ---------- BATTERY: percentage in the top pill, centred ----------
@@ -314,7 +330,7 @@
       cells('nkWd', 3, '', false);
       cells('nkD', 6, '', false);
       onSteps(null);
-      onHr(null);
+      cells('nkR', 3, '--', false);
       onBattery(null);
       onKcal(null);
       onWxType(null);
@@ -332,8 +348,8 @@
     $.subscribe('/Device/Power/BatteryLevel', onBattery);
     $.get('/Activity/TrainingLab/Daily/ActiveEnergy', onKcal);
     $.subscribe('/Activity/TrainingLab/Daily/ActiveEnergy', onKcal);
-    // heart rate: one reading per wake, no subscription (the sensor would send about one a second)
-    $.get('/Device/Measurement/Ohr/HeartRateData.average', onHr);
+    // heart rate: subscribed until the first real reading, then unsubscribed (see hrStart)
+    hrStart();
     $.get('/Weather/Current/ValidWeatherData.weatherType', onWxType);
     $.subscribe('/Weather/Current/ValidWeatherData.weatherType', onWxType);
     $.get('/Weather/Current/ValidWeatherData.temp', onTemp);

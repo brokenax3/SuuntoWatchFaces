@@ -36,9 +36,10 @@
   onLoad="
     // Heart rate: the wrist sensor's reading, the path the Nuka-Cola face uses (works on the Race S).
     // The earlier path, /Activity/Move/-1/HeartRate/Current, only answers during a recorded exercise and gave --.
-    // Read once per wake with $.get, never subscribed or read again until the next wake: a subscription keeps
-    // the sensor sending about one reading a second, and a $.get each minute made the measurement thread block
-    // the whole watch for about 0.9 s (ERR WBMAIN ... mea 884 DPC in the watch log).
+    // One reading per wake: subscribed on wake (a one-off $.get alone gave --, the sensor only measures while
+    // something is subscribed), and unsubscribed as soon as the first real reading is drawn, so it doesn't keep
+    // sending one a second. A $.get each minute made the measurement thread block the whole watch for about
+    // 0.9 s (ERR WBMAIN ... mea 884 DPC in the watch log).
     // It is requested last, so if the watch rejects it only the heart rate is lost. Set to 0 to leave it out.
     var HR_ON = 1;
     var HR_PATH = '/Device/Measurement/Ohr/HeartRateData.average';
@@ -338,9 +339,22 @@
     }
 
     // ---------- HEART RATE ----------
-    // one reading per wake; formatValue turns the raw value (Hz) into beats per minute, at most 3 digits kept
+    // one reading per wake; formatValue turns the raw value (Hz) into beats per minute, at most 3 digits kept.
+    // Until a real reading comes the last one stays (-- on the first wake); then the subscription is dropped.
+    var hrTok = null, hrDone = 0;
+    function hrStop() {
+      if (hrTok == null) return;
+      try { $.unsubscribe(hrTok); } catch (e) {}
+      hrTok = null;
+    }
+    function hrStart() {
+      hrDone = 0;
+      hrTok = $.subscribe(HR_PATH, onHr);
+      if (hrDone) hrStop();
+    }
     function onHr(v) {
       var x = raw(v), str, s = '', i, ch;
+      if (hrDone) return;
       if (x != null) {
         str = '' + formatValue(x, 'HeartRate_Fourdigits');
         for (i = 0; i < str.length && s.length < 3; i++) {
@@ -348,8 +362,10 @@
           if (ch >= '0' && ch <= '9') s = s + ch;
         }
       }
-      if (s == '' || +s == 0) { med('r', 4, '--*'); return; }
+      if (s == '' || +s == 0) return;
       med('r', 4, s + '*');
+      hrDone = 1;
+      hrStop();
     }
 
     // the one formatValue call a minute; the date is looked at on a wake (dateHour reset) or a new hour
@@ -410,8 +426,8 @@
     $.subscribe('/Activity/TrainingLab/StressBalance', onRes);
     // /Hrv/RecoveryData is not requested: on the Race S it answers 404, and the failed $.get throws
     // (ERR DUKTAPE WB:get), which stopped onActivate before the heart rate was ever requested
-    // heart rate last of all: one reading per wake, no subscription
-    if (HR_ON) $.get(HR_PATH, onHr);
+    // heart rate last of all: subscribed until the first real reading, then unsubscribed (see hrStart)
+    if (HR_ON) hrStart();
     if (NOTIF_PATH != '') {
       $.get(NOTIF_PATH, onNotif);
       $.subscribe(NOTIF_PATH, onNotif);

@@ -38,9 +38,12 @@ function formatValue(t, f) {
   throw new Error('formatValue format not mocked: ' + f);
 }
 var requested = [];
+var unsubscribed = [];
 var $ = {
   get: function (p, cb) { requested.push(p); if (!(p in DATA)) throw new Error('no sample data for ' + p); cb(DATA[p]); },
-  subscribe: function (p, cb) {}
+  // the heart rate answers through its subscription (a one-off get gives nothing on the watch)
+  subscribe: function (p, cb) { if (p.indexOf('/Ohr/') >= 0) cb(DATA[p]); return p; },
+  unsubscribe: function (tok) { unsubscribed.push(tok); }
 };
 // The watch face starts its mascot animation with setInterval; the mock-up only needs the first frame,
 // but the timer must not keep Node alive.
@@ -53,4 +56,4 @@ var code = attr('onLoad') + '\n' + attr('onActivate') + '\n';
 code = code.split('{SETTING_TIME_24H}').join(String(h24)).split('{APP_UNIT_TEMPERATURE_METRIC}').join('1');
 new Function('setStyle', 'formatValue', '$', 'styles', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout',
              code + '\nreturn ST;')(setStyle, formatValue, $, styles, setInterval, clearInterval, setTimeout, clearTimeout);
-process.stdout.write(JSON.stringify({ styles: styles, requested: requested }, null, 1));
+process.stdout.write(JSON.stringify({ styles: styles, requested: requested, unsubscribed: unsubscribed }, null, 1));

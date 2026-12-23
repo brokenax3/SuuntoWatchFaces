@@ -70,7 +70,7 @@ Why it is built this way:
 | `/Activity/ActivityMonitor/StepsCount` | Steps |
 | `/Device/Power/BatteryLevel` | Battery percentage |
 | `/Activity/TrainingLab/Daily/ActiveEnergy` | KCAL (`Energy_Fivedigits`) |
-| `/Device/Measurement/Ohr/HeartRateData.average` | Heart rate (`HeartRate_Fourdigits`, falls back to `--`). Read once per wake with `$.get`, not subscribed |
+| `/Device/Measurement/Ohr/HeartRateData.average` | Heart rate (`HeartRate_Fourdigits`, falls back to `--`). Subscribed on wake and unsubscribed after the first real reading (a one-off `$.get` alone gives `--`) |
 | `/Weather/Current/ValidWeatherData.weatherType` | Weather icon |
 | `/Weather/Current/ValidWeatherData.temp` | Temperature (`Temperature_Fourdigits`) |
 

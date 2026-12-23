@@ -9,7 +9,7 @@
 <script>
 var control = function () {}, setText = function () {};
 var styles = {};
-var $ = { subscribe: function () {} };
+var $ = { subscribe: function () {}, unsubscribe: function () {} };
 var setStyle = function (sel, prop, val) { sel.split(',').forEach(function (s) { s = s.trim(); (styles[s] = styles[s] || {})[prop] = val; }); };
 var HP = location.hash.slice(1).split('-'), WHITE = '#FBEFD0', CREAM = '#F6E4BD', GOLD = '#F2BE4A', INK = '#3B0707', RED = '#A61B1B';
 function formatValue(t, f) {

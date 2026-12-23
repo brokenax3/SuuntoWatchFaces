@@ -43,7 +43,9 @@ function formatValue(t, f) {
 }
 var $ = {
   get: function (p, cb) { cb(p in DATA ? DATA[p] : null); },
-  subscribe: function () {}
+  // the heart rate answers through its subscription (a one-off get gives nothing on the watch)
+  subscribe: function (p, cb) { if (p.indexOf('/Ohr/') >= 0 && p in DATA) cb(DATA[p]); return p; },
+  unsubscribe: function () {}
 };
 function noop() {}
 var code = attr('onLoad') + '\n' + attr('onActivate') + '\n';

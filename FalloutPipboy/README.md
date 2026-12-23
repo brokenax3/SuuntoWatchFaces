@@ -132,7 +132,7 @@ of each 30-frame clip, cropped to 360 × 580 from y 20 of the 360 × 640 source,
 | `/Outdoor/Sunrise/Today`, `/Outdoor/Sunset/Today` | Today's sunrise and sunset | Grid WF |
 | `/Activity/TrainingLab/StressBalance` | Body resources (0–1 or 0–100): the `RES` bar and the mascot's pose | Grid WF, which labels it RES |
 | `/Hrv/RecoveryData` (`recovery`) | Not requested | Grid WF. **On the Race S it answers 404**, and the failed `$.get` throws and stops the rest of `onActivate` (the heart rate after it was never requested) |
-| `/Device/Measurement/Ohr/HeartRateData.average` | Heart rate, through `formatValue(..., 'HeartRate_Fourdigits')` | The Nuka-Cola face. Works on the Race S (22 Dec 2026). Read once per wake with `$.get`, not subscribed (a subscription sends about one reading a second) and not read again each minute (that stalled the watch, see below). The earlier path, `/Activity/Move/-1/HeartRate/Current`, only answers during a recorded exercise and showed `--` on the Race S |
+| `/Device/Measurement/Ohr/HeartRateData.average` | Heart rate, through `formatValue(..., 'HeartRate_Fourdigits')` | The Nuka-Cola face. Works on the Race S (22 Dec 2026). Subscribed on wake and unsubscribed after the first real reading: a one-off `$.get` alone gives `--`, and staying subscribed sends about one reading a second. Not read each minute (that stalled the watch, see below). The earlier path, `/Activity/Move/-1/HeartRate/Current`, only answers during a recorded exercise and showed `--` on the Race S |
 | `/Message/History/Size` | Notification count, `NOTIF` | Suunto's own notification complications (`cc-s-notif.html` in the editor). Requested last, so if the watch rejects it only the count is lost. Not yet tried on the watch |
 
 **Heart rate:** no watch face seen so far reads heart rate, and DotMatrix found that an unknown data path can
@@ -204,8 +204,9 @@ goal, sunrise/sunset and body resources all show. Heart rate showed `--` with `/
 Subscribed, it updated about every second. Reading it with a one-off `$.get` once a minute instead made the face lag: the watch log showed
 `ERR WBMAIN ... *1: mea 884 DPC` with `app` and `ui` waiting 872, the measurement thread holding up the whole watch for about
 0.9 s. It was then subscribed again with the display updated once a minute, but the subscription kept the sensor
-sending a reading every second. It is now read once per wake with `$.get`: no subscription and no minute reads, so the
-number shown is the one from when the screen woke (23 Dec 2026).
+sending a reading every second. Reading it only once per wake with `$.get` then showed `--`: the sensor
+only measures while something is subscribed. It is now subscribed on wake and unsubscribed (`$.unsubscribe`) as soon as
+the first real reading is drawn, so the number shown is the one taken just after the screen woke (24 Dec 2026).
 
 ## Not tried on the watch yet
 
