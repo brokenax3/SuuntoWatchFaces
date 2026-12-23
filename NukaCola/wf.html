@@ -1,34 +1,35 @@
-<!-- WATCH FACE : NUKA-COLA (Fallout inspired)
-     Layout (466 x 466, round screen):
-       - outer cream ring + tick marks, red enamel background
-       - top "FUSION CORE" battery pill with live battery %
-       - Nuka-Cola script logo + EST. 2044 ICE COLD
-       - Vault Boy line art with a Nuka-Cola bottle on the left
-       - large cream time, small seconds and AM/PM
-       - date on a cream ribbon, e.g. THU OCT 23
-       - vertical AP STEPS and HR BPM side gauges
-       - bottom KCAL and weather icon + temperature, and ZAP YOUR THIRST! ribbon
+<!-- WATCH FACE : NUKA-COLA (Fallout inspired), on the supplied poster animation
+     Layout (466 x 466, round screen), fitted round the poster's logo, figure and bottle:
+       - top, between the logo's two words: battery %
+       - right of the bottle: hours over minutes (stacked), AM/PM under them
+       - right, on the cream band: steps, with STEPS under them
+       - left of the figure: weekday, month and day, weather icon + temperature, heart rate + BPM
+       - bottom left, on the cream band above the slogan banner: KCAL
+     Every reading is lettered like the poster: cream (or gold) with a dark-red outline, so it reads on red, on
+     cream and over stars with no panel behind it. Each character window holds the outline strip (id + 'o',
+     tinted dark red) and on top the fill strip (tinted cream or gold), slid together. Made by mockup/make-text.py
+     as ONE image with three rows (the watch takes at most 16 images per face), txt-q.png and its outline txt-o-q.png:
+       row y 0    time digits 0-9, cells 44 x 80
+       row y 80   small text, cells 18 x 26 (windows 17 px apart): 0-9, 10-35 A-Z, 36 ':', 37 blank, 38 '.',
+                  39 '%', 40 '-', 41 '/', 42 degree, 43 bullet, 44 ','
+       row y 106  weather icons 0-8, 9 = no data, cells 30 x 30
+     A window picks its row with top and its cell with left (pos()).
+     The STEPS / BPM / KCAL labels are lettered into the background pictures; their places must match below.
 
-     Everything is drawn with image strips, like Suunto's own watch-face template: a strip PNG is slid
-     inside a small clipping window with setStyle('#id', 'left', ...). No canvases at all.
-       base-q.png   static cream layer (border, ticks, ribbons, labels, Vault Boy fill), 466 x 466
-       ink-q.png    static dark red layer (outlines, ribbon text, logo shadow), 466 x 466
-       gold-q.png   static gold layer (Nuka-Cola logo, stars, Vault Boy hair, bottle label), 466 x 466
-       big-q.png    time digits 0-9, cells 44 x 80
-       col-q.png    time colon, 13 x 80
-       small-q.png  small text, cells 18 x 26: 0-9, 10-35 A-Z, 36 ':', 37 blank, 38 '.', 39 '%',
-                    40 '-', 41 '/', 42 degree, 43 bullet, 44 ','
-       vnum-q.png   rotated vertical digits for side gauges, cells 24 x 18: 0-9, 10 blank, 11 '-'
-       wx-q.png     weather icons 0-8, 9 = no data, cells 30 x 30
-     All images are white on transparent and tinted with inline CSS color. No CSS transform/zoom.
-     Positions are exact px. Only documented data paths and simple Suunto-style JS are used.
-     Time + steps are requested first in onActivate; optional data follows. All strips are positioned
-     from JavaScript, and sty() caches setStyle calls so attention redraws stay small. -->
+     BACKGROUND (mockup/make-background.py): the clip's camera is still, so frame 0 is one still picture,
+     bga-q.png (top, y 0) and bgb-q.png (bottom, y 233), 466 x 233 each in colour (c64). For frames 1 to
+     BG_FRAMES - 1 only the moving areas change: each is a PATCH window over the background, holding those frames
+     side by side in one or more images (the PT table). At rest (frame 0) every patch is hidden. After a wake or a
+     tap on the bottle the frames loop for a few seconds, then rest; same timer handling as the Pip-Boy mascot.
+
+     No canvases, no CSS transform/zoom, exact px positions, documented data paths and simple Suunto-style JS only.
+     No seconds: a per-second redraw over a full-screen colour picture would cost far more than it does on black.
+     Time + steps are requested first in onActivate; optional data follows, and the animation starts last. -->
 <uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
   onLoad="
     var now = 0;
     var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-    var SBLANK = 37, VBLANK = 10, VMINUS = 11;
+    var SBLANK = 37;
 
     var LET = {
       A: 10, B: 11, C: 12, D: 13, E: 14, F: 15, G: 16, H: 17, I: 18, J: 19, K: 20, L: 21, M: 22,
@@ -52,9 +53,18 @@
     }
 
     // Strip slide helpers. Cell widths match the generated PNGs.
-    function bst(id, idx) { sty(id, 'left', (-44 * idx) + 'px'); }
-    function sst(id, idx) { sty(id, 'left', (-18 * idx) + 'px'); }
-    function vst(id, idx) { sty(id, 'left', (-24 * idx) + 'px'); }
+    // Every character window holds two images of the same cell: the outline (id + 'o') and the fill (id).
+    // The lettering is one image (txt-q.png, outline txt-o-q.png) with three rows: time digits at y 0 (cells 44 x 80),
+    // small text at y 80 (cells 18 x 26), weather icons at y 106 (cells 30 x 30). top picks the row, left the cell.
+    function pos(id, x, y) {
+      sty(id, 'left', x + 'px');
+      sty(id + 'o', 'left', x + 'px');
+      sty(id, 'top', y + 'px');
+      sty(id + 'o', 'top', y + 'px');
+    }
+    function bst(id, idx) { pos(id, -44 * idx, 0); }
+    function sst(id, idx) { pos(id, -18 * idx, -80); }
+    function vis(id, v) { sty(id, 'visibility', v); sty(id + 'o', 'visibility', v); }
 
     var ST = {};
     function sty(id, prop, val) {
@@ -68,10 +78,111 @@
       var d = (v && v.value != null) ? +v.value : +v;
       return d > 0 ? d : 0;
     }
+    // Writes the cells of s into windows id0..id(n-1); right = true right-aligns, else left-aligns.
+    function cells(id, n, s, right) {
+      var i, j, off = right ? n - s.length : 0;
+      if (off < 0) off = 0;
+      for (i = 0; i < n; i++) {
+        j = i - off;
+        sst('#' + id + i, (j >= 0 && j < s.length) ? scell(s.substr(j, 1)) : SBLANK);
+      }
+    }
+    function digits(str, max) {
+      var s = '', i, ch;
+      str = '' + str;
+      for (i = 0; i < str.length && s.length < max; i++) {
+        ch = str.substr(i, 1);
+        if (ch >= '0' && ch <= '9') s = s + ch;
+      }
+      return s;
+    }
 
-    // ---------- TIME ----------
+    // ---------- BACKGROUND ANIMATION: still background + patches over the moving areas ----------
+    // Every patch tile (patch p, frame f) is its own window with one image, #nkP<p>f<f>, at a fixed place in a
+    // shared colour image. A frame step is two setStyle calls, each naming every patch of a frame at once: hide the
+    // shown frame's tiles, show the next frame's. Changing the patches one by one made parts lag behind others.
+    // PATCHES BEGIN (made by mockup/make-background.py: NP patches; PE [patch, frame, x in its image])
+    var NP = 3;
+    var PE = [[0,1,0],[0,2,149],[0,3,0],[0,4,149],[0,5,0],[1,1,149],[1,2,205],[1,3,261],[1,4,0],[1,5,56],[2,1,112],[2,2,192],[2,3,272],[2,4,352],[2,5,432]];
+    // PATCHES END
+    var BG_FRAMES = 6;            // set by mockup/make-background.py
+    var BG_MS = 600;              // time per frame when the watch has a timer: more than one redraw takes
+    var BG_PLAY = 3600;           // play for about this long after a wake or a tap (one loop), then rest on frame 0
+    var FSEL = [''];              // FSEL[f]: every tile of frame f, as one selector list
+    var bgShown = 0;              // frame on screen; 0 = the still background, every tile hidden
+    var bgFrame = 0;
+    var bgLeft = 0;               // frames still to play
+    var bgTimer = null;
+    var bgMode = 0;               // 0 not chosen yet, 1 setInterval, 2 setTimeout, 3 the per-second time feed
+    function initTiles() {
+      var f, p, s, i;
+      for (f = 1; f < BG_FRAMES; f++) {
+        s = '';
+        for (p = 0; p < NP; p++) s = s + (p ? ', ' : '') + '#nkP' + p + 'f' + f;
+        FSEL[f] = s;
+      }
+      for (i = 0; i < PE.length; i++) {
+        sty('#nkP' + PE[i][0] + 'f' + PE[i][1], 'left', (-PE[i][2]) + 'px');
+        sty('#nkP' + PE[i][0] + 'f' + PE[i][1], 'top', '0px');
+      }
+    }
+    function setFrame(f) {
+      if (f == bgShown) return;
+      if (bgShown > 0) setStyle(FSEL[bgShown], 'visibility', 'HIDDEN');
+      if (f > 0) setStyle(FSEL[f], 'visibility', 'VISIBLE');
+      bgShown = f;
+    }
+    // Neither Modern Analog nor Race 2 uses setInterval or setTimeout, so the watch may not have them. Look before
+    // using them: calling a missing one throws and stops the rest of the script. Without a timer, step once a
+    // second from /Dev/Time/LocalTime (subscribed once, only then). Same as the Pip-Boy mascot.
+    function bgPick() {
+      if (bgMode) return;
+      if (typeof setInterval == 'function' && typeof clearInterval == 'function') bgMode = 1;
+      else if (typeof setTimeout == 'function' && typeof clearTimeout == 'function') bgMode = 2;
+      else {
+        bgMode = 3;
+        $.subscribe('/Dev/Time/LocalTime', onBgSec);
+      }
+    }
+    function onBgSec(t) {
+      if (bgLeft > 0) bgTick();
+    }
+    function bgTick() {
+      if (bgMode == 2) bgTimer = null;
+      if (bgLeft <= 0) {
+        stopBg();
+        return;
+      }
+      bgLeft = bgLeft - 1;
+      bgFrame = (bgFrame + 1) % BG_FRAMES;
+      setFrame(bgFrame);
+      if (bgLeft <= 0) stopBg();
+      else if (bgMode == 2) bgTimer = setTimeout(bgTick, BG_MS);
+    }
+    function stopBg() {
+      bgLeft = 0;
+      if (bgTimer != null) {
+        if (bgMode == 1) clearInterval(bgTimer);
+        else if (bgMode == 2) clearTimeout(bgTimer);
+        bgTimer = null;
+      }
+    }
+    // play whole loops, so it always comes to rest on frame 0: 6 frames (3.6 s) with a timer,
+    // one loop of 6 (6 s) on the per-second feed
+    function startBg() {
+      stopBg();
+      bgPick();
+      bgFrame = 0;
+      setFrame(0);
+      if (bgMode == 3) bgLeft = BG_FRAMES;
+      else bgLeft = Math.ceil(BG_PLAY / BG_MS / BG_FRAMES) * BG_FRAMES;
+      if (bgMode == 1) bgTimer = setInterval(bgTick, BG_MS);
+      else if (bgMode == 2) bgTimer = setTimeout(bgTick, BG_MS);
+    }
+
+    // ---------- TIME: hours over minutes, AM/PM under them ----------
     function setTime() {
-      var hhmm, H0, H, h1;
+      var hhmm, H0, H, h1, ap;
       if (!now) return;
       hhmm = formatValue(now, 'time HHmm');
       H0 = +hhmm.substr(0, 2);
@@ -82,40 +193,18 @@
       bst('#nkh', H % 10);
       bst('#nkM', +hhmm.substr(2, 1));
       bst('#nkm', +hhmm.substr(3, 1));
-      sty('#nkh', 'visibility', 'VISIBLE');
-      sty('#nkM', 'visibility', 'VISIBLE');
-      sty('#nkm', 'visibility', 'VISIBLE');
-      sty('#nkCol', 'visibility', 'VISIBLE');
-      sty('#nkH', 'visibility', (h1 == 0 && !{SETTING_TIME_24H}) ? 'HIDDEN' : 'VISIBLE');
-      if ({SETTING_TIME_24H}) {
-        sty('#nkAp0', 'visibility', 'HIDDEN');
-        sty('#nkAp1', 'visibility', 'HIDDEN');
-      } else {
-        var ap = H0 < 12 ? 'AM' : 'PM';
-        sst('#nkAp0', scell(ap.substr(0, 1)));
-        sst('#nkAp1', scell(ap.substr(1, 1)));
-        sty('#nkAp0', 'visibility', 'VISIBLE');
-        sty('#nkAp1', 'visibility', 'VISIBLE');
-      }
+      vis('#nkh', 'VISIBLE');
+      vis('#nkM', 'VISIBLE');
+      vis('#nkm', 'VISIBLE');
+      vis('#nkH', (h1 == 0 && !{SETTING_TIME_24H}) ? 'HIDDEN' : 'VISIBLE');
+      ap = {SETTING_TIME_24H} ? '' : (H0 < 12 ? 'AM' : 'PM');
+      cells('nkAp', 2, ap, false);
     }
 
-    function onSec(t) {
-      var i, s;
-      if (!t) {
-        for (i = 0; i < 3; i++) sst('#nkSec' + i, SBLANK);
-        return;
-      }
-      s = formatValue(t, 'time ss');
-      if (!s) s = '00';
-      sst('#nkSec0', 36);
-      sst('#nkSec1', +s.substr(0, 1));
-      sst('#nkSec2', +s.substr(1, 1));
-    }
-
-    // ---------- DATE: e.g. THU OCT 23 on the ribbon ----------
+    // ---------- DATE: weekday, then e.g. DEC 17 ----------
     var dateKey = '';
     function setDate() {
-      var w, dd, mm, key, mo, i, wk, s;
+      var w, dd, mm, key, mo, i, wk;
       if (!now) return;
       w = formatValue(now, 'time ddd');
       dd = formatValue(now, 'time dd');
@@ -129,8 +218,8 @@
         var c = w.substr(i, 1);
         wk = wk + (UP[c] ? UP[c] : c);
       }
-      s = wk + ' ' + mo + ' ' + dd;
-      for (i = 0; i < 10; i++) sst('#nkD' + i, scell(s.substr(i, 1)));
+      cells('nkWd', 3, wk, false);
+      cells('nkD', 6, mo + ' ' + dd, false);
     }
 
     function onTime(t) {
@@ -139,49 +228,31 @@
       setDate();
     }
 
-    // ---------- STEPS: 5 rotated digits in the left side gauge ----------
+    // ---------- STEPS: 5 digits, right-aligned ----------
     function onSteps(v) {
-      var n = Math.floor(num(v)), s, i, j, idx;
+      var n;
       if (v == null) {
-        for (i = 0; i < 5; i++) vst('#nkS' + i, VBLANK);
+        cells('nkS', 5, '', true);
         return;
       }
+      n = Math.floor(num(v));
       if (n > 99999) n = 99999;
-      s = '' + n;
-      for (i = 0; i < 5; i++) {
-        j = i - (5 - s.length);
-        idx = j >= 0 ? +s.substr(j, 1) : VBLANK;
-        vst('#nkS' + i, idx);
-      }
+      cells('nkS', 5, '' + n, true);
     }
 
-    // ---------- HEART RATE: 3 rotated digits in the right side gauge ----------
+    // ---------- HEART RATE: 3 digits, left-aligned before the BPM label ----------
     function onHr(v) {
-      var x = raw(v), s = '', str, i, j, ch, idx;
-      if (x != null) {
-        str = '' + formatValue(x, 'HeartRate_Fourdigits');
-        for (i = 0; i < str.length && s.length < 3; i++) {
-          ch = str.substr(i, 1);
-          if (ch >= '0' && ch <= '9') s = s + ch;
-        }
-      }
+      var x = raw(v), s = '';
+      if (x != null) s = digits(formatValue(x, 'HeartRate_Fourdigits'), 3);
       if (s.length == 0) s = '--';
-      for (i = 0; i < 3; i++) {
-        j = i - (3 - s.length);
-        if (j < 0) idx = VBLANK;
-        else {
-          ch = s.substr(j, 1);
-          idx = ch == '-' ? VMINUS : +ch;
-        }
-        vst('#nkR' + i, idx);
-      }
+      cells('nkR', 3, s, false);
     }
 
-    // ---------- BATTERY: FUSION CORE percentage ----------
+    // ---------- BATTERY: percentage in the top pill, centred ----------
     function onBattery(v) {
-      var x = raw(v), n, s, i, j, idx, start;
+      var x = raw(v), n, s, i, j, start;
       if (x == null) {
-        for (i = 0; i < 4; i++) sst('#nkB' + i, SBLANK);
+        cells('nkB', 4, '', false);
         return;
       }
       n = Math.round(+x);
@@ -192,44 +263,30 @@
       if (start < 0) start = 0;
       for (i = 0; i < 4; i++) {
         j = i - start;
-        idx = (j >= 0 && j < s.length) ? scell(s.substr(j, 1)) : SBLANK;
-        sst('#nkB' + i, idx);
+        sst('#nkB' + i, (j >= 0 && j < s.length) ? scell(s.substr(j, 1)) : SBLANK);
       }
     }
 
-    // ---------- KCAL ----------
+    // ---------- KCAL: 4 digits, right-aligned before the KCAL label ----------
     function onKcal(v) {
-      var x = raw(v), str = '', s = '', i, j, ch, idx, start;
+      var x = raw(v);
       if (x == null) {
-        for (i = 0; i < 4; i++) sst('#nkK' + i, SBLANK);
+        cells('nkK', 4, '', true);
         return;
       }
-      str = '' + formatValue(x, 'Energy_Fivedigits');
-      for (i = 0; i < str.length && s.length < 4; i++) {
-        ch = str.substr(i, 1);
-        if (ch >= '0' && ch <= '9') s = s + ch;
-      }
-      start = Math.floor((4 - s.length) / 2);
-      if (start < 0) start = 0;
-      for (i = 0; i < 4; i++) {
-        j = i - start;
-        idx = (j >= 0 && j < s.length) ? +s.substr(j, 1) : SBLANK;
-        sst('#nkK' + i, idx);
-      }
+      cells('nkK', 4, digits(formatValue(x, 'Energy_Fivedigits'), 4), true);
     }
 
-    // ---------- WEATHER: icon + temperature (same data as Suunto's complication) ----------
-    var TUNIT = {APP_UNIT_TEMPERATURE_METRIC} ? 'C' : 'F';
-
+    // ---------- WEATHER: icon + temperature and degree sign (no unit letter: the panel is narrow) ----------
     function onWxType(v) {
       var t = raw(v);
       t = (t == null) ? 9 : Math.floor(+t);
       if (!(t >= 0 && t <= 8)) t = 9;
-      sty('#nkWx', 'left', (-30 * t) + 'px');
+      pos('#nkWx', -30 * t, -106);
     }
 
     function onTemp(v) {
-      var x = raw(v), str, c = [], i, ch, idx;
+      var x = raw(v), str, c = [], i, ch;
       if (x == null) {
         c = [40, 40];
       } else {
@@ -241,15 +298,9 @@
           else if (ch == '-') c.push(40);
         }
         if (c.length == 0) c = [40, 40];
-        else {
-          c.push(42);
-          c.push(LET[TUNIT]);
-        }
+        else c.push(42);
       }
-      for (i = 0; i < 5; i++) {
-        idx = i < c.length ? c[i] : SBLANK;
-        sst('#nkW' + i, idx);
-      }
+      for (i = 0; i < 4; i++) sst('#nkW' + i, i < c.length ? c[i] : SBLANK);
     }
 
     // Position every strip from JavaScript on activate (static HTML left values alone can be ignored).
@@ -258,22 +309,23 @@
       bst('#nkh', 0);
       bst('#nkM', 0);
       bst('#nkm', 0);
-      sty('#nkCol', 'left', '254px');
-      onSec(0);
+      dateKey = '';
+      cells('nkAp', 2, '', false);
+      cells('nkWd', 3, '', false);
+      cells('nkD', 6, '', false);
       onSteps(null);
       onHr(null);
       onBattery(null);
       onKcal(null);
       onWxType(null);
       onTemp(null);
+      if (FSEL.length < BG_FRAMES) initTiles();
     }
   "
   onActivate="
     initStrips();
     $.get('/Dev/Time/LocalTime/Min', onTime);
     $.subscribe('/Dev/Time/LocalTime/Min', onTime);
-    $.get('/Dev/Time/LocalTime', onSec);
-    $.subscribe('/Dev/Time/LocalTime', onSec);
     $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
     $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
     $.get('/Device/Power/BatteryLevel', onBattery);
@@ -286,81 +338,102 @@
     $.subscribe('/Weather/Current/ValidWeatherData.weatherType', onWxType);
     $.get('/Weather/Current/ValidWeatherData.temp', onTemp);
     $.subscribe('/Weather/Current/ValidWeatherData.temp', onTemp);
+    // the animation last of all, so if the watch has no timer and something here fails, only the
+    // animation stops: the time, date and every reading above are already drawn
+    startBg();
   "
   onDeactivate="
-    setStyle('#nkH, #nkh, #nkM, #nkm, #nkCol', 'visibility', 'HIDDEN');
-    ST['#nkH visibility'] = ST['#nkh visibility'] = ST['#nkM visibility'] = ST['#nkm visibility'] = ST['#nkCol visibility'] = '';
+    stopBg();
+    bgFrame = 0;
+    setFrame(0);
+    setStyle('#nkH, #nkh, #nkM, #nkm, #nkHo, #nkho, #nkMo, #nkmo', 'visibility', 'HIDDEN');
+    ST['#nkH visibility'] = ST['#nkh visibility'] = ST['#nkM visibility'] = ST['#nkm visibility'] = '';
+    ST['#nkHo visibility'] = ST['#nkho visibility'] = ST['#nkMo visibility'] = ST['#nkmo visibility'] = '';
   ">
 
   <!-- import helper scripts and onActivate/onDeactivate -->
   <import src="#c-helper" />
 
-  <!-- RED ENAMEL BACKGROUND + STATIC ART LAYERS (base cream, ink dark, gold accents) -->
-  <div style="left:0px; top:0px; width:466px; height:466px; background-color:#A61B1B;"></div>
-  <img src="base-q.png" style="left:0px; top:0px; color:#F6E4BD;" />
-  <img src="ink-q.png" style="left:0px; top:0px; color:#3B0707;" />
-  <img src="gold-q.png" style="left:0px; top:0px; color:#F2BE4A;" />
+  <!-- BACKGROUND: frame 0 of the poster animation in two colour halves -->
+  <img src="bga-q.png" style="left:0px; top:0px;" />
+  <img src="bgb-q.png" style="left:0px; top:233px;" />
 
-  <!-- FUSION CORE percentage: 4 small windows centered in the top pill -->
-  <div style="left:195px; top:63px; width:18px; height:26px;"><img id="nkB0" src="small-q.png" style="left:-666px; color:#F2BE4A;" /></div>
-  <div style="left:214px; top:63px; width:18px; height:26px;"><img id="nkB1" src="small-q.png" style="left:-666px; color:#F2BE4A;" /></div>
-  <div style="left:233px; top:63px; width:18px; height:26px;"><img id="nkB2" src="small-q.png" style="left:-666px; color:#F2BE4A;" /></div>
-  <div style="left:252px; top:63px; width:18px; height:26px;"><img id="nkB3" src="small-q.png" style="left:-666px; color:#F2BE4A;" /></div>
+  <!-- ANIMATION: one window per moving area, hidden at rest -->
+  <!-- PATCHES BEGIN (made by mockup/make-background.py) -->
+  <div style="left:104px; top:86px; width:149px; height:307px;"><img id="nkP0f1" src="at0-q.png" style="left:0px; top:0px; visibility:hidden;" /></div>
+  <div style="left:234px; top:337px; width:80px; height:78px;"><img id="nkP2f1" src="at3-q.png" style="left:-112px; top:0px; visibility:hidden;" /></div>
+  <div style="left:253px; top:94px; width:56px; height:146px;"><img id="nkP1f1" src="at2-q.png" style="left:-149px; top:0px; visibility:hidden;" /></div>
+  <div style="left:104px; top:86px; width:149px; height:307px;"><img id="nkP0f2" src="at0-q.png" style="left:-149px; top:0px; visibility:hidden;" /></div>
+  <div style="left:234px; top:337px; width:80px; height:78px;"><img id="nkP2f2" src="at3-q.png" style="left:-192px; top:0px; visibility:hidden;" /></div>
+  <div style="left:253px; top:94px; width:56px; height:146px;"><img id="nkP1f2" src="at2-q.png" style="left:-205px; top:0px; visibility:hidden;" /></div>
+  <div style="left:104px; top:86px; width:149px; height:307px;"><img id="nkP0f3" src="at1-q.png" style="left:0px; top:0px; visibility:hidden;" /></div>
+  <div style="left:234px; top:337px; width:80px; height:78px;"><img id="nkP2f3" src="at3-q.png" style="left:-272px; top:0px; visibility:hidden;" /></div>
+  <div style="left:253px; top:94px; width:56px; height:146px;"><img id="nkP1f3" src="at2-q.png" style="left:-261px; top:0px; visibility:hidden;" /></div>
+  <div style="left:104px; top:86px; width:149px; height:307px;"><img id="nkP0f4" src="at1-q.png" style="left:-149px; top:0px; visibility:hidden;" /></div>
+  <div style="left:234px; top:337px; width:80px; height:78px;"><img id="nkP2f4" src="at3-q.png" style="left:-352px; top:0px; visibility:hidden;" /></div>
+  <div style="left:253px; top:94px; width:56px; height:146px;"><img id="nkP1f4" src="at3-q.png" style="left:0px; top:0px; visibility:hidden;" /></div>
+  <div style="left:104px; top:86px; width:149px; height:307px;"><img id="nkP0f5" src="at2-q.png" style="left:0px; top:0px; visibility:hidden;" /></div>
+  <div style="left:234px; top:337px; width:80px; height:78px;"><img id="nkP2f5" src="at3-q.png" style="left:-432px; top:0px; visibility:hidden;" /></div>
+  <div style="left:253px; top:94px; width:56px; height:146px;"><img id="nkP1f5" src="at3-q.png" style="left:-56px; top:0px; visibility:hidden;" /></div>
+  <!-- PATCHES END -->
 
-  <!-- TIME: four 44 x 80 px windows onto big-q.png + colon, y = 206 -->
-  <div style="left:166px; top:206px; width:44px; height:80px;"><img id="nkH" src="big-q.png" style="visibility:hidden; color:#FBEFD0;" /></div>
-  <div style="left:210px; top:206px; width:44px; height:80px;"><img id="nkh" src="big-q.png" style="visibility:hidden; color:#FBEFD0;" /></div>
-  <img id="nkCol" src="col-q.png" style="left:254px; top:206px; visibility:hidden; color:#FBEFD0;" />
-  <div style="left:267px; top:206px; width:44px; height:80px;"><img id="nkM" src="big-q.png" style="visibility:hidden; color:#FBEFD0;" /></div>
-  <div style="left:311px; top:206px; width:44px; height:80px;"><img id="nkm" src="big-q.png" style="visibility:hidden; color:#FBEFD0;" /></div>
+  <!-- BATTERY: 4 windows centred at the top, between the logo's two words -->
+  <div style="left:199px; top:30px; width:18px; height:26px;"><img id="nkB0o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkB0" src="txt-q.png" style="top:-80px; left:-666px; color:#F2BE4A;" /></div>
+  <div style="left:216px; top:30px; width:18px; height:26px;"><img id="nkB1o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkB1" src="txt-q.png" style="top:-80px; left:-666px; color:#F2BE4A;" /></div>
+  <div style="left:233px; top:30px; width:18px; height:26px;"><img id="nkB2o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkB2" src="txt-q.png" style="top:-80px; left:-666px; color:#F2BE4A;" /></div>
+  <div style="left:250px; top:30px; width:18px; height:26px;"><img id="nkB3o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkB3" src="txt-q.png" style="top:-80px; left:-666px; color:#F2BE4A;" /></div>
 
-  <!-- SECONDS and AM/PM in small font -->
-  <div style="left:359px; top:209px; width:18px; height:26px;"><img id="nkSec0" src="small-q.png" style="left:-648px; color:#F6E4BD;" /></div>
-  <div style="left:377px; top:209px; width:18px; height:26px;"><img id="nkSec1" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
-  <div style="left:395px; top:209px; width:18px; height:26px;"><img id="nkSec2" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
-  <div style="left:377px; top:250px; width:18px; height:26px;"><img id="nkAp0" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
-  <div style="left:395px; top:250px; width:18px; height:26px;"><img id="nkAp1" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
+  <!-- TIME: hours (y 120) over minutes (y 204), 44 x 80 windows onto the digit row of txt-q.png, right of the bottle -->
+  <div style="left:356px; top:120px; width:44px; height:80px;"><img id="nkHo" src="txt-o-q.png" style="top:0px; left:0px; visibility:hidden; color:#3B0707;" /><img id="nkH" src="txt-q.png" style="top:0px; left:0px; visibility:hidden; color:#FBEFD0;" /></div>
+  <div style="left:400px; top:120px; width:44px; height:80px;"><img id="nkho" src="txt-o-q.png" style="top:0px; left:0px; visibility:hidden; color:#3B0707;" /><img id="nkh" src="txt-q.png" style="top:0px; left:0px; visibility:hidden; color:#FBEFD0;" /></div>
+  <div style="left:356px; top:204px; width:44px; height:80px;"><img id="nkMo" src="txt-o-q.png" style="top:0px; left:0px; visibility:hidden; color:#3B0707;" /><img id="nkM" src="txt-q.png" style="top:0px; left:0px; visibility:hidden; color:#FBEFD0;" /></div>
+  <div style="left:400px; top:204px; width:44px; height:80px;"><img id="nkmo" src="txt-o-q.png" style="top:0px; left:0px; visibility:hidden; color:#3B0707;" /><img id="nkm" src="txt-q.png" style="top:0px; left:0px; visibility:hidden; color:#FBEFD0;" /></div>
 
-  <!-- DATE: 10 small windows across the cream ribbon, dark ink text -->
-  <div style="left:177px; top:320px; width:18px; height:26px;"><img id="nkD0" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
-  <div style="left:196px; top:320px; width:18px; height:26px;"><img id="nkD1" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
-  <div style="left:215px; top:320px; width:18px; height:26px;"><img id="nkD2" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
-  <div style="left:234px; top:320px; width:18px; height:26px;"><img id="nkD3" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
-  <div style="left:253px; top:320px; width:18px; height:26px;"><img id="nkD4" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
-  <div style="left:272px; top:320px; width:18px; height:26px;"><img id="nkD5" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
-  <div style="left:291px; top:320px; width:18px; height:26px;"><img id="nkD6" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
-  <div style="left:310px; top:320px; width:18px; height:26px;"><img id="nkD7" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
-  <div style="left:329px; top:320px; width:18px; height:26px;"><img id="nkD8" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
-  <div style="left:348px; top:320px; width:18px; height:26px;"><img id="nkD9" src="small-q.png" style="left:-666px; color:#3B0707;" /></div>
+  <!-- AM/PM under the minutes (blank in 24-hour mode) -->
+  <div style="left:404px; top:288px; width:18px; height:26px;"><img id="nkAp0o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkAp0" src="txt-q.png" style="top:-80px; left:-666px; color:#F2BE4A;" /></div>
+  <div style="left:421px; top:288px; width:18px; height:26px;"><img id="nkAp1o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkAp1" src="txt-q.png" style="top:-80px; left:-666px; color:#F2BE4A;" /></div>
 
-  <!-- STEPS: five vertical rotated digit windows in the left gauge -->
-  <div style="left:23px; top:252px; width:24px; height:18px;"><img id="nkS0" src="vnum-q.png" style="left:-240px; color:#F2BE4A;" /></div>
-  <div style="left:23px; top:270px; width:24px; height:18px;"><img id="nkS1" src="vnum-q.png" style="left:-240px; color:#F2BE4A;" /></div>
-  <div style="left:23px; top:288px; width:24px; height:18px;"><img id="nkS2" src="vnum-q.png" style="left:-240px; color:#F2BE4A;" /></div>
-  <div style="left:23px; top:306px; width:24px; height:18px;"><img id="nkS3" src="vnum-q.png" style="left:-240px; color:#F2BE4A;" /></div>
-  <div style="left:23px; top:324px; width:24px; height:18px;"><img id="nkS4" src="vnum-q.png" style="left:-240px; color:#F2BE4A;" /></div>
+  <!-- STEPS on the cream band; the STEPS label is in the background -->
+  <div style="left:355px; top:322px; width:18px; height:26px;"><img id="nkS0o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkS0" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:372px; top:322px; width:18px; height:26px;"><img id="nkS1o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkS1" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:389px; top:322px; width:18px; height:26px;"><img id="nkS2o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkS2" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:406px; top:322px; width:18px; height:26px;"><img id="nkS3o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkS3" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:423px; top:322px; width:18px; height:26px;"><img id="nkS4o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkS4" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
 
-  <!-- HEART RATE: three vertical rotated digit windows in the right gauge -->
-  <div style="left:419px; top:270px; width:24px; height:18px;"><img id="nkR0" src="vnum-q.png" style="left:-240px; color:#F2BE4A;" /></div>
-  <div style="left:419px; top:288px; width:24px; height:18px;"><img id="nkR1" src="vnum-q.png" style="left:-240px; color:#F2BE4A;" /></div>
-  <div style="left:419px; top:306px; width:24px; height:18px;"><img id="nkR2" src="vnum-q.png" style="left:-240px; color:#F2BE4A;" /></div>
+  <!-- LEFT OF THE FIGURE: weekday (y 182), month and day (y 210) -->
+  <div style="left:10px; top:182px; width:18px; height:26px;"><img id="nkWd0o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkWd0" src="txt-q.png" style="top:-80px; left:-666px; color:#F2BE4A;" /></div>
+  <div style="left:27px; top:182px; width:18px; height:26px;"><img id="nkWd1o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkWd1" src="txt-q.png" style="top:-80px; left:-666px; color:#F2BE4A;" /></div>
+  <div style="left:44px; top:182px; width:18px; height:26px;"><img id="nkWd2o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkWd2" src="txt-q.png" style="top:-80px; left:-666px; color:#F2BE4A;" /></div>
+  <div style="left:10px; top:210px; width:18px; height:26px;"><img id="nkD0o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkD0" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:27px; top:210px; width:18px; height:26px;"><img id="nkD1o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkD1" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:44px; top:210px; width:18px; height:26px;"><img id="nkD2o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkD2" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:61px; top:210px; width:18px; height:26px;"><img id="nkD3o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkD3" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:78px; top:210px; width:18px; height:26px;"><img id="nkD4o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkD4" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:95px; top:210px; width:18px; height:26px;"><img id="nkD5o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkD5" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
 
-  <!-- KCAL value: 4 small windows at bottom left -->
-  <div style="left:112px; top:375px; width:18px; height:26px;"><img id="nkK0" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
-  <div style="left:131px; top:375px; width:18px; height:26px;"><img id="nkK1" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
-  <div style="left:150px; top:375px; width:18px; height:26px;"><img id="nkK2" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
-  <div style="left:169px; top:375px; width:18px; height:26px;"><img id="nkK3" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
+  <!-- weather icon + temperature (y 240) -->
+  <div style="left:10px; top:240px; width:30px; height:30px;"><img id="nkWxo" src="txt-o-q.png" style="top:-106px; left:-270px; color:#3B0707;" /><img id="nkWx" src="txt-q.png" style="top:-106px; left:-270px; color:#F2BE4A;" /></div>
+  <div style="left:44px; top:242px; width:18px; height:26px;"><img id="nkW0o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkW0" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:61px; top:242px; width:18px; height:26px;"><img id="nkW1o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkW1" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:78px; top:242px; width:18px; height:26px;"><img id="nkW2o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkW2" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:95px; top:242px; width:18px; height:26px;"><img id="nkW3o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkW3" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
 
-  <!-- WEATHER icon + temperature: 5 small windows at bottom right -->
-  <div style="left:244px; top:362px; width:30px; height:30px;"><img id="nkWx" src="wx-q.png" style="left:-270px; color:#F2BE4A;" /></div>
-  <div style="left:279px; top:373px; width:18px; height:26px;"><img id="nkW0" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
-  <div style="left:298px; top:373px; width:18px; height:26px;"><img id="nkW1" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
-  <div style="left:317px; top:373px; width:18px; height:26px;"><img id="nkW2" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
-  <div style="left:336px; top:373px; width:18px; height:26px;"><img id="nkW3" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
-  <div style="left:355px; top:373px; width:18px; height:26px;"><img id="nkW4" src="small-q.png" style="left:-666px; color:#F6E4BD;" /></div>
+  <!-- heart rate (y 272); the BPM label is in the background -->
+  <div style="left:10px; top:272px; width:18px; height:26px;"><img id="nkR0o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkR0" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:27px; top:272px; width:18px; height:26px;"><img id="nkR1o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkR1" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:44px; top:272px; width:18px; height:26px;"><img id="nkR2o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkR2" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+
+  <!-- KCAL on the cream band above the slogan banner; the KCAL label is in the background -->
+  <div style="left:48px; top:340px; width:18px; height:26px;"><img id="nkK0o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkK0" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:65px; top:340px; width:18px; height:26px;"><img id="nkK1o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkK1" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:82px; top:340px; width:18px; height:26px;"><img id="nkK2o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkK2" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+  <div style="left:99px; top:340px; width:18px; height:26px;"><img id="nkK3o" src="txt-o-q.png" style="top:-80px; left:-666px; color:#3B0707;" /><img id="nkK3" src="txt-q.png" style="top:-80px; left:-666px; color:#F6E4BD;" /></div>
+
+  <!-- TAP the bottle to play the animation again (a separate empty div on top, as in the Pip-Boy face) -->
+  <div style="left:220px; top:100px; width:125px; height:330px;" onTap="startBg();"></div>
 
   <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
-  <:statusIcons style="#positionStyle{top:10px;left:208px;}" />
+  <:statusIcons style="#positionStyle{top:4px;left:208px;}" />
 
   <!-- CIRCULAR SCREEN MASK -->
   <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />

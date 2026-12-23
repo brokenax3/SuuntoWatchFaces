@@ -6,3 +6,6 @@ mockup/preview.html
 
 # Screenshots / scratch
 *.screenshot.png
+
+# 64-colour simulation of the background for the mock-up (rebuilt by make-background.py)
+mockup/bg-sim.png
