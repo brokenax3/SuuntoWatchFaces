@@ -58,12 +58,12 @@
     {"name": "bat-q.png", "type": "alpha2bit"},
     {"name": "arc-q.png", "type": "alpha2bit"},
     {"name": "vt-q.png", "type": "alpha2bit"},
-    {"name": "bot0-q.png"},
-    {"name": "bot1-q.png"},
-    {"name": "bot2-q.png"},
-    {"name": "bot3-q.png"},
-    {"name": "bot4-q.png"},
-    {"name": "bot5-q.png"}
+    {"name": "bot0-q.png", "type": "alpha2bit"},
+    {"name": "bot1-q.png", "type": "alpha2bit"},
+    {"name": "bot2-q.png", "type": "alpha2bit"},
+    {"name": "bot3-q.png", "type": "alpha2bit"},
+    {"name": "bot4-q.png", "type": "alpha2bit"},
+    {"name": "bot5-q.png", "type": "alpha2bit"}
   ],
   "complications": [],
   "capabilityRequirements": [
