@@ -332,8 +332,8 @@
     $.subscribe('/Device/Power/BatteryLevel', onBattery);
     $.get('/Activity/TrainingLab/Daily/ActiveEnergy', onKcal);
     $.subscribe('/Activity/TrainingLab/Daily/ActiveEnergy', onKcal);
+    // heart rate: one reading per wake, no subscription (the sensor would send about one a second)
     $.get('/Device/Measurement/Ohr/HeartRateData.average', onHr);
-    $.subscribe('/Device/Measurement/Ohr/HeartRateData.average', onHr);
     $.get('/Weather/Current/ValidWeatherData.weatherType', onWxType);
     $.subscribe('/Weather/Current/ValidWeatherData.weatherType', onWxType);
     $.get('/Weather/Current/ValidWeatherData.temp', onTemp);
