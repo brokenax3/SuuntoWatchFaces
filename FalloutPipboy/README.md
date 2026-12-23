@@ -6,7 +6,7 @@ at the edges, and an animated Vault Boy mascot in the middle whose pose follows 
 the accent colour like everything else. The right-hand readings sit straight on the screen, and the sun times
 in a dark framed panel below everything.
 
-![Mock-ups at body resources 95 %, 80 %, 62 %, 45 %, 22 % and 8 %: the mascot flexing, giving a thumbs up, hands on hips, slumped, bandaged and finally a gravestone](mockup/sample.png)
+![Mock-ups at body resources 95 %, 80 %, 62 %, 45 %, 22 % and 8 %: the mascot flexing, giving a thumbs up, hands on hips, slumped, bandaged and finally an angel rising from his body](mockup/sample.png)
 
 *Mock-up drawn by `mockup/make-mockup.py` from the face's own code and sample data, not a photo of the watch.*
 
@@ -17,7 +17,7 @@ in a dark framed panel below everything.
   right (experimental, see below), all three on one line, over a divider
 - **Left:** steps, then the time in tall block digits, hours above minutes
 - **Middle:** the Vault Boy mascot, centred on the screen in a 200 × 252 window (x 133–333, between the header line and the sun times; draw each pose centred in its 200 px cell), whose pose follows your body resources: flexing at 90 % or more, a thumbs up at 70–89 %, hands on hips at
-  50–69 %, a hand to the head at 30–49 %, bandaged at 10–29 %, and a gravestone under 10 %. Without a resources
+  50–69 %, a hand to the head at 30–49 %, bandaged at 10–29 %, and under 10 % an angel with a halo rising from his body lying below. Without a resources
   reading it cycles normal / high / low. A tap shows the next pose until the minute changes. Each pose has three
   animation frames, played for about 3.6 s (12 frames, 300 ms apart) when the face wakes and after each tap, then
   it rests on the first frame. If the watch has no `setInterval` or `setTimeout`, it plays one round of the three
@@ -53,6 +53,7 @@ face (`zw6qqp01`) is kept in `../ModernAnalog/`.
 | `mockup/make-images.py` | Draws every strip (Python 3 + Pillow) |
 | `mockup/mascot-anim-strip.jpeg` | Source animation frames for the mascot, a 6 × 4 grid (6 poses, 4 frames each); `MASCOT_COLS` in `make-images.py` picks 3 of the 4 |
 | `mockup/mascot-anim/` | The six original clips the animation strip is cut from (`full`, `high`, `normal`, `low`, `critical`, `dead`) |
+| `mockup/mascot-angel.gif`, `mascot-angel.jpeg` | The clip (and a still of it) the last pose, an angel rising from the body, is cut from; it replaced the grid's gravestone (24 Dec 2026) |
 | `mockup/vault-tec-logo.png` | The supplied Vault-Tec logo; `make-images.py` cuts the emblem (not the wordmark) from it |
 | `mockup/fonts/` | Monofonto, Typodermic Desktop EULA (the PDF is next to it), as on a Pip-Boy terminal |
 | `mockup/run-face.js` | Runs `wf.html`'s own JavaScript in Node with sample data and prints the styles it sets |
@@ -90,15 +91,16 @@ opaque, so none show through it.
 | `bat-q.png` | 11 × (110 × 24) | Body resources bar: 0–10 of 10 segments lit, the rest as dim blocks |
 | `arc-q.png` | 20 × (24 × 24) | The step arc's bright pieces; each window sits on its piece of the arc (places in `mockup/screen-layout.json`) and is shown or hidden. Merging them into 4 windows of 5 (70 × 43 and 78 × 19 cells) made the face clearly laggier on the watch, so they stay as 20 small windows |
 | `vt-q.png` | 1 × (108 × 36) | The Vault-Tec emblem (the winged circle, no wordmark) in the header, cut from `mockup/vault-tec-logo.png` by `make-images.py` |
-| `bot0-q.png` … `bot5-q.png` | 3 × (200 × 252) each | The animated Vault Boy mascot, one image per pose (full, high, normal, low, critical, dead), three frames each, cut from `mockup/mascot-anim-strip.jpeg` by `make-images.py`. Each sits in its own window at the same place and only the current pose's is shown. One strip of every pose and frame (3600 or 4800 px wide) left the mascot blank on the watch while everything else showed; the old 6-pose strip, 1200 px wide, worked. `bot-q.png` is no longer used |
+| `bot0-q.png` … `bot5-q.png` | 3 frames each, cropped to the figure (149 × 218, 143 × 213, 120 × 226, 127 × 220, 122 × 231, 173 × 209) | The animated Vault Boy mascot, one image per pose (full, high, normal, low, critical, dead), three frames each, cut from `mockup/mascot-anim-strip.jpeg` by `make-images.py`; the dead pose from `mockup/mascot-angel.gif` (`angel_cells()`). Each sits in its own window and only the current pose's is shown. `mascot_strips()` crops each pose to the box its figure covers in any frame (the rest of the old 200 × 252 cell was empty but still stored and drawn: at most 32 600 px a frame instead of 50 400) and places its window so the figure stays where it was; it writes the windows to `mockup/mascot-windows.html`, to paste between the `MASCOT` comments in `wf.html`, with the widths for `BOT_W`. One strip of every pose and frame (3600 or 4800 px wide) left the mascot blank on the watch while everything else showed; the old 6-pose strip, 1200 px wide, worked. `bot-q.png` is no longer used |
 
 `med-q.png` and `sml-q.png` cells: 0–9 digits, 10–35 A–Z, 36 `:`, 37 blank, 38 `-`, 39 degree sign, 40 `%`,
 41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block, 49 triangle up, 50 triangle down.
 In `wf.html` strings the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart,
 `@` walking figure, `#` block, `{` triangle up, `}` triangle down.
 
-**Size:** stored as alpha2bit the images take about 293 KB, about six times DotMatrix's; the six mascot
-images are about 37 KB each, 221 KB in all (it was 302 KB with 4 frames a pose). If the face is still slow or runs out
+**Size:** stored as alpha2bit the images take about 201 KB (293 KB before the mascot was cropped), about four times DotMatrix's; the six mascot
+images were about 37 KB each, 221 KB in all (302 KB with 4 frames a pose); cropped to the figure they are about 20 KB each,
+about 128 KB in all (24 Dec 2026), and the built package went from 352 KB to 260 KB. If the face is still slow or runs out
 of memory, 2 frames a pose (`MASCOT_COLS = (0, 2)` in `make-images.py`, `BOT_FRAMES = 2` in `wf.html`) is the
 next step; `bg-q.png` is already unused.
 
@@ -113,8 +115,10 @@ colour is the black background. Preview it in another colour with
 
 The mascot is white on transparent like everything else, so it takes the accent colour too. It is cut out fully
 opaque (the dark line art of the source becomes transparent, so the outlines show as dark), which keeps the
-screen's scan lines from showing through it. The gravestone pose uses a higher cut (`mascot_cells()`), so the
-small lettering on the stone stays legible once it is scaled to the cell. The three frames per pose are ordered
+screen's scan lines from showing through it. The dead pose (an angel rising from the body, `angel_cells()`) comes from its own clip, `mascot-angel.gif`, frames 0, 10
+and 20. It uses a high cut above the body, so the glowing ghost doesn't turn into a blob, and the usual low cut on the dark
+body. The lying body makes it wider than the other poses: it is at most 176 px wide and sits at the right of the
+mascot area (x 158-331), so it clears the clock's minutes. The three frames per pose are ordered
 full 0–2, high 0–2, normal 0–2, low 0–2, critical 0–2, dead 0–2 (columns 0, 1 and 3 of the source grid).
 
 `mascot-anim-strip.jpeg` is a 6 × 4 grid built from the clips in `mockup/mascot-anim/`: frames 0, 7, 15 and 22
