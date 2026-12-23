@@ -90,15 +90,15 @@ opaque, so none show through it.
 | `bat-q.png` | 11 × (110 × 24) | Body resources bar: 0–10 of 10 segments lit, the rest as dim blocks |
 | `arc-q.png` | 20 × (24 × 24) | The step arc's bright pieces; each window sits on its piece of the arc (places in `mockup/screen-layout.json`) and is shown or hidden. Merging them into 4 windows of 5 (70 × 43 and 78 × 19 cells) made the face clearly laggier on the watch, so they stay as 20 small windows |
 | `vt-q.png` | 1 × (108 × 36) | The Vault-Tec emblem (the winged circle, no wordmark) in the header, cut from `mockup/vault-tec-logo.png` by `make-images.py` |
-| `bot-q.png` | 18 × (200 × 252) | The animated Vault Boy mascot, three frames per pose, cut from `mockup/mascot-anim-strip.jpeg` by `make-images.py`: full, high, normal, low, critical, dead |
+| `bot0-q.png` … `bot5-q.png` | 3 × (200 × 252) each | The animated Vault Boy mascot, one image per pose (full, high, normal, low, critical, dead), three frames each, cut from `mockup/mascot-anim-strip.jpeg` by `make-images.py`. Each sits in its own window at the same place and only the current pose's is shown. One strip of every pose and frame (3600 or 4800 px wide) left the mascot blank on the watch while everything else showed; the old 6-pose strip, 1200 px wide, worked. `bot-q.png` is no longer used |
 
 `med-q.png` and `sml-q.png` cells: 0–9 digits, 10–35 A–Z, 36 `:`, 37 blank, 38 `-`, 39 degree sign, 40 `%`,
 41 `/`, 42 `>`, 43 `.`, 44 arrow up, 45 arrow down, 46 heart, 47 walking figure, 48 block, 49 triangle up, 50 triangle down.
 In `wf.html` strings the symbols are written `~` degree, `^` arrow up, `_` arrow down, `*` heart,
 `@` walking figure, `#` block, `{` triangle up, `}` triangle down.
 
-**Size:** stored as alpha2bit the images take about 293 KB, about six times DotMatrix's; the 18-frame
-`bot-q.png` is about 227 KB of that (it was 302 KB with 4 frames a pose). If the face is still slow or runs out
+**Size:** stored as alpha2bit the images take about 293 KB, about six times DotMatrix's; the six mascot
+images are about 37 KB each, 221 KB in all (it was 302 KB with 4 frames a pose). If the face is still slow or runs out
 of memory, 2 frames a pose (`MASCOT_COLS = (0, 2)` in `make-images.py`, `BOT_FRAMES = 2` in `wf.html`) is the
 next step; `bg-q.png` is already unused.
 

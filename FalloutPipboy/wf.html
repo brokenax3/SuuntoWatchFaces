@@ -18,8 +18,9 @@
        bat-q.png  body resources bar, 11 cells of 110 x 24 (0-10 segments)
        arc-q.png  the step arc's 20 bright pieces, cells 24 x 24
        vt-q.png   the Vault-Tec emblem, cells 108 x 36, in the header
-       bot-q.png  the mascot, 3 animated frames per pose, cells 200 x 252 (poses 0 full, 1 high, 2 normal,
-                  3 low, 4 critical, 5 dead; pose * 3 + frame)
+       bot0-q.png .. bot5-q.png  the mascot, one image per pose (0 full, 1 high, 2 normal, 3 low, 4 critical,
+                  5 dead), each 3 animation frames of 200 x 252 side by side. One long strip of every pose and frame
+                  (3600 or 4800 px wide) left the mascot blank on the watch, while every other image showed
        scan-q.png the faint scan lines: one 466 x 1 line, shown in 49 thin windows
        fix-q.png  the dim step arc, lines, frames, ticks and TEMP/NOTIF/RES labels, cut into 23 pieces side by side
                   (bg-q.png, the full-screen version with scan lines, is not used: see FIXED PARTS below)
@@ -126,8 +127,8 @@
       sml('d', 9, (DAYS[w] || w.substr(0, 3)) + ' ' + dd + '.' + mm);
     }
 
-    // ---------- MASCOT: the Vault Boy pose follows your body resources (bot-q.png has 3 frames per pose:
-    // 0 full, 1 high, 2 normal, 3 low, 4 critical, 5 dead; cell = pose * BOT_FRAMES + frame):
+    // ---------- MASCOT: the Vault Boy pose follows your body resources (one image per pose, bot0-q.png to
+    // bot5-q.png: 0 full, 1 high, 2 normal, 3 low, 4 critical, 5 dead; BOT_FRAMES cells in each):
     //   >= 90 % full     >= 70 % high     >= 50 % normal
     //   >= 30 % low      >= 10 % critical  under 10 % dead
     // Without a resources reading it cycles normal / high / low. A tap shows the next pose until the minute changes.
@@ -150,12 +151,18 @@
       else p = 5;
       return (p + TAPN) % 6;
     }
-    function botCell() {
-      return pose() * BOT_FRAMES + botFrame;
-    }
+    // only the current pose's window is shown; the frame is that image's cell
+    var botShown = -1;
     function setBot() {
+      var p;
       if (!now) return;
-      sty('#bot', 'left', (-200 * botCell()) + 'px');
+      p = pose();
+      if (p != botShown) {
+        if (botShown >= 0) sty('#bot' + botShown, 'visibility', 'HIDDEN');
+        sty('#bot' + p, 'visibility', 'VISIBLE');
+        botShown = p;
+      }
+      sty('#bot' + p, 'left', (-200 * botFrame) + 'px');
     }
     // Neither Modern Analog nor Race 2 uses setInterval or setTimeout, so the watch may not have them. Look before
     // using them: calling a missing one throws and stops the rest of the script. Without a timer, step one frame
@@ -589,10 +596,15 @@
   <!-- VAULT-TEC: the emblem, centred under the date, on the header line between [24H] and the heart rate -->
   <div style="left:179px; top:72px; width:108px; height:36px;"><img id="vtl" class="t-color" src="vt-q.png" style="" /></div>
 
-  <!-- MASCOT: 200 x 252 window onto bot-q.png (6 poses x 3 animation frames), centred on the screen
-       (x 133-333), filling the gap between the header line and the sun times -->
-  <div style="left:133px; top:114px; width:200px; height:252px;">
-    <img id="bot" class="t-color" src="bot-q.png" style="" /></div>
+  <!-- MASCOT: six 200 x 252 windows in the same place, one per pose (bot0-q.png to bot5-q.png, 3 animation frames
+       each); only the current pose's is shown. Centred on the screen (x 133-333), filling the gap between the
+       header line and the sun times -->
+  <div style="left:133px; top:114px; width:200px; height:252px;"><img id="bot0" class="t-color" src="bot0-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:133px; top:114px; width:200px; height:252px;"><img id="bot1" class="t-color" src="bot1-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:133px; top:114px; width:200px; height:252px;"><img id="bot2" class="t-color" src="bot2-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:133px; top:114px; width:200px; height:252px;"><img id="bot3" class="t-color" src="bot3-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:133px; top:114px; width:200px; height:252px;"><img id="bot4" class="t-color" src="bot4-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:133px; top:114px; width:200px; height:252px;"><img id="bot5" class="t-color" src="bot5-q.png" style="left:0px; visibility:hidden;" /></div>
 
   <!-- WEATHER: icon (no data = cell 9 = 333 px); today's high and low beside it, after triangles -->
   <div style="left:322px; top:126px; width:52px; height:52px;"><img id="wi" class="t-color" src="wx-q.png" style="left:-468px;" /></div>

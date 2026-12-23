@@ -48,50 +48,22 @@
     }
   ],
   "image": [
-    {
-      "name": "scan-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "fix-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "big-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "med-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "sml-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "sml-d-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "wx-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "bat-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "arc-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "vt-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "bot-q.png",
-      "type": "alpha2bit"
-    }
+    {"name": "scan-q.png", "type": "alpha2bit"},
+    {"name": "fix-q.png", "type": "alpha2bit"},
+    {"name": "big-q.png", "type": "alpha2bit"},
+    {"name": "med-q.png", "type": "alpha2bit"},
+    {"name": "sml-q.png", "type": "alpha2bit"},
+    {"name": "sml-d-q.png", "type": "alpha2bit"},
+    {"name": "wx-q.png", "type": "alpha2bit"},
+    {"name": "bat-q.png", "type": "alpha2bit"},
+    {"name": "arc-q.png", "type": "alpha2bit"},
+    {"name": "vt-q.png", "type": "alpha2bit"},
+    {"name": "bot0-q.png"},
+    {"name": "bot1-q.png"},
+    {"name": "bot2-q.png"},
+    {"name": "bot3-q.png"},
+    {"name": "bot4-q.png"},
+    {"name": "bot5-q.png"}
   ],
   "complications": [],
   "capabilityRequirements": [

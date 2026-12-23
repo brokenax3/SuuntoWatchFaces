@@ -86,9 +86,10 @@ bad_offsets = set()
 shown = {}   # window id -> the cell offsets the script set for it
 bot_frames_match = re.search(r'var BOT_FRAMES = (\d+);', html)
 bot_frames = int(bot_frames_match.group(1)) if bot_frames_match else 1
-if 'bot' in windows:
+for p in range(6):
     # The animation shows every frame of every pose in turn; check every cell, not just the first frame.
-    shown['bot'] = set(range(6 * bot_frames))
+    if 'bot%d' % p in windows:
+        shown['bot%d' % p] = set(range(bot_frames))
 runs = [(hm, wx, h24, '62', '4504') for hm in ('00:00', '06:40', '09:59', '11:09', '12:34', '15:02', '19:07', '23:30', '23:59')
         for wx in ('0', '5', '9') for h24 in ('1', '0')]
 runs += [('11:09', '1', '1', res, st) for res in ('0', '35', '100')
@@ -104,6 +105,8 @@ for hm, wx, h24, res, st in runs:
         if wid not in windows or 'left' not in props:
             continue
         x, y, w, h, src = windows[wid]
+        if not os.path.exists(os.path.join(ROOT, src)):
+            continue   # reported as a missing image above
         off = -float(props['left'][:-2])
         sw = Image.open(os.path.join(ROOT, src)).width
         ok = off >= 0 and off + w <= sw and off % w == 0
@@ -114,6 +117,8 @@ for hm, wx, h24, res, st in runs:
 # every lit pixel of the cells a window shows (all its cells if the script never moves it) must fall on the round
 # screen; a curved shape's empty box corners don't count, nor the cells of a strip that another window shows
 for wid, (x, y, w, h, src) in windows.items():
+    if not os.path.exists(os.path.join(ROOT, src)):
+        continue   # reported as a missing image above
     a = Image.open(os.path.join(ROOT, src)).getchannel('A')
     px = a.load()
     # offsets in px: the cells the script showed, or, for a window it never moves, the place its HTML sets
@@ -127,21 +132,32 @@ for wid, (x, y, w, h, src) in windows.items():
                for ly in range(h) for lx in range(w)):
             problems.append('window %s can light pixels outside the round screen' % wid)
             break
-# the mascot strip must be 6 poses x bot_frames cells the size of its window
-if 'bot' in windows:
-    bw, bh = windows['bot'][2], windows['bot'][3]
-    im = Image.open(os.path.join(ROOT, 'bot-q.png'))
-    if im.size != (6 * bot_frames * bw, bh):
-        problems.append('bot-q.png is %d x %d; the mascot window needs %d cells of %d x %d (%d x %d in all). '
-                        'Run mockup/make-images.py to redraw it' % (im.width, im.height, 6 * bot_frames, bw, bh,
-                                                                   6 * bot_frames * bw, bh))
-        bad_offsets = set(b for b in bad_offsets if not b.startswith('bot '))
+# each mascot image (one per pose) must be bot_frames cells the size of its window
+for p in range(6):
+    wid = 'bot%d' % p
+    if wid not in windows:
+        problems.append('mascot window %s is missing' % wid)
+        continue
+    bw, bh = windows[wid][2], windows[wid][3]
+    fn = os.path.join(ROOT, windows[wid][4])
+    if not os.path.exists(fn):
+        problems.append('%s is missing. Run mockup/make-images.py to draw it' % windows[wid][4])
+        bad_offsets = set(b for b in bad_offsets if not b.startswith(wid + ' '))
+        continue
+    im = Image.open(fn)
+    if im.size != (bot_frames * bw, bh):
+        problems.append('%s is %d x %d; it needs %d cells of %d x %d (%d x %d in all). '
+                        'Run mockup/make-images.py to redraw it' % (windows[wid][4], im.width, im.height, bot_frames,
+                                                                   bw, bh, bot_frames * bw, bh))
+        bad_offsets = set(b for b in bad_offsets if not b.startswith(wid + ' '))
 for b in sorted(bad_offsets):
     problems.append('strip offset outside its strip or between cells: ' + b)
 
 # 7. image memory, as alpha2bit (2 bits a pixel)
 total = 0
 for n in sorted(declared):
+    if not os.path.exists(os.path.join(ROOT, n)):
+        continue
     im = Image.open(os.path.join(ROOT, n))
     total += im.width * im.height // 4
 notes.append('images as alpha2bit: about %d KB (the built DotMatrix images are about 50 KB, Suunto\'s Race 2 face about 67 KB)' % (total // 1000))

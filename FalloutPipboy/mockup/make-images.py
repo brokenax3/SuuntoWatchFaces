@@ -18,7 +18,7 @@ Writes into the folder above this one:
   wx-q.png    weather icons, cells 37 x 37: Suunto weather types 0-8, 9 = no data
   bat-q.png   body resources bar, 11 cells of 110 x 24: 0-10 of 10 segments lit
   arc-q.png   the step arc's 20 bright pieces, cells 24 x 24 (their places are in screen-layout.json)
-  bot-q.png   the Vault Boy mascot, 6 poses x 3 frames, cells 200 x 252: full, high, normal, low,
+  bot0-q.png .. bot5-q.png  the Vault Boy mascot, one image per pose, 3 frames each, cells 200 x 252: full, high, normal, low,
               critical, dead, cut from mockup/mascot-anim-strip.jpeg
   sml-d-q.png sml-q.png one alpha level dimmer (24H/12H, today's low)
   bg-q.png    the screen: 466 x 466, centre glow fading to the edges in scan lines, with the fixed dim parts
@@ -307,7 +307,8 @@ def arc_strip():
 # into transparency, and every pose/frame is scaled by one factor (so their relative sizes are kept) and
 # centred, standing on a common baseline. Like every other strip it is white on transparent, so the watch
 # tints it with the accent colour; the art's own shading (dark suit, bright trim) comes out as different
-# opacity levels. Cell order in bot-q.png is pose-major: full 0-2, high 0-2, ..., dead 0-2.
+# opacity levels. Each pose is its own image, bot0-q.png (full) to bot5-q.png (dead), frames side by side: one
+# strip of all 18 or 24 frames (3600 or 4800 px wide) left the mascot blank on the watch.
 # BOT_FRAMES in wf.html must match MASCOT_FRAMES; check-face.py checks the strip's size against it.
 MASCOT_SRC = os.path.join(HERE, 'mascot-anim-strip.jpeg')
 MASCOT_SRC_W, MASCOT_SRC_H = 360, 580
@@ -514,7 +515,9 @@ def main():
     battery()
     arc_strip()
     vault_tec()
-    save_strip(mascot_cells(), 'bot-q.png')
+    cells = mascot_cells()
+    for p in range(MASCOT_MODES):
+        save_strip(cells[p * MASCOT_FRAMES:(p + 1) * MASCOT_FRAMES], 'bot%d-q.png' % p)
     dim_copy('sml-q.png', 'sml-d-q.png')
     save_strip([background()], 'bg-q.png')        # not used by wf.html at the moment: see fixed_parts()
     scan_lines()
