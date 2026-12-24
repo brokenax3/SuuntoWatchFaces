@@ -17,7 +17,7 @@ Each row is one digit of the time: hour tens, hour ones, minute tens, minute one
 - **12-hour clock:** follows the watch's setting. There is no AM/PM mark.
 - **Always-on display:** the time in ordinary grey digits, as Dot Matrix does it.
 
-Package/app id and watch face id `zwbina01`, default theme `green`.
+Package/app id and watch face id `zwwatc01` (it replaces the Vertical face), default theme `green`.
 
 ## Files
 
@@ -54,21 +54,23 @@ python ../docs/tools/draw-face.py . mockup/styles.json mockup/sample.png 4FE07A
 Other faces in this repository read the same three on the watch. The face has 28 small image windows and about 10 KB of
 images, and a new minute usually moves one to four squares.
 
-## Not yet tried on the watch
+## Status
 
-The built file is `zwbina01-q-en.wfa` (SuuntoPlus Editor 1.45.0). It has not run on a watch yet. On the first try, check that:
-
-1. the squares match the time, and the unlit outlines are easy to see;
-2. the hour rows, weekday and step count change with the theme, and the rest stays white and grey;
-3. the battery shows in the corner.
+Works as intended on a Race S. It was first built under its own id, `zwbina01`; the build under `zwwatc01` has the same
+screens, script and images, and only the id and the build date differ.
 
 ## Building and installing
 
-As Dot Matrix (see `../DotMatrix/README.md` and `../docs/enabling-watch-faces.md`), with `--appID zwbina01`.
+As Dot Matrix (see `../DotMatrix/README.md` and `../docs/enabling-watch-faces.md`), with `--appID zwwatc01`. The built
+file is `zwwatc01-q-en.wfa`, made with SuuntoPlus Editor 1.45.0.
 
-With its own id the face replaces nothing, but the Suunto phone app removes it on the next sync. To keep it, build it
-under an official id, as Dot Matrix explains in
-[Surviving a phone sync](../DotMatrix/README.md#surviving-a-phone-sync); it then replaces the face installed under that id.
+**Installing it replaces the Vertical face on the watch**, because both use package id `zwwatc01`. There is no copy of
+Vertical in this repository, so download it from the watch first, the way
+[ModernAnalog/README.md](../ModernAnalog/README.md#downloading-the-backup-from-the-watch) describes. To bring it back,
+remove this face and add that copy to the watch.
+
+Whether the face stays after a sync with the Suunto phone app hasn't been checked under this id. See
+[Surviving a phone sync](../DotMatrix/README.md#surviving-a-phone-sync).
 
 ## Credits
 
