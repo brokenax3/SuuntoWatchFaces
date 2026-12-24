@@ -1,0 +1,153 @@
+<!-- WATCH FACE : BINARY
+     A binary clock for the Race S (466 x 466). Written by mockup/build.py from mockup/template.html: change those, not
+     this file.
+
+       grid       the time, one digit a row: hour tens, hour ones, minute tens, minute ones. In each row the squares
+                  are worth 8 4 2 1 from left to right; add up the solid ones. The hour rows are in the theme
+                  colour, the minute rows white.
+       top left   the battery, in tenths, in the grid's empty corner
+       below      the weekday (theme colour) and date, then the steps (theme colour), lined up with the grid's left edge
+
+     Images (white alpha2bit, coloured by class: t-color theme colour, t-base white, c-lightgrey grey):
+       bit-q.png  2 cells of [[SQ]] x [[SQ]]: 0 = off (outline), 1 = on (solid)
+       txt-q.png  JetBrains Mono, cells [[CW]] x [[CH]]: 0-9, A-Z, blank
+       stp-q.png  the word STEPS
+       bat-q.png  battery, 11 cells of [[BW]] x [[BH]] (0-10 tenths)
+
+     Rules from docs/crashes-and-pitfalls.md: exact px positions, every offset set from JavaScript, plain JS only (no
+     regex, bitwise operators or toString), setStyle only when a value changes (sty), small images only. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    var now = 0;
+    var started = 0;
+    var shown = 0;
+    var BLANK = [[BLANK]];
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+    // cell of each character in txt-q.png
+    var CELL = {};
+    function makeCells() {
+      var all = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells();
+
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    // text s, left-aligned in windows pre0 .. pre(n-1)
+    function txt(pre, n, s) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? CELL[s.substr(i, 1)] : BLANK;
+        sty('#' + pre + i, 'left', (-[[CW]] * (c == null ? BLANK : c)) + 'px');
+      }
+    }
+    function raw(v) {
+      return (v && v.value != null) ? v.value : v;
+    }
+
+    // ---------- TIME: digit d in row r, its ones bit in #b(r)0 ----------
+    function row(r, bits, d) {
+      var b;
+      for (b = 0; b < bits; b++) {
+        sty('#b' + r + b, 'left', (d % 2 == 1 ? -[[SQ]] : 0) + 'px');
+        d = Math.floor(d / 2);
+      }
+    }
+    function setTime() {
+      var hhmm = formatValue(now, 'time HHmm'), H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      row(0, 2, Math.floor(H / 10));
+      row(1, 4, H % 10);
+      row(2, 3, +hhmm.substr(2, 1));
+      row(3, 4, +hhmm.substr(3, 1));
+      if (!shown) {
+        shown = 1;
+        setStyle('[[ALLBITS]]', 'visibility', 'VISIBLE');
+      }
+    }
+
+    // ---------- DATE: THU 24 DEC ----------
+    var dateKey = '';
+    function setDate() {
+      var w = formatValue(now, 'time ddd'), dd = formatValue(now, 'time dd'), mm = formatValue(now, 'time MM');
+      var key = w + dd + mm;
+      if (key == dateKey) return;
+      dateKey = key;
+      txt('d', 8, (DAYS[w] || '   ') + dd + (MON[+mm - 1] || '   '));
+    }
+
+    function onTime(t) {
+      if (!t) return;
+      now = t;
+      setTime();
+      setDate();
+    }
+
+    // ---------- STEPS ----------
+    function onSteps(v) {
+      var n = Math.floor(+raw(v));
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      txt('s', 5, '' + n);
+    }
+
+    // ---------- BATTERY: 0-100, hidden until there is a reading ----------
+    function onBattery(v) {
+      var p = raw(v), n;
+      if (p == null) return;
+      p = +p;
+      if (!(p >= 0 && p <= 100)) return;
+      n = Math.round(p / 10);
+      if (n == 0 && p > 0) n = 1;
+      sty('#bat', 'left', (-[[BW]] * n) + 'px');
+      sty('#bat', 'visibility', 'VISIBLE');
+    }
+  "
+  onActivate="
+    if (!started) {
+      started = 1;
+      sty('#sw', 'left', '0px');
+      txt('d', 8, '');
+    }
+    // time, date and steps first, so a failing request can't blank them
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.get('/Device/Power/BatteryLevel', onBattery);
+    $.subscribe('/Device/Power/BatteryLevel', onBattery);
+  "
+  onDeactivate="
+    // so the next wake doesn't flash the old time
+    shown = 0;
+    setStyle('[[ALLBITS]]', 'visibility', 'HIDDEN');
+  ">
+
+  <!-- import helper scripts and onActivate/onDeactivate -->
+  <import src="#c-helper" />
+
+  <!-- TIME GRID: one window per bit, hidden until the first update -->
+[[GRID]]
+
+  <!-- BATTERY -->
+[[BATTERY]]
+
+  <!-- DATE -->
+[[DATE]]
+
+  <!-- STEPS -->
+[[STEPS]]
+
+  <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+  <:statusIcons style="#positionStyle{top:425px;left:218px;}" />
+
+  <!-- CIRCULAR SCREEN MASK -->
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>
