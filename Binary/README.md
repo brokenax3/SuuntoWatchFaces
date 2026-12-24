@@ -63,13 +63,11 @@ images (14 KB with the always-on view), and a new minute usually moves one to fo
 
 ## Status
 
-Works as intended on a Race S. It was first built under its own id, `zwbina01`; the build under `zwwatc01` has the same
-screens, script and images, and only the id and the build date differ.
+The main screen works as intended on a Race S and hasn't changed since.
 
-**Not yet tried on the watch:** the always-on view above. `zwwatc01-q-en.wfa` was built before it and still has the old
-one, plain grey digits, so build again to get it. It is drawn like Suunto's own Race 2 always-on view, with image strips
-moved once a minute, and lights at most 3 % of the screen. On the watch, check how bright it looks in daylight and in the
-dark, and that the hour rows take the theme colour.
+**Not yet tried on the watch:** the always-on view above, which `zwwatc01-q-en.wfa` now includes. It is drawn like
+Suunto's own Race 2 always-on view, with image strips moved once a minute, and lights at most 3 % of the screen. On the
+watch, check how bright it looks in daylight and in the dark, and that the hour rows take the theme colour.
 
 ## Building and installing
 
