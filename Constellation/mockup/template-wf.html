@@ -1,0 +1,281 @@
+<!-- WATCH FACE : CONSTELLATION
+     A pixel-art night sky for the Race S (466 x 466). Written by mockup/build-wf.py from mockup/template-wf.html:
+     change those, not this file. Everything sits on a grid of 3 x 3 px 'big pixels'.
+
+       sky        the zodiac constellation of the current dates (Capricornus from 22 Dec, Aquarius from 20 Jan, and so
+                  on), from real star positions, north up. A star's size follows its brightness and its colour is the
+                  real one: blue-white, yellow-white or orange. Behind it, plain black with small stars.
+       steps      stars and lines start dim and light up from the left as the steps reach the daily target
+       right      the pole star: the bigger it is, the higher the body resources, with the value under it
+       bottom     sign and name, time, date and temperature, steps / step target
+
+     Images (all white alpha2bit, made by mockup/make-images.py from the art in mockup/pixels.py):
+       fig0-q.png .. fig3-q.png  the lines, three figures of 282 x 192 each, stacked: Aqr Psc Ari / Tau Gem Cnc / Leo Vir Lib /
+                                 Sco Sgr Cap. Only the one in use is visible. The build takes at most 16 images.
+       star-q.png   33 x 33 cells: blank, 4 sizes unlit, 4 sizes lit (the glow), 4 sizes lit (the white core)
+       pole-q.png   45 x 45 cells: 5 levels (the glow), 5 levels (the white core)
+       dot-q.png    background stars, 4 cells of 15 x 15       sign-q.png  zodiac signs, 12 cells of 27 x 27
+       big-q.png    time digits 0-9, blank, colon, cells 54 x 72, dithered towards the foot
+       txt-q.png    5 x 7 letters, cells 18 x 21: 0-9 A-Z, then space - degree / ,
+
+     Rules from docs/crashes-and-pitfalls.md: exact px positions, every offset set from JavaScript, plain JS only (no
+     regex, bitwise operators or toString), setStyle only when a value changes (sty), no full-screen image or fill,
+     placeholders on the first wake only, unused windows hidden. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    var now = 0;
+    var started = 0;
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+    // cell of each character in txt-q.png; ~ is the degree sign
+    var CELL = {};
+    function makeCells() {
+      var all = '[[CHARS]]', i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells();
+
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    // text s in windows pre0 .. pre(n-1); the unused ones are hidden
+    function txt(pre, n, s) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? s.substr(i, 1) : ' ';
+        if (c == ' ' || CELL[c] == null) {
+          sty('#' + pre + i, 'visibility', 'HIDDEN');
+        } else {
+          sty('#' + pre + i, 'left', (-[[CW]] * CELL[c]) + 'px');
+          sty('#' + pre + i, 'visibility', 'VISIBLE');
+        }
+      }
+    }
+    // the same, centred on x = mid by sliding the line's box (a letter's own right-hand gap left out)
+    function mid(pre, n, s, x) {
+      txt(pre, n, s);
+      sty('#' + pre + 'box', 'left', (x - 3 * Math.round((s.length * [[CW]] - 3) / 6)) + 'px');
+    }
+    function raw(v) {
+      return (v && v.value != null) ? v.value : v;
+    }
+    function bad(x) {
+      if (x == null) return true;
+      x = +x;
+      return x != x;
+    }
+    // 6420 -> 6,420
+    function grp(n) {
+      var s = '' + n;
+      if (s.length > 3) s = s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3);
+      return s;
+    }
+
+    // ---------- TIME: each digit and its shadow (id + s) ----------
+    function dig(id, n) {
+      sty(id, 'left', (-[[BW]] * n) + 'px');
+      sty(id + 's', 'left', (-[[BW]] * n) + 'px');
+      sty(id, 'visibility', 'VISIBLE');
+      sty(id + 's', 'visibility', 'VISIBLE');
+    }
+    function setTime() {
+      var hhmm = formatValue(now, 'time HHmm'), H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      // 9:41 has one digit less: slide the time half a cell to keep it centred
+      dig('#tH', H < 10 && !{SETTING_TIME_24H} ? 10 : Math.floor(H / 10));
+      sty('#tbox', 'left', (H < 10 && !{SETTING_TIME_24H} ? [[TIME_X1]] : [[TIME_X]]) + 'px');
+      dig('#th', H % 10);
+      dig('#tM', +hhmm.substr(2, 1));
+      dig('#tm', +hhmm.substr(3, 1));
+    }
+
+    // ---------- DATE + TEMPERATURE: TUE 22 DEC 28~ ----------
+    var dateTxt = '', tempTxt = '';
+    function showDate() {
+      mid('d', [[DATE_N]], dateTxt + (tempTxt == '' ? '' : ' ' + tempTxt), 234);
+    }
+    // whole degrees in the user's unit, as text ('' if no value)
+    function deg(x) {
+      var s, o = '', i, ch;
+      if (bad(x)) return '';
+      s = '' + formatValue(x, 'Temperature_Fourdigits');
+      for (i = 0; i < s.length; i++) {
+        ch = s.substr(i, 1);
+        if (ch == '.' || ch == ',') break;
+        if ((ch >= '0' && ch <= '9') || ch == '-') o = o + ch;
+      }
+      return o;
+    }
+    function onTemp(v) {
+      var d = deg(raw(v));
+      tempTxt = d == '' ? '' : d + '~';
+      showDate();
+    }
+
+    // ---------- THE CONSTELLATION OF THE DATES ----------
+    // Sun-sign dates: the sign in month m starts on day START[m - 1]; before it, the previous one runs.
+    // Figures are in the order of the signs that start in January .. December.
+    var START = [20, 19, 21, 20, 21, 21, 23, 23, 23, 23, 22, 22];
+    var NAME = ['AQUARIUS', 'PISCES', 'ARIES', 'TAURUS', 'GEMINI', 'CANCER', 'LEO', 'VIRGO', 'LIBRA', 'SCORPIUS',
+      'SAGITTARIUS', 'CAPRICORNUS'];
+    // each figure's stars as x, y, size (0-3) on the big-pixel grid: [blue-white ones], [yellow-white], [orange]
+    var FIGS = [
+[[FIGS]]
+    ];
+    var ENDS = [[[ENDS]]];   // x of the first and last star of each figure
+    var SLOT = ['stara', 'starb', 'starc'], POOL = [[[POOL]]];
+    var sign = -1, dateKey = '', edge = -1;
+
+    // put the figure's stars and lines in place (once a day at most)
+    function place(n) {
+      var c, i, s, id, im = Math.floor(n / 3), cell = n % 3;
+      sign = n;
+      for (i = 0; i < 4; i++) {
+        sty('#u' + i, 'left', '0px');
+        sty('#u' + i, 'top', (-[[FH]] * cell) + 'px');
+        sty('#v' + i, 'top', (-[[FH]] * cell) + 'px');
+        sty('#u' + i, 'visibility', i == im ? 'VISIBLE' : 'HIDDEN');
+        sty('#v' + i, 'visibility', i == im ? 'VISIBLE' : 'HIDDEN');
+      }
+      for (c = 0; c < 3; c++) {
+        s = FIGS[n][c];
+        for (i = 0; i < POOL[c]; i++) {
+          id = '#' + SLOT[c] + i;
+          if (i * 3 < s.length) {
+            sty(id, 'left', ([[FX]] + [[P]] * s[i * 3] - [[HALF]]) + 'px');
+            sty(id, 'top', ([[FY]] + [[P]] * s[i * 3 + 1] - [[HALF]]) + 'px');
+          } else {
+            sty(id + 'g', 'visibility', 'HIDDEN');
+            sty(id + 'w', 'visibility', 'HIDDEN');
+          }
+        }
+      }
+      txt('n', [[NAME_N]], NAME[n]);
+      sty('#sign', 'left', (-[[SS]] * n) + 'px');
+      sty('#sign', 'visibility', 'VISIBLE');
+      sty('#nbox', 'left', (234 - 3 * Math.round(([[SIGNGAP]] + NAME[n].length * [[CW]] - 3) / 6)) + 'px');
+      edge = -1;
+      light();
+    }
+
+    function setSky() {
+      var w = formatValue(now, 'time ddd'), dd = formatValue(now, 'time dd'), mm = formatValue(now, 'time MM');
+      var key = w + dd + mm, n;
+      if (key == dateKey) return;
+      dateKey = key;
+      dateTxt = (DAYS[w] || w.substr(0, 3)) + ' ' + dd + ' ' + MON[+mm - 1];
+      showDate();
+      n = +mm - 1;
+      if (+dd < START[n]) n = (n + 11) % 12;
+      if (n != sign) place(n);
+    }
+
+    // ---------- STEPS: light the figure from its left (east) edge ----------
+    // edge is the last lit column: just before the first star with no steps, on the last star at the target
+    var STEPS = 0, GOAL = 0;
+    function light() {
+      var p = 0, e, c, i, s, id, w, im, on;
+      if (sign < 0) return;
+      if (GOAL > 0) p = STEPS / GOAL;
+      if (p > 1) p = 1;
+      e = ENDS[sign][0] - 1 + Math.floor(p * (ENDS[sign][1] - ENDS[sign][0] + 1));
+      if (e == edge) return;
+      edge = e;
+      w = [[P]] * (e + 1);
+      // the window of lit lines ends at the edge; its image moves the other way, so the lines stay put
+      im = Math.floor(sign / 3);
+      sty('#lit', 'left', ([[FX]] + w - [[FW]]) + 'px');
+      sty('#v' + im, 'left', ([[FW]] - w) + 'px');
+      for (c = 0; c < 3; c++) {
+        s = FIGS[sign][c];
+        for (i = 0; i * 3 < s.length; i++) {
+          id = '#' + SLOT[c] + i;
+          on = s[i * 3] <= e;
+          sty(id + 'g', 'left', (-[[SW]] * (s[i * 3 + 2] + (on ? 5 : 1))) + 'px');
+          sty(id + 'w', 'left', (-[[SW]] * (s[i * 3 + 2] + 9)) + 'px');
+          sty(id + 'g', 'visibility', 'VISIBLE');
+          sty(id + 'w', 'visibility', on ? 'VISIBLE' : 'HIDDEN');
+        }
+      }
+    }
+    function showSteps() {
+      light();
+      mid('s', [[STEP_N]], grp(STEPS) + (GOAL > 0 ? '/' + grp(GOAL) : ''), 234);
+    }
+    function onSteps(v) {
+      var n = Math.floor(+raw(v));
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      STEPS = n;
+      showSteps();
+    }
+    function onGoal(v) {
+      var g = Math.floor(+raw(v));
+      GOAL = g > 0 && g < 100000 ? g : 0;
+      showSteps();
+    }
+
+    // ---------- BODY RESOURCES: the pole star ----------
+    // /Activity/TrainingLab/StressBalance is 0-1 or 0-100. /Hrv/RecoveryData is not used: it answers 404 on the
+    // Race S and the failed request stops the script (docs/crashes-and-pitfalls.md).
+    function onRes(v) {
+      var p = raw(v), lv = 0;
+      if (bad(p) || +p < 0 || +p > 100) p = null;
+      if (p != null) {
+        p = +p;
+        if (p <= 1) p = p * 100;
+        p = Math.round(p);
+        lv = Math.floor(p / 20);
+        if (lv > 4) lv = 4;
+      }
+      sty('#poleg', 'left', (-[[SP]] * lv) + 'px');
+      sty('#polew', 'left', (-[[SP]] * (lv + 5)) + 'px');
+      mid('b', [[BODY_N]], p == null ? '--' : '' + p, 414);
+    }
+
+    function onTime(t) {
+      if (!t) return;
+      now = t;
+      setTime();
+      setSky();
+    }
+  "
+  onActivate="
+    if (!started) {
+      started = 1;
+      [[FIRST]]
+      onRes(null);
+    }
+    // time and date first, so a failing request can't blank them
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.get('/Settings/User/Target/Steps', onGoal);
+    $.subscribe('/Settings/User/Target/Steps', onGoal);
+    $.get('/Weather/Current/ValidWeatherData.temp', onTemp);
+    $.subscribe('/Weather/Current/ValidWeatherData.temp', onTemp);
+    $.get('/Activity/TrainingLab/StressBalance', onRes);
+    $.subscribe('/Activity/TrainingLab/StressBalance', onRes);
+  "
+  onDeactivate="
+    // so the next wake doesn't flash the old time
+    setStyle('#tH, #th, #tM, #tm, #tHs, #ths, #tMs, #tms', 'visibility', 'HIDDEN');
+    ST['#tH visibility'] = ST['#th visibility'] = ST['#tM visibility'] = ST['#tm visibility'] = '';
+    ST['#tHs visibility'] = ST['#ths visibility'] = ST['#tMs visibility'] = ST['#tms visibility'] = '';
+  ">
+
+  <!-- import helper scripts and onActivate/onDeactivate -->
+  <import src="#c-helper" />
+[[WINDOWS]]
+  <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+  <:statusIcons style="#positionStyle{top:20px;left:218px;}" />
+
+  <!-- CIRCULAR SCREEN MASK -->
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>

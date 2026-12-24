@@ -1,0 +1,7 @@
+# Build output (produced by build-app.js)
+*.wfa
+
+# Generated mock-up files
+mockup/styles*.json
+
+__pycache__/
