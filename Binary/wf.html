@@ -10,7 +10,7 @@
 
      Images (white alpha2bit, coloured by class: t-color theme colour, t-base white, c-lightgrey grey):
        bit-q.png  2 cells of 54 x 54: 0 = off (outline), 1 = on (solid)
-       txt-q.png  JetBrains Mono, cells 22 x 36: 0-9, A-Z, blank
+       txt-q.png  JetBrains Mono, cells 15 x 26: 0-9, A-Z, blank
        stp-q.png  the word STEPS
        bat-q.png  battery, 11 cells of 54 x 26 (0-10 tenths)
 
@@ -45,7 +45,7 @@
       var i, c;
       for (i = 0; i < n; i++) {
         c = i < s.length ? CELL[s.substr(i, 1)] : BLANK;
-        sty('#' + pre + i, 'left', (-22 * (c == null ? BLANK : c)) + 'px');
+        sty('#' + pre + i, 'left', (-15 * (c == null ? BLANK : c)) + 'px');
       }
     }
     function raw(v) {
@@ -134,40 +134,40 @@
   <import src="#c-helper" />
 
   <!-- TIME GRID: one window per bit, hidden until the first update -->
-  <div style="left:239px; top:60px; width:54px; height:54px;"><img id="b01" class="t-color" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:305px; top:60px; width:54px; height:54px;"><img id="b00" class="t-color" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:107px; top:126px; width:54px; height:54px;"><img id="b13" class="t-color" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:173px; top:126px; width:54px; height:54px;"><img id="b12" class="t-color" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:239px; top:126px; width:54px; height:54px;"><img id="b11" class="t-color" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:305px; top:126px; width:54px; height:54px;"><img id="b10" class="t-color" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:173px; top:192px; width:54px; height:54px;"><img id="b22" class="t-base" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:239px; top:192px; width:54px; height:54px;"><img id="b21" class="t-base" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:305px; top:192px; width:54px; height:54px;"><img id="b20" class="t-base" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:107px; top:258px; width:54px; height:54px;"><img id="b33" class="t-base" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:173px; top:258px; width:54px; height:54px;"><img id="b32" class="t-base" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:239px; top:258px; width:54px; height:54px;"><img id="b31" class="t-base" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:305px; top:258px; width:54px; height:54px;"><img id="b30" class="t-base" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:239px; top:72px; width:54px; height:54px;"><img id="b01" class="t-color" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:305px; top:72px; width:54px; height:54px;"><img id="b00" class="t-color" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:107px; top:138px; width:54px; height:54px;"><img id="b13" class="t-color" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:173px; top:138px; width:54px; height:54px;"><img id="b12" class="t-color" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:239px; top:138px; width:54px; height:54px;"><img id="b11" class="t-color" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:305px; top:138px; width:54px; height:54px;"><img id="b10" class="t-color" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:173px; top:204px; width:54px; height:54px;"><img id="b22" class="t-base" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:239px; top:204px; width:54px; height:54px;"><img id="b21" class="t-base" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:305px; top:204px; width:54px; height:54px;"><img id="b20" class="t-base" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:107px; top:270px; width:54px; height:54px;"><img id="b33" class="t-base" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:173px; top:270px; width:54px; height:54px;"><img id="b32" class="t-base" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:239px; top:270px; width:54px; height:54px;"><img id="b31" class="t-base" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:305px; top:270px; width:54px; height:54px;"><img id="b30" class="t-base" src="bit-q.png" style="left:0px; visibility:hidden;" /></div>
 
   <!-- BATTERY -->
-  <div style="left:107px; top:60px; width:54px; height:26px;"><img id="bat" class="c-lightgrey" src="bat-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:107px; top:72px; width:54px; height:26px;"><img id="bat" class="c-lightgrey" src="bat-q.png" style="left:0px; visibility:hidden;" /></div>
 
   <!-- DATE -->
-  <div style="left:105px; top:331px; width:22px; height:36px;"><img id="d0" class="t-color" src="txt-q.png" style="left:-792px;" /></div>
-  <div style="left:127px; top:331px; width:22px; height:36px;"><img id="d1" class="t-color" src="txt-q.png" style="left:-792px;" /></div>
-  <div style="left:149px; top:331px; width:22px; height:36px;"><img id="d2" class="t-color" src="txt-q.png" style="left:-792px;" /></div>
-  <div style="left:193px; top:331px; width:22px; height:36px;"><img id="d3" class="t-base" src="txt-q.png" style="left:-792px;" /></div>
-  <div style="left:215px; top:331px; width:22px; height:36px;"><img id="d4" class="t-base" src="txt-q.png" style="left:-792px;" /></div>
-  <div style="left:259px; top:331px; width:22px; height:36px;"><img id="d5" class="t-base" src="txt-q.png" style="left:-792px;" /></div>
-  <div style="left:281px; top:331px; width:22px; height:36px;"><img id="d6" class="t-base" src="txt-q.png" style="left:-792px;" /></div>
-  <div style="left:303px; top:331px; width:22px; height:36px;"><img id="d7" class="t-base" src="txt-q.png" style="left:-792px;" /></div>
+  <div style="left:106px; top:341px; width:15px; height:26px;"><img id="d0" class="t-color" src="txt-q.png" style="left:-540px;" /></div>
+  <div style="left:121px; top:341px; width:15px; height:26px;"><img id="d1" class="t-color" src="txt-q.png" style="left:-540px;" /></div>
+  <div style="left:136px; top:341px; width:15px; height:26px;"><img id="d2" class="t-color" src="txt-q.png" style="left:-540px;" /></div>
+  <div style="left:166px; top:341px; width:15px; height:26px;"><img id="d3" class="t-base" src="txt-q.png" style="left:-540px;" /></div>
+  <div style="left:181px; top:341px; width:15px; height:26px;"><img id="d4" class="t-base" src="txt-q.png" style="left:-540px;" /></div>
+  <div style="left:211px; top:341px; width:15px; height:26px;"><img id="d5" class="t-base" src="txt-q.png" style="left:-540px;" /></div>
+  <div style="left:226px; top:341px; width:15px; height:26px;"><img id="d6" class="t-base" src="txt-q.png" style="left:-540px;" /></div>
+  <div style="left:241px; top:341px; width:15px; height:26px;"><img id="d7" class="t-base" src="txt-q.png" style="left:-540px;" /></div>
 
   <!-- STEPS -->
-  <div style="left:105px; top:374px; width:110px; height:36px;"><img id="sw" class="c-lightgrey" src="stp-q.png" style="left:0px;" /></div>
-  <div style="left:237px; top:374px; width:22px; height:36px;"><img id="s0" class="t-color" src="txt-q.png" style="left:-792px;" /></div>
-  <div style="left:259px; top:374px; width:22px; height:36px;"><img id="s1" class="t-color" src="txt-q.png" style="left:-792px;" /></div>
-  <div style="left:281px; top:374px; width:22px; height:36px;"><img id="s2" class="t-color" src="txt-q.png" style="left:-792px;" /></div>
-  <div style="left:303px; top:374px; width:22px; height:36px;"><img id="s3" class="t-color" src="txt-q.png" style="left:-792px;" /></div>
-  <div style="left:325px; top:374px; width:22px; height:36px;"><img id="s4" class="t-color" src="txt-q.png" style="left:-792px;" /></div>
+  <div style="left:106px; top:371px; width:75px; height:26px;"><img id="sw" class="c-lightgrey" src="stp-q.png" style="left:0px;" /></div>
+  <div style="left:196px; top:371px; width:15px; height:26px;"><img id="s0" class="t-color" src="txt-q.png" style="left:-540px;" /></div>
+  <div style="left:211px; top:371px; width:15px; height:26px;"><img id="s1" class="t-color" src="txt-q.png" style="left:-540px;" /></div>
+  <div style="left:226px; top:371px; width:15px; height:26px;"><img id="s2" class="t-color" src="txt-q.png" style="left:-540px;" /></div>
+  <div style="left:241px; top:371px; width:15px; height:26px;"><img id="s3" class="t-color" src="txt-q.png" style="left:-540px;" /></div>
+  <div style="left:256px; top:371px; width:15px; height:26px;"><img id="s4" class="t-color" src="txt-q.png" style="left:-540px;" /></div>
 
   <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
   <:statusIcons style="#positionStyle{top:425px;left:218px;}" />

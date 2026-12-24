@@ -26,8 +26,8 @@ Package/app id and watch face id `zwbina01`, default theme `green`.
 | `wf.html` | The face, written by `mockup/build.py` (don't edit it by hand) |
 | `wf-lowp-q.html`, `wf-preview-q.html` | Always-on view and face-picker preview (text only) |
 | `bit-q.png` | A square: off (outline at 2/3 opacity) and on (solid), 2 cells of 54 × 54 |
-| `txt-q.png` | 0–9, A–Z and a blank, 37 cells of 22 × 36 |
-| `stp-q.png` | The word STEPS, 110 × 36 |
+| `txt-q.png` | 0–9, A–Z and a blank, 37 cells of 15 × 26 |
+| `stp-q.png` | The word STEPS, 75 × 26 |
 | `bat-q.png` | The battery, 11 cells of 54 × 26 |
 | `mockup/template.html` | The script, and where the windows go |
 | `mockup/build.py` | Sizes and positions; draws the images and writes `wf.html` |
@@ -51,7 +51,7 @@ python ../docs/tools/draw-face.py . mockup/styles.json mockup/sample.png 4FE07A
 | `/Activity/ActivityMonitor/StepsCount` | Steps |
 | `/Device/Power/BatteryLevel` | Battery (hidden until there is a reading) |
 
-Other faces in this repository read the same three on the watch. The face has 28 small image windows and about 14 KB of
+Other faces in this repository read the same three on the watch. The face has 28 small image windows and about 10 KB of
 images, and a new minute usually moves one to four squares.
 
 ## Not yet tried on the watch

@@ -12,11 +12,11 @@ FONT = os.path.join(HERE, 'fonts', 'JetBrainsMono-Bold.woff')
 
 SQ, GAP, LINE = 54, 12, 3           # a square, the space between squares, its outline
 PITCH = SQ + GAP
-GX, GY = 107, 60                    # top left corner of the 4 x 4 grid, which is 252 px wide
-CW, CH = 22, 36                     # text cell
-FONT_PX = 36.6                      # makes JetBrains Mono's letters 22 px apart
-TX = GX - 2                         # the letters start 2 px into their cells: this lines them up with the squares
-DATE_Y, STEP_Y = 331, 374
+GX, GY = 107, 72                    # top left corner of the 4 x 4 grid, which is 252 px wide
+CW, CH = 15, 26                     # text cell
+FONT_PX = 25.6                      # makes JetBrains Mono's letters 15.4 px apart, drawn in 15 px cells
+TX = GX - 1                         # the letters start 1 px into their cells: this lines them up with the squares
+DATE_Y, STEP_Y = 341, 371
 BW, BH = 54, 26                     # battery cell
 CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ '
 BLANK = CHARS.index(' ')
@@ -47,7 +47,7 @@ def images():
         im = Image.new('L', (CW * len(text), CH), 0)
         for i, ch in enumerate(text):
             cell = Image.new('L', (CW, CH), 0)
-            ImageDraw.Draw(cell).text((CW / 2, CH - 5), ch, font=font, fill=255, anchor='ms')
+            ImageDraw.Draw(cell).text((CW / 2, CH - 4), ch, font=font, fill=255, anchor='ms')
             im.paste(cell, (i * CW, 0))
         out = Image.new('RGBA', im.size, (255, 255, 255, 0))
         out.putalpha(im)
