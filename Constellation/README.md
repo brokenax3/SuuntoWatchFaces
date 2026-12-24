@@ -33,7 +33,7 @@ accent colour; the stars keep their own colours.
 | 21 May | Gemini | 22 Nov | Sagittarius |
 | 21 Jun | Cancer | 22 Dec | Capricornus |
 
-Watch face id `zwcons01`, app id `constl01` (its own ids, so it doesn't replace another face; see
+Watch face id and app id `zwcons01` (its own id, so it doesn't replace another face; see
 [Phone sync](#phone-sync)).
 
 ## Files
@@ -44,6 +44,7 @@ Watch face id `zwcons01`, app id `constl01` (its own ids, so it doesn't replace 
 | `main.js` | Chooses the view: `wf`, `wf-lowp-q` (always-on) or `wf-preview-q` (face picker) |
 | `wf.html`, `wf-lowp-q.html`, `wf-preview-q.html` | The three views, written by `mockup/build-wf.py`: don't edit them |
 | `en.json` | Name and description |
+| `zwcons01-q-en.wfa` | The built face, ready to send to the watch |
 | `fig0-q.png` … `fig3-q.png` | The figures' lines, three to an image, 282 × 192 each |
 | `star-q.png`, `pole-q.png`, `dot-q.png` | The constellation's stars (33 × 33 cells), the pole star (45 × 45), background stars (15 × 15) |
 | `sign-q.png` | Zodiac signs (27 × 27) |
@@ -91,21 +92,21 @@ The first version of this face couldn't have worked: it had 18 images (the build
 
 ## Not yet tried on the watch
 
-Checked with `mockup/check-face.py` only, not built. When you first install it, look for:
+Built on 25 Dec 2026 and checked with `mockup/check-face.py`, but not yet run on the watch. When you first install it,
+look for:
 
 1. **The lit lines** should sit exactly on the dim ones. If they're shifted or missing, the watch doesn't move a window
    and its image together as expected.
 2. **Speed.** The face has 166 image windows, about 110 of them shown at a time (the Pip-Boy face has about 155). If
    waking feels slow, take out some of the background stars (`DOTS` in `mockup/build-wf.py`) first.
-3. **The default theme** is `blue`. If the build rejects it, use `orange`, `green` or `red`, which other faces in
-   this repository use.
 
 ## Building and installing
 
-As DotMatrix (see `../DotMatrix/README.md` and `../docs/enabling-watch-faces.md`), with app id `constl01`:
+As DotMatrix (see `../DotMatrix/README.md` and `../docs/enabling-watch-faces.md`), with app id `zwcons01`, so the
+file gets the name Face Sender looks for. The built file is `zwcons01-q-en.wfa` in this folder:
 
 ```
---appID constl01 --input <this folder> --output <build folder>
+--appID zwcons01 --input <this folder> --output <build folder>
 ```
 
 ### Phone sync
