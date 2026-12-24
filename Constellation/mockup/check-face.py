@@ -69,7 +69,7 @@ for name, h in html.items():
 
 # 4. run the script on many dates, times and readings, and look at every window
 CELL = {'star-q.png': art.STAR, 'pole-q.png': art.POLE, 'dot-q.png': art.SPARK, 'sign-q.png': art.SIGN,
-        'sky-q.png': art.SKY, 'big-q.png': art.BIG_W, 'txt-q.png': art.TXT_W, 'aod-q.png': art.BIG_W}
+        'big-q.png': art.BIG_W, 'txt-q.png': art.TXT_W, 'aod-q.png': art.BIG_W}
 
 
 def run(view, hm, day, steps, body, h24):
@@ -94,7 +94,7 @@ def look(its, when):
             continue
         a, x, y = got
         bb = a.getbbox()
-        if bb and it['src'] != 'sky-q.png':
+        if bb:
             for cx, cy in ((bb[0], bb[1]), (bb[2], bb[1]), (bb[0], bb[3]), (bb[2], bb[3])):
                 if (x + cx - 233) ** 2 + (y + cy - 233) ** 2 > 231 ** 2:
                     problems.add('%s: %s lights pixels past the round edge' % (when, it['id']))

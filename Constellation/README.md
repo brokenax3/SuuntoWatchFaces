@@ -3,7 +3,7 @@
 A pixel-art night sky for the Suunto Race S (466 × 466 AMOLED, display id `q`). It shows the zodiac constellation of
 the current dates, drawn from real star positions, and your steps light it up through the day.
 
-![Mock-up on 25 Dec at 18:15 with a blue theme: Capricornus, partly lit, over the Milky Way, with pixel lettering](mockup/sample.png)
+![Mock-up on 25 Dec at 18:15 with a blue theme: Capricornus, partly lit, on black with small stars, and pixel lettering](mockup/sample.png)
 
 *Mock-ups drawn by `mockup/draw.py` from the face's own code and sample data, not photos of the watch.*
 
@@ -16,11 +16,11 @@ the current dates, drawn from real star positions, and your steps light it up th
   under it.
 - **Time** in chunky pixel digits with a shadow in the theme colour, then **date and temperature**, then **steps and
   target**, all in a 5 × 7 pixel font.
-- **Behind it:** a dithered Milky Way and small fixed stars.
+- **Behind it:** pure black with small fixed pixel stars.
 - **Always-on display:** the time as outlined pixel digits, moved to a new spot each minute.
 
 Everything sits on one grid of 3 × 3 px "big pixels". The lines, sign, shadow, steps and pole star follow the watch's
-accent colour; the constellation's stars and the Milky Way keep their own colours.
+accent colour; the stars keep their own colours.
 
 ![All twelve constellations at different step counts and theme colours](mockup/all-figures.png)
 
@@ -40,13 +40,13 @@ Watch face id `zwcons01`, app id `constl01` (its own ids, so it doesn't replace 
 
 | File | What it is |
 | --- | --- |
-| `manifest.json` | App type `watchface`, templates, 12 `alpha2bit` images, an empty `complications` list |
+| `manifest.json` | App type `watchface`, templates, 11 `alpha2bit` images, an empty `complications` list |
 | `main.js` | Chooses the view: `wf`, `wf-lowp-q` (always-on) or `wf-preview-q` (face picker) |
 | `wf.html`, `wf-lowp-q.html`, `wf-preview-q.html` | The three views, written by `mockup/build-wf.py`: don't edit them |
 | `en.json` | Name and description |
 | `fig0-q.png` … `fig3-q.png` | The figures' lines, three to an image, 282 × 192 each |
 | `star-q.png`, `pole-q.png`, `dot-q.png` | The constellation's stars (33 × 33 cells), the pole star (45 × 45), background stars (15 × 15) |
-| `sky-q.png`, `sign-q.png` | Milky Way tiles (78 × 78), zodiac signs (27 × 27) |
+| `sign-q.png` | Zodiac signs (27 × 27) |
 | `big-q.png`, `aod-q.png`, `txt-q.png` | Time digits and their outlines (54 × 72), the 5 × 7 font (18 × 21) |
 | `mockup/pixels.py` | The art as text: both fonts, the stars and the signs. Change a letter or a star here |
 | `mockup/make-images.py` | Draws every PNG from that art and the star data in `mockup/data` |
@@ -95,9 +95,8 @@ Checked with `mockup/check-face.py` only, not built. When you first install it, 
 
 1. **The lit lines** should sit exactly on the dim ones. If they're shifted or missing, the watch doesn't move a window
    and its image together as expected.
-2. **Speed.** The face has 164 image windows, about 110 of them shown at a time (the Pip-Boy face has about 155). If
-   waking feels slow, take out the Milky Way (the `sky-q.png` windows) first: it's the largest part that is only
-   decoration.
+2. **Speed.** The face has 166 image windows, about 110 of them shown at a time (the Pip-Boy face has about 155). If
+   waking feels slow, take out some of the background stars (`DOTS` in `mockup/build-wf.py`) first.
 3. **The default theme** is `blue`. If the build rejects it, use `orange`, `green` or `red`, which other faces in
    this repository use.
 

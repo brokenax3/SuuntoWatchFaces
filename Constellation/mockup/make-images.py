@@ -9,7 +9,6 @@ star atlas data (BSD licence, Hipparcos positions), projected north up with east
 import json
 import math
 import os
-import random
 
 from PIL import Image
 
@@ -27,7 +26,6 @@ SPARK = 5                               # background star cell
 SIGN = 9                                # zodiac sign cell
 TXT_W, TXT_H = 6, 7                     # 5 x 7 letters, 1 apart
 BIG_W, BIG_H = 18, 24                   # 16 x 24 digits, 2 apart
-SKY, SKY_N = 26, 16                     # Milky Way tile and how many
 FIGS_PER_IMAGE = 3                      # the build takes at most 16 images for a display
 
 ZODIAC = ['Aqr', 'Psc', 'Ari', 'Tau', 'Gem', 'Cnc', 'Leo', 'Vir', 'Lib', 'Sco', 'Sgr', 'Cap']
@@ -134,58 +132,6 @@ def draw_links(g, y0, stars, links):
                 g.put(x, y0 + y, 255)
 
 
-# ---------- the Milky Way ----------
-BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
-
-
-def sky_value(seed=7):
-    """Smooth noise 0-1 on the big-pixel grid."""
-    rnd = random.Random(seed)
-    lat = [[rnd.random() for _ in range(64)] for _ in range(64)]
-
-    def at(x, y):
-        total = amp = 0.0
-        for step, w in ((22, .5), (11, .3), (5, .2)):
-            fx, fy = x / step + step, y / step + step
-            ix, iy = int(fx), int(fy)
-            u, v = fx - ix, fy - iy
-            u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
-            c = [lat[(iy + b) % 64][(ix + a) % 64] for b in (0, 1) for a in (0, 1)]
-            total += w * ((c[0] * (1 - u) + c[1] * u) * (1 - v) + (c[2] * (1 - u) + c[3] * u) * v)
-            amp += w
-        return total / amp
-    return at
-
-
-def milky_way():
-    """The band as {(tile column, tile row): 26 x 26 levels}, on the whole screen's grid (155 big pixels)."""
-    noise = sky_value()
-    tiles = {}
-    for ty in range(0, 4):
-        for tx in range(0, 6):
-            t = [[0] * SKY for _ in range(SKY)]
-            lit = 0
-            for y in range(SKY):
-                for x in range(SKY):
-                    X, Y = tx * SKY + x, ty * SKY + y
-                    if (X - 77.5) ** 2 + (Y - 77.5) ** 2 > 75 ** 2 or Y > 82 or Y < 14:
-                        continue
-                    across = (X * 0.5 + Y * 0.866) - 84          # distance from the band's middle line
-                    band = math.exp(-(across / 14.0) ** 2)
-                    # fade out at the round edge, above the name, around the pole star and at the last tiles' edges
-                    edge = min(1, (78 - Y) / 12.0, (Y - 26 + 0.7 * max(0, X - 98)) / 9.0, (Y - 13) / 9.0, (130 - X) / 9.0, (75 - math.hypot(X - 77.5, Y - 77.5)) / 9.0,
-                               max(0, math.hypot(X - 137, Y - 57) - 12) / 9.0)
-                    v = band * (0.12 + 1.3 * (noise(X, Y) - 0.3)) * max(0, edge)
-                    n = v * 2.1 - (BAYER[Y % 4][X % 4] + 0.5) / 16.0
-                    lv = 0 if n < 0 else 1 if n < 0.55 else 2
-                    t[y][x] = lv * 85
-                    lit += lv > 0
-            if lit > 40:
-                tiles[(tx, ty)] = (lit, t)
-    best = sorted(tiles, key=lambda k: -tiles[k][0])[:SKY_N]
-    return {k: tiles[k][1] for k in sorted(best, key=lambda k: (k[1], k[0]))}
-
-
 # ---------- strips ----------
 def strip(arts, w, h, name, level=None, dx=0):
     g = Grid(w * len(arts), h)
@@ -236,9 +182,6 @@ def main():
     strip(digits + dots, BIG_W, BIG_H, 'big-q.png', shade, 1)
     # always-on digits: outlines only
     strip([px.outline(d) for d in digits] + [dots[0], px.outline(dots[1])], BIG_W, BIG_H, 'aod-q.png', None, 1)
-    tiles = milky_way()
-    strip([[''.join(chr(48 + v // 85) for v in r) for r in t] for t in tiles.values()], SKY, SKY, 'sky-q.png',
-          lambda c, x, y: (ord(c) - 48) * 85)
 
 
 if __name__ == '__main__':

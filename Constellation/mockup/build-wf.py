@@ -26,14 +26,16 @@ AOD_Y, AOD_MOVE = 197, 24
 # ---------- colours that don't follow the theme ----------
 STARS = ['#9CC8FF', '#FFE6A8', '#FF9A52']       # by the star's real colour: blue-white, yellow-white, orange
 LINK_DIM = '#6A7298'
-SKY = '#4A3FA0'
 # background stars: (x, y in big pixels, size 0-3, colour)
 B, W, Y = '#8E9AC8', '#E4E8FF', '#E8B070'
 DOTS = [(50, 9, 1, B), (58, 13, 0, W), (97, 6, 2, W), (109, 12, 0, B), (118, 18, 1, Y), (33, 19, 2, B), (24, 27, 0, W),
         (127, 27, 3, W), (134, 38, 0, B), (16, 36, 1, Y), (21, 49, 3, W), (10, 56, 0, B), (8, 72, 1, B), (18, 77, 0, W),
         (25, 68, 0, Y), (13, 88, 2, W), (24, 95, 0, B), (19, 106, 1, W), (30, 114, 0, Y), (27, 124, 2, B), (37, 132, 0, W),
         (143, 86, 0, W), (134, 92, 1, B), (140, 99, 2, W), (130, 107, 0, Y), (133, 116, 1, W), (124, 124, 0, B),
-        (121, 133, 2, Y), (47, 143, 1, B), (107, 144, 0, W)]
+        (121, 133, 2, Y), (47, 143, 1, B), (107, 144, 0, W),
+        # these sit where no figure has a star or a line
+        (80, 19, 2, W), (113, 55, 1, B), (38, 52, 1, W), (41, 18, 0, Y), (68, 15, 0, B), (89, 27, 0, B), (99, 17, 0, W),
+        (124, 61, 0, W), (37, 32, 0, B), (113, 79, 0, Y)]
 
 CW, CH = art.TXT_W * P, art.TXT_H * P
 BW, BH = art.BIG_W * P, art.BIG_H * P
@@ -75,10 +77,6 @@ def main():
     ends = ', '.join('[%d, %d]' % (min(s[0] for s in f[0]), max(s[0] for s in f[0])) for f in figs)
 
     o = []
-    tiles = art.milky_way()
-    o.append('\n  <!-- MILKY WAY: %d tiles of sky-q.png -->\n' % len(tiles))
-    for i, (tx, ty) in enumerate(tiles):
-        o.append(win(tx * art.SKY * P, ty * art.SKY * P, art.SKY * P, art.SKY * P, img('k%d' % i, SKY, 'sky-q.png', 0)))
     o.append('\n  <!-- BACKGROUND STARS -->\n')
     for i, (x, y, s, c) in enumerate(DOTS):
         o.append(win(x * P - 6, y * P - 6, SD, SD, img('g%d' % i, c, 'dot-q.png', -SD * s)))
@@ -117,8 +115,7 @@ def main():
     o.append('\n  <!-- STEPS / TARGET -->\n')
     o.append(text_row('s', STEP_N, STEP_Y, 't-color'))
 
-    first = ["sty('#k%d', 'left', '%dpx');" % (i, -art.SKY * P * i) for i in range(len(tiles))]
-    first += ["sty('#g%d', 'left', '%dpx');" % (i, -SD * s) for i, (x, y, s, c) in enumerate(DOTS)]
+    first = ["sty('#g%d', 'left', '%dpx');" % (i, -SD * s) for i, (x, y, s, c) in enumerate(DOTS)]
     first += ["sty('#l%d', 'left', '%dpx');" % (i, -CW * px.CHARS.index(ch)) for i, ch in enumerate('BODY')]
     first += ["sty('#tc%s', 'left', '%dpx');" % (s, -11 * BW - cut) for s in ('s', '')]
     first_js = '\n      '.join(' '.join(first[i:i + 3]) for i in range(0, len(first), 3))
@@ -126,7 +123,7 @@ def main():
     values = dict(FIGS=',\n'.join(js), ENDS=ends, POOL=', '.join(map(str, pool)), CHARS=px.CHARS, FIRST=first_js,
                   WINDOWS=''.join(o), FX=FX, FY=FY, FW=FW, FH=FH, TIME_X=TIME_X, TIME_X1=TIME_X - 27, SW=SW, HALF=SW // 2 - 1, CW=CW, BW=BW, SP=SP, SS=SS, P=P,
                   NAME_N=NAME_N, DATE_N=DATE_N, STEP_N=STEP_N, BODY_N=BODY_N, SIGNGAP=12 * P,
-                  BODY_X=BODY_X, AOD_MOVE=AOD_MOVE, TILES=len(tiles))
+                  BODY_X=BODY_X, AOD_MOVE=AOD_MOVE)
 
     # ---------- always-on ----------
     a = []

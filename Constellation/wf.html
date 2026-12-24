@@ -4,7 +4,7 @@
 
        sky        the zodiac constellation of the current dates (Capricornus from 22 Dec, Aquarius from 20 Jan, and so
                   on), from real star positions, north up. A star's size follows its brightness and its colour is the
-                  real one: blue-white, yellow-white or orange. Behind it, a Milky Way and small stars.
+                  real one: blue-white, yellow-white or orange. Behind it, plain black with small stars.
        steps      stars and lines start dim and light up from the left as the steps reach the daily target
        right      the pole star: the bigger it is, the higher the body resources, with the value under it
        bottom     sign and name, time, date and temperature, steps / step target
@@ -15,7 +15,6 @@
        star-q.png   33 x 33 cells: blank, 4 sizes unlit, 4 sizes lit (the glow), 4 sizes lit (the white core)
        pole-q.png   45 x 45 cells: 5 levels (the glow), 5 levels (the white core)
        dot-q.png    background stars, 4 cells of 15 x 15       sign-q.png  zodiac signs, 12 cells of 27 x 27
-       sky-q.png    the Milky Way, 8 tiles of 78 x 78
        big-q.png    time digits 0-9, blank, colon, cells 54 x 72, dithered towards the foot
        txt-q.png    5 x 7 letters, cells 18 x 21: 0-9 A-Z, then space - degree / ,
 
@@ -260,21 +259,22 @@
   onActivate="
     if (!started) {
       started = 1;
-      sty('#k0', 'left', '0px'); sty('#k1', 'left', '-78px'); sty('#k2', 'left', '-156px');
-      sty('#k3', 'left', '-234px'); sty('#k4', 'left', '-312px'); sty('#k5', 'left', '-390px');
-      sty('#k6', 'left', '-468px'); sty('#k7', 'left', '-546px'); sty('#g0', 'left', '-15px');
-      sty('#g1', 'left', '0px'); sty('#g2', 'left', '-30px'); sty('#g3', 'left', '0px');
-      sty('#g4', 'left', '-15px'); sty('#g5', 'left', '-30px'); sty('#g6', 'left', '0px');
-      sty('#g7', 'left', '-45px'); sty('#g8', 'left', '0px'); sty('#g9', 'left', '-15px');
-      sty('#g10', 'left', '-45px'); sty('#g11', 'left', '0px'); sty('#g12', 'left', '-15px');
-      sty('#g13', 'left', '0px'); sty('#g14', 'left', '0px'); sty('#g15', 'left', '-30px');
-      sty('#g16', 'left', '0px'); sty('#g17', 'left', '-15px'); sty('#g18', 'left', '0px');
-      sty('#g19', 'left', '-30px'); sty('#g20', 'left', '0px'); sty('#g21', 'left', '0px');
-      sty('#g22', 'left', '-15px'); sty('#g23', 'left', '-30px'); sty('#g24', 'left', '0px');
-      sty('#g25', 'left', '-15px'); sty('#g26', 'left', '0px'); sty('#g27', 'left', '-30px');
-      sty('#g28', 'left', '-15px'); sty('#g29', 'left', '0px'); sty('#l0', 'left', '-198px');
-      sty('#l1', 'left', '-432px'); sty('#l2', 'left', '-234px'); sty('#l3', 'left', '-612px');
-      sty('#tcs', 'left', '-609px'); sty('#tc', 'left', '-609px');
+      sty('#g0', 'left', '-15px'); sty('#g1', 'left', '0px'); sty('#g2', 'left', '-30px');
+      sty('#g3', 'left', '0px'); sty('#g4', 'left', '-15px'); sty('#g5', 'left', '-30px');
+      sty('#g6', 'left', '0px'); sty('#g7', 'left', '-45px'); sty('#g8', 'left', '0px');
+      sty('#g9', 'left', '-15px'); sty('#g10', 'left', '-45px'); sty('#g11', 'left', '0px');
+      sty('#g12', 'left', '-15px'); sty('#g13', 'left', '0px'); sty('#g14', 'left', '0px');
+      sty('#g15', 'left', '-30px'); sty('#g16', 'left', '0px'); sty('#g17', 'left', '-15px');
+      sty('#g18', 'left', '0px'); sty('#g19', 'left', '-30px'); sty('#g20', 'left', '0px');
+      sty('#g21', 'left', '0px'); sty('#g22', 'left', '-15px'); sty('#g23', 'left', '-30px');
+      sty('#g24', 'left', '0px'); sty('#g25', 'left', '-15px'); sty('#g26', 'left', '0px');
+      sty('#g27', 'left', '-30px'); sty('#g28', 'left', '-15px'); sty('#g29', 'left', '0px');
+      sty('#g30', 'left', '-30px'); sty('#g31', 'left', '-15px'); sty('#g32', 'left', '-15px');
+      sty('#g33', 'left', '0px'); sty('#g34', 'left', '0px'); sty('#g35', 'left', '0px');
+      sty('#g36', 'left', '0px'); sty('#g37', 'left', '0px'); sty('#g38', 'left', '0px');
+      sty('#g39', 'left', '0px'); sty('#l0', 'left', '-198px'); sty('#l1', 'left', '-432px');
+      sty('#l2', 'left', '-234px'); sty('#l3', 'left', '-612px'); sty('#tcs', 'left', '-609px');
+      sty('#tc', 'left', '-609px');
       onRes(null);
     }
     // time and date first, so a failing request can't blank them
@@ -298,16 +298,6 @@
 
   <!-- import helper scripts and onActivate/onDeactivate -->
   <import src="#c-helper" />
-
-  <!-- MILKY WAY: 8 tiles of sky-q.png -->
-  <div style="left:312px; top:0px; width:78px; height:78px;"><img id="k0" src="sky-q.png" style="left:0px; color:#4A3FA0;" /></div>
-  <div style="left:156px; top:78px; width:78px; height:78px;"><img id="k1" src="sky-q.png" style="left:0px; color:#4A3FA0;" /></div>
-  <div style="left:234px; top:78px; width:78px; height:78px;"><img id="k2" src="sky-q.png" style="left:0px; color:#4A3FA0;" /></div>
-  <div style="left:312px; top:78px; width:78px; height:78px;"><img id="k3" src="sky-q.png" style="left:0px; color:#4A3FA0;" /></div>
-  <div style="left:0px; top:156px; width:78px; height:78px;"><img id="k4" src="sky-q.png" style="left:0px; color:#4A3FA0;" /></div>
-  <div style="left:78px; top:156px; width:78px; height:78px;"><img id="k5" src="sky-q.png" style="left:0px; color:#4A3FA0;" /></div>
-  <div style="left:156px; top:156px; width:78px; height:78px;"><img id="k6" src="sky-q.png" style="left:0px; color:#4A3FA0;" /></div>
-  <div style="left:234px; top:156px; width:78px; height:78px;"><img id="k7" src="sky-q.png" style="left:0px; color:#4A3FA0;" /></div>
 
   <!-- BACKGROUND STARS -->
   <div style="left:144px; top:21px; width:15px; height:15px;"><img id="g0" src="dot-q.png" style="left:-15px; color:#8E9AC8;" /></div>
@@ -340,6 +330,16 @@
   <div style="left:357px; top:393px; width:15px; height:15px;"><img id="g27" src="dot-q.png" style="left:-30px; color:#E8B070;" /></div>
   <div style="left:135px; top:423px; width:15px; height:15px;"><img id="g28" src="dot-q.png" style="left:-15px; color:#8E9AC8;" /></div>
   <div style="left:315px; top:426px; width:15px; height:15px;"><img id="g29" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
+  <div style="left:234px; top:51px; width:15px; height:15px;"><img id="g30" src="dot-q.png" style="left:-30px; color:#E4E8FF;" /></div>
+  <div style="left:333px; top:159px; width:15px; height:15px;"><img id="g31" src="dot-q.png" style="left:-15px; color:#8E9AC8;" /></div>
+  <div style="left:108px; top:150px; width:15px; height:15px;"><img id="g32" src="dot-q.png" style="left:-15px; color:#E4E8FF;" /></div>
+  <div style="left:117px; top:48px; width:15px; height:15px;"><img id="g33" src="dot-q.png" style="left:0px; color:#E8B070;" /></div>
+  <div style="left:198px; top:39px; width:15px; height:15px;"><img id="g34" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
+  <div style="left:261px; top:75px; width:15px; height:15px;"><img id="g35" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
+  <div style="left:291px; top:45px; width:15px; height:15px;"><img id="g36" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
+  <div style="left:366px; top:177px; width:15px; height:15px;"><img id="g37" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
+  <div style="left:105px; top:90px; width:15px; height:15px;"><img id="g38" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
+  <div style="left:333px; top:231px; width:15px; height:15px;"><img id="g39" src="dot-q.png" style="left:0px; color:#E8B070;" /></div>
 
   <!-- CONSTELLATION LINES: all of them dim, then a sliding window that uncovers the lit ones from the left -->
   <div style="left:93px; top:54px; width:282px; height:192px;"><img id="u0" src="fig0-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /><img id="u1" src="fig1-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /><img id="u2" src="fig2-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /><img id="u3" src="fig3-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /></div>
