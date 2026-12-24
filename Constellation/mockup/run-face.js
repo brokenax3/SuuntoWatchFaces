@@ -1,11 +1,11 @@
 // The Constellation copy of docs/tools/run-face.js, with a date, a step count, body resources and 12/24 h as
-// arguments, so the zodiac dates and the step cover can be checked. Prints the styles the face's code sets as JSON.
-// Usage: node run-face.js <face folder> [HH:MM] [YYYY-MM-DD] [steps] [body 0-1 or 'none'] [24h 1/0]
+// arguments, so the zodiac dates and the step lighting can be checked. Prints the styles the face's code sets as JSON.
+// Usage: node run-face.js <face folder> [HH:MM] [YYYY-MM-DD] [steps] [body 0-1 or 'none'] [24h 1/0] [view file]
 var fs = require('fs'), path = require('path');
 var dir = process.argv[2], hm = (process.argv[3] || '10:08').split(':');
 var ymd = (process.argv[4] || '2026-12-22').split('-'), STEPS = +(process.argv[5] || 6420);
-var BODY = process.argv[6] || '0.68', H24 = process.argv[7] || '1';
-var html = fs.readFileSync(path.join(dir, 'wf.html'), 'utf8');
+var BODY = process.argv[6] || '0.68', H24 = process.argv[7] || '1', VIEW = process.argv[8] || 'wf.html';
+var html = fs.readFileSync(path.join(dir, VIEW), 'utf8');
 function attr(name) {
   var i = html.indexOf(name + '="');
   if (i < 0) return '';
@@ -22,7 +22,6 @@ var DATA = {
   '/Outdoor/Sunrise/Today': new Date(2026, 11, 21, 7, 9).getTime(),
   '/Outdoor/Sunset/Today': new Date(2026, 11, 21, 19, 7).getTime(),
   '/Activity/TrainingLab/StressBalance': BODY == 'none' ? null : { value: +BODY },
-  '/Hrv/RecoveryData': BODY == 'none' ? null : { data: { recovery: +BODY } },
   '/Activity/History/Total/0/Duration': 3 * H + 36 * 60, '/Activity/History/Total/-1/Duration': 6 * H,
   '/Activity/History/Total/-2/Duration': 1.5 * H, '/Activity/History/Total/-3/Duration': 4 * H,
   '/Activity/History/Top1/0/Duration': 2 * H + 16 * 60, '/Activity/History/Top1/-1/Duration': 3 * H,
@@ -45,7 +44,8 @@ function formatValue(t, f) {
 }
 var $ = {
   get: function (p, cb) { cb(p in DATA ? DATA[p] : null); },
-  subscribe: function () {}
+  // the always-on view only subscribes
+  subscribe: function (p, cb) { if (VIEW != 'wf.html') cb(p in DATA ? DATA[p] : null); }
 };
 function noop() {}
 var code = attr('onLoad') + '\n' + attr('onActivate') + '\n';

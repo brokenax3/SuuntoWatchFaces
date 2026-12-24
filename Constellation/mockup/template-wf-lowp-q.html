@@ -1,0 +1,44 @@
+<!-- WATCH FACE LOW POWER / ALWAYS-ON : CONSTELLATION
+     Written by mockup/build-wf.py from mockup/template-wf-lowp-q.html: change those, not this file.
+     The time as outlined pixel digits (aod-q.png, cells 54 x 72: 0-9, blank, colon) in the theme colour. Built like the
+     Binary face's always-on view: strips slid from the script once a minute, with everything moved at the same time
+     ([[AOD_MOVE]] px from the middle in a random direction) so no pixel stays lit. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    var shown = 0;
+    function setTime(t) {
+      var hhmm = formatValue(t, 'time HHmm'), H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      setStyle('#tH', 'left', (-[[BW]] * (H < 10 && !{SETTING_TIME_24H} ? 10 : Math.floor(H / 10))) + 'px');
+      setStyle('#th', 'left', (-[[BW]] * (H % 10)) + 'px');
+      setStyle('#tM', 'left', (-[[BW]] * +hhmm.substr(2, 1)) + 'px');
+      setStyle('#tm', 'left', (-[[BW]] * +hhmm.substr(3, 1)) + 'px');
+      if (!shown) {
+        shown = 1;
+        setStyle('#tc', 'left', '[[COLON]]px');
+        setStyle('#tH, #th, #tM, #tm', 'visibility', 'VISIBLE');
+      }
+    }
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round([[AOD_MOVE]] * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round([[AOD_MOVE]] * Math.sin(angle)) + 'px');
+    }
+  "
+  onActivate="
+    $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
+      if (!v) return;
+      setTime(v);
+      move();
+    });
+  ">
+
+  <!-- import shared wf helper scripts -->
+  <import src="#c-helper-lowp" />
+
+  <div id="aodcontent" style="width:100%;height:100%;">
+[[AOD]]
+    <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+    <:statusIcons aod="true" style="#positionStyle{top:418px;left:218px;}" />
+  </div>
+</uiView>

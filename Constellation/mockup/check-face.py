@@ -1,174 +1,189 @@
-"""Checks the Constellation face against what DotMatrix and the Pip-Boy face found the Race S build and watch
-accept (docs/crashes-and-pitfalls.md) and against its own images. Needs Python 3, Pillow and Node.
+"""Checks the Constellation face against what is known to break a build or a face on the Race S
+(docs/crashes-and-pitfalls.md) and against its own images and dates. Needs Python 3, Pillow and Node.
 
   python check-face.py
 
-It can't replace building with the SuuntoPlus editor and trying it on the watch; it catches the mistakes that are
-known to blank or crash a face, windows that would show the wrong cell or fall off the round screen, and the
-zodiac dates."""
+It can't replace building with the SuuntoPlus editor and trying it on the watch."""
+import importlib
 import json
 import os
 import re
 import subprocess
 import sys
 
-from PIL import Image
+import draw
+import pixels as px
 
+art = importlib.import_module('make-images')
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-problems, notes = [], []
-
+P = art.P
+problems, notes = set(), []
 manifest = json.load(open(os.path.join(ROOT, 'manifest.json')))
-html = open(os.path.join(ROOT, 'wf.html'), encoding='utf8').read()
+html = {t['name']: re.sub(r'<!--.*?-->', '', open(os.path.join(ROOT, t['name']), encoding='utf8').read(), flags=re.S)
+        for t in manifest['template']}
 
-# 1. manifest: templates and images exist, every image used is declared, complications empty
-for t in manifest['template']:
-    if not os.path.exists(os.path.join(ROOT, t['name'])):
-        problems.append('template missing: ' + t['name'])
+# 1. manifest and images
 declared = {i['name'] for i in manifest['image']}
-for i in manifest['image']:
-    if not os.path.exists(os.path.join(ROOT, i['name'])):
-        problems.append('image missing: ' + i['name'])
-    if i['type'] != 'alpha2bit':
-        problems.append('image not alpha2bit: ' + i['name'])
-used = set(re.findall(r'src="([a-z0-9-]+\.png)"', html)) - {'fullscreen-mask.png'}
-for u in used - declared:
-    problems.append('image used but not in manifest: ' + u)
-for u in declared - used:
-    problems.append('image in manifest but not used: ' + u)
+used = set(re.findall(r'src="([a-z0-9-]+\.png)"', ''.join(html.values()))) - {'fullscreen-mask.png'}
+on_disk = {f for f in os.listdir(ROOT) if f.endswith('-q.png')}
+if len(declared) > 16:
+    problems.add('%d images: the build takes at most 16 for a display' % len(declared))
+if not declared == used == on_disk:
+    problems.add('images differ: manifest %s, used %s, on disk %s' % (sorted(declared), sorted(used), sorted(on_disk)))
+if any(i['type'] != 'alpha2bit' for i in manifest['image']):
+    problems.add('an image is not alpha2bit')
 if manifest.get('complications') != []:
-    problems.append('complications should be [] (DotMatrix: an unused one fails the build)')
+    problems.add('complications should be []')
+for n in sorted(on_disk):
+    levels = {v for _, v in draw.strip_image(os.path.join(ROOT, n)).getcolors()}
+    if not levels <= {0, 85, 170, 255}:
+        problems.add('%s has other than the 4 levels of alpha2bit' % n)
 
-# 2. ids: unique, not Suunto's own
-ids = re.findall(r'\bid="([^"]+)"', html)
-dups = {i for i in ids if ids.count(i) > 1}
-if dups:
-    problems.append('duplicate ids: %s' % sorted(dups))
-RESERVED = {'si', 'c-wf', 'charging-icon', 'syncing-icon', 'dnd-icon', 'btnlock-icon', 'pasc-lock-icon',
+# 2. ids
+RESERVED = {'si', 'circ-mask', 'c-wf', 'charging-icon', 'syncing-icon', 'dnd-icon', 'btnlock-icon', 'pasc-lock-icon',
             'storm-ind', 'fly-icon', 'nofly-icon'}
-for i in ids:
-    if i in RESERVED:
-        problems.append('id clashes with a Suunto part: ' + i)
+for name, h in html.items():
+    ids = [i for i in re.findall(r'\bid="([^"]+)"', h) if i != 'circ-mask']
+    for i in ids:
+        if ids.count(i) > 1 or i in RESERVED:
+            problems.add('%s: id %s is used twice or is Suunto\'s own' % (name, i))
 
-# 3. JavaScript: only what Suunto's own faces use
-code = ''.join(re.findall(r'on(?:Load|Activate|Deactivate)="([^"]*)"', html))
-code_nostr = re.sub(r"'[^']*'", "''", code)
-code_nostr = re.sub(r'//[^\n]*', '', code_nostr)
-for pat, what in ((r'(?<![\w)\]])/[^/*\s][^/\n]*/[gimsuy]*', 'regular expression'),
-                  (r'[^&]&[^&]|[^|]\|[^|]|<<|>>|~', 'bitwise operator'),
-                  (r'toString\s*\(', 'toString()'), (r'isNaN', 'isNaN'), (r'\btry\b', 'try/catch'),
-                  (r'\.fill\s*\(', 'fill()'), (r'getContext', 'canvas')):
-    for m in re.finditer(pat, code_nostr):
-        if what == 'regular expression' and re.search(r'[\w)\]]\s*$', code_nostr[:m.start()]):
+# 3. script: only what Suunto's own faces use, no double quote inside
+for name, h in html.items():
+    code = '\n'.join(re.findall(r'on(?:Load|Activate|Deactivate)="([^"]*)"', h))
+    if name != 'wf-preview-q.html' and ('onDeactivate' in h) != ('setStyle(\'#tH, #th, #tM, #tm, #tHs' in code):
+        problems.add(name + ': the script is cut short')
+    bare = re.sub(r"'[^']*'", "''", re.sub(r'(?m)//.*$', '', code))
+    for pat, what in ((r'[(=,]\s*/[^/]', 'regular expression'), (r'[^&]&[^&]|[^|]\|[^|]|<<|>>|~', 'bitwise operator'),
+                      (r'toString|isNaN|\btry\b|\.fill\(|getContext|charAt', 'risky call')):
+        if re.search(pat, bare):
+            problems.add('%s: %s in the script' % (name, what))
+    if name != 'wf-lowp-q.html' and re.search(r'(left|top|width|height)\s*:\s*[\d.]+%', h):
+        problems.add(name + ': percentage position')
+    if name == 'wf.html':
+        bare_paths = re.sub(r'(?m)//.*$', '', code)
+        notes.append('data paths: ' + ', '.join(sorted(set(re.findall(r"'(/[A-Z][A-Za-z0-9/._-]*)'", code)))))
+        if 'RecoveryData' in bare_paths:
+            problems.add('/Hrv/RecoveryData stops the script on the Race S')
+
+# 4. run the script on many dates, times and readings, and look at every window
+CELL = {'star-q.png': art.STAR, 'pole-q.png': art.POLE, 'dot-q.png': art.SPARK, 'sign-q.png': art.SIGN,
+        'sky-q.png': art.SKY, 'big-q.png': art.BIG_W, 'txt-q.png': art.TXT_W, 'aod-q.png': art.BIG_W}
+
+
+def run(view, hm, day, steps, body, h24):
+    out = subprocess.run(['node', os.path.join(HERE, 'run-face.js'), ROOT, hm, day, str(steps), body, h24, view],
+                         capture_output=True, text=True)
+    if out.returncode:
+        problems.add('script error on %s %s: %s' % (day, hm, out.stderr.strip()[-300:]))
+        return []
+    return draw.items(os.path.join(ROOT, view), json.loads(out.stdout)['styles'])
+
+
+def look(its, when):
+    """Whole cells only, and nothing lit outside the round screen or cut off by its window."""
+    for it in its:
+        cell = CELL.get(it['src'])
+        if cell and it['win'][2] != 24:      # 24: the colon, cut from the middle of its cell
+            if -it['left'] % (cell * P) or it['win'][2] != cell * P:
+                problems.add('%s: %s shows part of a cell' % (when, it['id']))
+        got = draw.lit(it, ROOT)
+        if not got:
+            problems.add('%s: %s is visible but shows nothing' % (when, it['id']))
             continue
-        problems.append('%s in the script: %r' % (what, code_nostr[max(0, m.start() - 20):m.end() + 5]))
-        break
-
-# 4. positions in px only (the build rounds % to 2 decimals)
-for m in re.finditer(r'style="([^"]*)"', html):
-    if re.search(r'(left|top|width|height)\s*:\s*[\d.]+%', m.group(1)):
-        problems.append('percentage position: ' + m.group(1))
-
-# 5. data paths and subscriptions
-paths = sorted(set(re.findall(r"'(/[A-Z][A-Za-z0-9/._-]*)'", code)))
-subs = len(re.findall(r'\$\.subscribe\(', code))
-notes.append('data paths: ' + ', '.join(paths))
-notes.append('subscriptions: %d (a sports app hit a limit near 15)' % subs)
-
-# 6. windows: on the round screen, and every strip offset lands on a whole cell inside its strip
-win = re.compile(r'<div style="left:(\d+)px; top:(\d+)px; width:(\d+)px; height:(\d+)px;">\s*<img id="([^"]+)"[^>]*src="([^"]+)"')
-windows = {m.group(5): (int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4)), m.group(6))
-           for m in win.finditer(html)}
-fig = re.search(r'<div style="left:(\d+)px; top:(\d+)px; width:(\d+)px; height:(\d+)px;">\s*<img id="f0"', html)
-fx, fy, fw, fh = (int(g) for g in fig.groups())
-for i in range(12):
-    windows['f%d' % i] = (fx, fy, fw, fh, 'fig%02d-q.png' % i)
+        a, x, y = got
+        bb = a.getbbox()
+        if bb and it['src'] != 'sky-q.png':
+            for cx, cy in ((bb[0], bb[1]), (bb[2], bb[1]), (bb[0], bb[3]), (bb[2], bb[3])):
+                if (x + cx - 233) ** 2 + (y + cy - 233) ** 2 > 231 ** 2:
+                    problems.add('%s: %s lights pixels past the round edge' % (when, it['id']))
 
 
-def lit_box(src, w, h):
-    a = Image.open(os.path.join(ROOT, src)).getchannel('A')
-    box = None
-    for n in range(max(1, a.width // w)):
-        bb = a.crop((n * w, 0, n * w + w, h)).getbbox()
-        if bb:
-            box = bb if box is None else (min(box[0], bb[0]), min(box[1], bb[1]), max(box[2], bb[2]), max(box[3], bb[3]))
-    return box
+def words(its, pre, table=px.CHARS, w=art.TXT_W):
+    """What a line reads: its visible windows from left to right."""
+    row = sorted((it['win'][0], it) for it in its if re.fullmatch(pre + r'\d+', it['id']))
+    s, last = '', None
+    for x, it in row:
+        if last is not None and x - last > w * P:
+            s += ' '
+        s += table[int(-it['left'] // (w * P))]
+        last = x
+    return s
 
 
-for wid, (x, y, w, h, src) in windows.items():
-    if x < 0 or y < 0 or x + w > 466 or y + h > 466:
-        problems.append('window %s goes off the screen' % wid)
-    im = Image.open(os.path.join(ROOT, src))
-    if im.height != h:
-        problems.append('%s is %d px tall, its window %s %d' % (src, im.height, wid, h))
-    if src != 'cov-q.png' and im.width % w:
-        problems.append('%s is %d px wide, not a whole number of %d px cells' % (src, im.width, w))
-    box = lit_box(src, w, h) if src != 'cov-q.png' else None
-    if box:
-        for cx, cy in ((x + box[0], y + box[1]), (x + box[2], y + box[3]), (x + box[0], y + box[3]), (x + box[2], y + box[1])):
-            if (cx - 233) ** 2 + (cy - 233) ** 2 > 230 ** 2:
-                problems.append('window %s can light pixels outside the round screen' % wid)
-                break
-
-# windows must not overlap (the figure window holds the figures and the cover on purpose)
-rects = {}
-for wid, (x, y, w, h, src) in windows.items():
-    rects.setdefault((x, y, w, h), wid)
-items = list(rects.items())
-for i in range(len(items)):
-    (x1, y1, w1, h1), a = items[i]
-    for (x2, y2, w2, h2), b in items[i + 1:]:
-        if x1 < x2 + w2 and x2 < x1 + w1 and y1 < y2 + h2 and y2 < y1 + h1:
-            problems.append('windows overlap: %s and %s' % (a, b))
-
-# 7. run the script on many times, dates, step counts and body levels
+NAMES = 'AQUARIUS PISCES ARIES TAURUS GEMINI CANCER LEO VIRGO LIBRA SCORPIUS SAGITTARIUS CAPRICORNUS'.split()
 SIGNS = [('2027-01-19', 11), ('2027-01-20', 0), ('2026-02-18', 0), ('2026-02-19', 1), ('2026-03-20', 1),
-         ('2026-03-21', 2), ('2026-04-20', 3), ('2026-05-21', 4), ('2026-06-21', 5), ('2026-07-22', 5),
+         ('2026-03-21', 2), ('2026-04-19', 2), ('2026-04-20', 3), ('2026-05-21', 4), ('2026-06-21', 5), ('2026-07-22', 5),
          ('2026-07-23', 6), ('2026-08-23', 7), ('2026-09-23', 8), ('2026-10-23', 9), ('2026-11-21', 9),
          ('2026-11-22', 10), ('2026-12-21', 10), ('2026-12-22', 11), ('2026-12-31', 11)]
-bad_offsets = set()
 runs = 0
 for day, want in SIGNS:
-    for hm, steps, body, h24 in (('00:00', 0, '0', '1'), ('09:59', 4321, '0.68', '0'), ('12:34', 10000, '1', '0'),
-                                 ('23:59', 99999, 'none', '1'), ('07:05', 123, '55', '1')):
-        out = subprocess.run(['node', os.path.join(HERE, 'run-face.js'), ROOT, hm, day, str(steps), body, h24],
-                             capture_output=True, text=True)
+    stars = art.figure(art.ZODIAC[want])[0]
+    before = -1
+    for hm, steps, body, h24 in (('00:00', 0, '0', '1'), ('07:05', 123, '55', '1'), ('09:59', 4321, '0.68', '0'),
+                                 ('12:34', 9999, '1', '0'), ('20:46', 10000, 'none', '0'), ('23:18', 99999, '0.2', '1')):
+        when = '%s %s' % (day, hm)
+        its = run('wf.html', hm, day, steps, body, h24)
         runs += 1
-        if out.returncode:
-            problems.append('script error on %s %s: %s' % (day, hm, out.stderr.strip()[:200]))
-            continue
-        st = json.loads(out.stdout)['styles']
-        vis = [i for i in range(12) if st.get('#f%d' % i, {}).get('visibility') == 'VISIBLE']
-        if vis != [want]:
-            problems.append('on %s the figure shown is %s, not %d' % (day, vis, want))
-        cov = st.get('#cov', {}).get('left')
-        p = min(1.0, steps / 10000.0)
-        if cov != '%dpx' % round(p * fw):
-            problems.append('cover at %s for %d steps' % (cov, steps))
-        for sel, props in st.items():
-            wid = sel[1:]
-            if wid not in windows or wid == 'cov' or wid.startswith('f') and wid[1:].isdigit() or 'left' not in props:
-                continue
-            x, y, w, h, src = windows[wid]
-            off = -float(props['left'][:-2])
-            sw = Image.open(os.path.join(ROOT, src)).width
-            if not (off >= 0 and off + w <= sw and off % w == 0):
-                bad_offsets.add('%s -> %s' % (wid, props['left']))
-for b in sorted(bad_offsets):
-    problems.append('strip offset outside its strip or between cells: ' + b)
-notes.append('script runs: %d (19 dates around every sign change x 5 times, step counts and body levels)' % runs)
+        look(its, when)
+        if words(its, 'n') != NAMES[want]:
+            problems.add('%s: the name reads %r' % (when, words(its, 'n')))
+        sign = [it for it in its if it['id'] == 'sign']
+        lines = [it for it in its if it['id'][0] in 'uv' and it['id'][1:].isdigit()]
+        if [int(-i['left'] // (art.SIGN * P)) for i in sign] != [want] or len(lines) != 2 or \
+                any(int(i['id'][1:]) * 3 + int(-i['top'] // (art.FIG_H * P)) != want for i in lines):
+            problems.add(when + ': the wrong sign or lines')
+        # stars: every one drawn, in place, none lit without steps, all at the target, never fewer with more steps
+        glow = [it for it in its if re.fullmatch(r'star[abc]\d+g', it['id'])]
+        core = [it for it in its if re.fullmatch(r'star[abc]\d+w', it['id'])]
+        at = sorted((int(i['win'][0] - 93 + 15) // P, int(i['win'][1] - 54 + 15) // P) for i in glow)
+        if at != sorted(s[:2] for s in stars):
+            problems.add(when + ': stars missing or out of place')
+        n = len(core)
+        if n < before or (steps == 0 and n) or (steps >= 10000 and n != len(stars)) or (steps == 9999 and n == len(stars)):
+            problems.add('%s: %d of %d stars lit at %d steps' % (when, n, len(stars), steps))
+        before = n
+        # the lit lines sit exactly on the dim ones
+        if len({(i['x'], i['y']) for i in lines}) != 1:
+            problems.add(when + ': lit and dim lines are apart')
+        H, M = int(hm[:2]), hm[3:]
+        want_time = ('%02d' % H if h24 == '1' else str(H % 12 or 12)) + M
+        for suf in ('', 's'):
+            row = sorted((i['win'][0], int(-i['left'] // (art.BIG_W * P))) for i in its if re.fullmatch('t[HhMm]' + suf, i['id']))
+            if ''.join(str(c) for _, c in row if c < 10) != want_time:
+                problems.add('%s: the time reads %s' % (when, row))
+        if words(its, 's') != '{:,}/10,000'.format(steps):
+            problems.add('%s: the steps read %r' % (when, words(its, 's')))
+        if words(its, 'd')[-3:] != '28~' or words(its, 'd')[4:6] != day[8:]:
+            problems.add('%s: the date reads %r' % (when, words(its, 'd')))
+        value = {'0': '0', '55': '55', '0.68': '68', '1': '100', 'none': '--', '0.2': '20'}[body]
+        if words(its, 'b') != value:
+            problems.add('%s: body resources read %r' % (when, words(its, 'b')))
+notes.append('script runs: %d (every sign change, 6 times and step counts each)' % runs)
 
-# 8. image memory, as alpha2bit (2 bits a pixel)
-total = 0
-for n in sorted(declared):
-    im = Image.open(os.path.join(ROOT, n))
-    total += im.width * im.height // 4
-notes.append('images as alpha2bit: about %d KB in all, of which one figure (%d KB) is shown at a time; no image '
-             'is full-screen (DotMatrix about 50 KB, Race 2 about 67 KB, Pip-Boy about 187 KB)' % (total // 1000, fw * fh // 4000))
-notes.append('image windows: %d (DotMatrix 42, Pip-Boy 71)' % len(re.findall(r'<img id=', html)))
+# 5. always-on: the time at every hour and a spread of minutes, and how much of the screen it lights
+most = 0
+for t in list(range(0, 1440, 97)) + [59, 600, 688, 1439]:
+    hm = '%02d:%02d' % (t // 60, t % 60)
+    its = run('wf-lowp-q.html', hm, '2026-12-22', 1, '1', '1')
+    look(its, 'always-on ' + hm)
+    row = sorted((i['win'][0], int(-i['left'] // (art.BIG_W * P))) for i in its if i['id'] != 'tc')
+    if ''.join(str(c) for _, c in row) != hm.replace(':', ''):
+        problems.add('always-on at %s reads %s' % (hm, row))
+    most = max(most, sum(sum(draw.lit(i, ROOT)[0].histogram()[1:]) for i in its))
+notes.append('always-on lights at most %.1f %% of the screen' % (100 * most / (3.14159 * 233 ** 2)))
+look(draw.items(os.path.join(ROOT, 'wf-preview-q.html'), {}), 'preview')
+
+# 6. sizes, for the record
+its = run('wf.html', '18:15', '2026-12-22', 6420, '0.68', '1')
+drawn = sum(g[0].width * g[0].height for g in (draw.lit(i, ROOT) for i in its) if g)
+size = sum(im.width * im.height // 4 for im in (draw.strip_image(os.path.join(ROOT, n)) for n in declared))
+notes.append('%d images, about %d KB as alpha2bit; %d windows, %d of them shown, covering %d px (one full-screen image: '
+             '217156 px)' % (len(declared), size // 1000, html['wf.html'].count('<img '), len(its), drawn))
 
 print('PROBLEMS' if problems else 'No problems found.')
-for p in problems:
+for p in sorted(problems):
     print('  - ' + p)
 print('Notes:')
 for n in notes:

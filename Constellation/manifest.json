@@ -49,67 +49,23 @@
   ],
   "image": [
     {
-      "name": "fig00-q.png",
+      "name": "fig0-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "fig01-q.png",
+      "name": "fig1-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "fig02-q.png",
+      "name": "fig2-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "fig03-q.png",
+      "name": "fig3-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "fig04-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "fig05-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "fig06-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "fig07-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "fig08-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "fig09-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "fig10-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "fig11-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "cov-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "big-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "col-q.png",
-      "type": "alpha2bit"
-    },
-    {
-      "name": "sml-q.png",
+      "name": "star-q.png",
       "type": "alpha2bit"
     },
     {
@@ -118,6 +74,26 @@
     },
     {
       "name": "dot-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "sign-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "sky-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "big-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "txt-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "aod-q.png",
       "type": "alpha2bit"
     }
   ],

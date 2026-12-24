@@ -3,3 +3,5 @@
 
 # Generated mock-up files
 mockup/styles*.json
+
+__pycache__/

@@ -1,28 +1,35 @@
 <!-- WATCH FACE LOW POWER / ALWAYS-ON : CONSTELLATION
-     Plain time in the watch's own font, dim, in the theme colour, as DotMatrix's always-on view (which works on the Race S):
-     no images or canvas; the content moves a little every minute to avoid AMOLED burn-in. -->
+     Written by mockup/build-wf.py from mockup/template-wf-lowp-q.html: change those, not this file.
+     The time as outlined pixel digits (aod-q.png, cells 54 x 72: 0-9, blank, colon) in the theme colour. Built like the
+     Binary face's always-on view: strips slid from the script once a minute, with everything moved at the same time
+     (24 px from the middle in a random direction) so no pixel stays lit. -->
 <uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
   onLoad="
-    function aodMove(id, eW, eH, tarDis) {
-      var angle = 2 * Math.PI * Math.random();
-      var p2x = (eW / 2) * Math.cos(angle);
-      var p2y = (eH / 2) * Math.sin(angle);
-      var xs, xy;
-      var dis = Math.sqrt(Math.pow(p2x, 2) + Math.pow(p2y, 2));
-      if (dis > tarDis) {
-        xs = p2x / dis;
-        xy = p2y / dis;
-      } else {
-        xs = 0;
-        xy = 0;
+    var shown = 0;
+    function setTime(t) {
+      var hhmm = formatValue(t, 'time HHmm'), H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      setStyle('#tH', 'left', (-54 * (H < 10 && !{SETTING_TIME_24H} ? 10 : Math.floor(H / 10))) + 'px');
+      setStyle('#th', 'left', (-54 * (H % 10)) + 'px');
+      setStyle('#tM', 'left', (-54 * +hhmm.substr(2, 1)) + 'px');
+      setStyle('#tm', 'left', (-54 * +hhmm.substr(3, 1)) + 'px');
+      if (!shown) {
+        shown = 1;
+        setStyle('#tc', 'left', '-609px');
+        setStyle('#tH, #th, #tM, #tm', 'visibility', 'VISIBLE');
       }
-      setStyle(id, 'left', tarDis * xs + 'px');
-      setStyle(id, 'top', tarDis * xy + 'px');
+    }
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round(24 * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round(24 * Math.sin(angle)) + 'px');
     }
   "
   onActivate="
     $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
-      aodMove('#aodcontent', 38, 60, 18);
+      if (!v) return;
+      setTime(v);
+      move();
     });
   ">
 
@@ -30,16 +37,11 @@
   <import src="#c-helper-lowp" />
 
   <div id="aodcontent" style="width:100%;height:100%;">
-    <:if test="{SETTING_TIME_24H}">
-      <div class="t-color f-d-xl f-num" style="left:calc(50% - 50%e); top:calc(50% - 50%e);">
-        <eval input="/Dev/Time/LocalTime/Min" outputFormat="time HH:mm" />
-      </div>
-    </:if>
-    <:else>
-      <div class="t-color f-d-xl f-num" style="left:calc(50% - 50%e); top:calc(50% - 50%e);">
-        <eval input="/Dev/Time/LocalTime/Min" outputFormat="time h:mm" />
-      </div>
-    </:else>
+    <div style="left:114px; top:197px; width:54px; height:72px;"><img id="tH" class="t-color" src="aod-q.png" style="left:-540px; visibility:hidden;" /></div>
+    <div style="left:168px; top:197px; width:54px; height:72px;"><img id="th" class="t-color" src="aod-q.png" style="left:-540px; visibility:hidden;" /></div>
+    <div style="left:246px; top:197px; width:54px; height:72px;"><img id="tM" class="t-color" src="aod-q.png" style="left:-540px; visibility:hidden;" /></div>
+    <div style="left:300px; top:197px; width:54px; height:72px;"><img id="tm" class="t-color" src="aod-q.png" style="left:-540px; visibility:hidden;" /></div>
+    <div style="left:222px; top:197px; width:24px; height:72px;"><img id="tc" class="t-color" src="aod-q.png" style="left:-609px;" /></div>
 
     <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
     <:statusIcons aod="true" style="#positionStyle{top:418px;left:218px;}" />
