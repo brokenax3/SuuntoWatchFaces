@@ -63,6 +63,14 @@
     {
       "name": "bat-q.png",
       "type": "alpha2bit"
+    },
+    {
+      "name": "abt-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "adg-q.png",
+      "type": "alpha2bit"
     }
   ],
   "complications": [],

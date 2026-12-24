@@ -1,28 +1,49 @@
 <!-- WATCH FACE LOW POWER / ALWAYS-ON : BINARY
-     The time in ordinary digits, dim grey, in the watch's own font: DotMatrix's always-on view, which works on the
-     Race S. No images; it moves a little every minute to avoid AMOLED burn-in. -->
+     Written by mockup/build.py from mockup/template-lowp.html: change those, not this file.
+
+     The face's four rows as small squares (8 4 2 1 from left to right, a dot where a square is off), each ending in its
+     ordinary digit. The hour rows are in the theme colour, the minute rows light grey.
+
+     Images (white alpha2bit, coloured by class):
+       abt-q.png  2 cells of 16 x 16: 0 = off (dot), 1 = on (square)
+       adg-q.png  JetBrains Mono digits 0-9, cells 38 x 46
+
+     Drawn the way Suunto's own Race 2 always-on view is: image strips slid from the script once a minute, with everything
+     moved at the same time (24 px from the middle in a random direction) so no pixel stays lit. -->
 <uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
   onLoad="
-    function aodMove(id, eW, eH, tarDis) {
-      var angle = 2 * Math.PI * Math.random();
-      var p2x = (eW / 2) * Math.cos(angle);
-      var p2y = (eH / 2) * Math.sin(angle);
-      var xs, xy;
-      var dis = Math.sqrt(Math.pow(p2x, 2) + Math.pow(p2y, 2));
-      if (dis > tarDis) {
-        xs = p2x / dis;
-        xy = p2y / dis;
-      } else {
-        xs = 0;
-        xy = 0;
+    var shown = 0;
+    function row(r, bits, d) {
+      var b;
+      setStyle('#n' + r, 'left', (-38 * d) + 'px');
+      for (b = 0; b < bits; b++) {
+        setStyle('#b' + r + b, 'left', (d % 2 == 1 ? -16 : 0) + 'px');
+        d = Math.floor(d / 2);
       }
-      setStyle(id, 'left', tarDis * xs + 'px');
-      setStyle(id, 'top', tarDis * xy + 'px');
+    }
+    function setTime(t) {
+      var hhmm = formatValue(t, 'time HHmm'), H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      row(0, 2, Math.floor(H / 10));
+      row(1, 4, H % 10);
+      row(2, 3, +hhmm.substr(2, 1));
+      row(3, 4, +hhmm.substr(3, 1));
+      if (!shown) {
+        shown = 1;
+        setStyle('#b01, #b00, #n0, #b13, #b12, #b11, #b10, #n1, #b22, #b21, #b20, #n2, #b33, #b32, #b31, #b30, #n3', 'visibility', 'VISIBLE');
+      }
+    }
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round(24 * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round(24 * Math.sin(angle)) + 'px');
     }
   "
   onActivate="
     $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
-      aodMove('#aodcontent', 38, 60, 18);
+      if (!v) return;
+      setTime(v);
+      move();
     });
   ">
 
@@ -30,16 +51,24 @@
   <import src="#c-helper-lowp" />
 
   <div id="aodcontent" style="width:100%;height:100%;">
-    <:if test="{SETTING_TIME_24H}">
-      <div class="f-d-xl f-num" style="left:calc(50% - 50%e); top:calc(50% - 50%e); color:#9A9A9A;">
-        <eval input="/Dev/Time/LocalTime/Min" outputFormat="time HH:mm" />
-      </div>
-    </:if>
-    <:else>
-      <div class="f-d-xl f-num" style="left:calc(50% - 50%e); top:calc(50% - 50%e); color:#9A9A9A;">
-        <eval input="/Dev/Time/LocalTime/Min" outputFormat="time h:mm" />
-      </div>
-    </:else>
+    <!-- ROWS: squares and digit, hidden until the first update -->
+    <div style="left:198px; top:115px; width:16px; height:16px;"><img id="b01" class="t-color" src="abt-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:238px; top:115px; width:16px; height:16px;"><img id="b00" class="t-color" src="abt-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:297px; top:100px; width:38px; height:46px;"><img id="n0" class="t-color" src="adg-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:118px; top:177px; width:16px; height:16px;"><img id="b13" class="t-color" src="abt-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:158px; top:177px; width:16px; height:16px;"><img id="b12" class="t-color" src="abt-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:198px; top:177px; width:16px; height:16px;"><img id="b11" class="t-color" src="abt-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:238px; top:177px; width:16px; height:16px;"><img id="b10" class="t-color" src="abt-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:297px; top:162px; width:38px; height:46px;"><img id="n1" class="t-color" src="adg-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:158px; top:239px; width:16px; height:16px;"><img id="b22" class="c-lightgrey" src="abt-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:198px; top:239px; width:16px; height:16px;"><img id="b21" class="c-lightgrey" src="abt-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:238px; top:239px; width:16px; height:16px;"><img id="b20" class="c-lightgrey" src="abt-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:297px; top:224px; width:38px; height:46px;"><img id="n2" class="c-lightgrey" src="adg-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:118px; top:301px; width:16px; height:16px;"><img id="b33" class="c-lightgrey" src="abt-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:158px; top:301px; width:16px; height:16px;"><img id="b32" class="c-lightgrey" src="abt-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:198px; top:301px; width:16px; height:16px;"><img id="b31" class="c-lightgrey" src="abt-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:238px; top:301px; width:16px; height:16px;"><img id="b30" class="c-lightgrey" src="abt-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:297px; top:286px; width:38px; height:46px;"><img id="n3" class="c-lightgrey" src="adg-q.png" style="left:0px; visibility:hidden;" /></div>
 
     <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
     <:statusIcons aod="true" style="#positionStyle{top:418px;left:218px;}" />
