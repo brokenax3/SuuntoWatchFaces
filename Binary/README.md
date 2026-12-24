@@ -56,7 +56,7 @@ images, and a new minute usually moves one to four squares.
 
 ## Not yet tried on the watch
 
-It has not been built with the SuuntoPlus editor or run on a watch yet. On the first try, check that:
+The built file is `zwbina01-q-en.wfa` (SuuntoPlus Editor 1.45.0). It has not run on a watch yet. On the first try, check that:
 
 1. the squares match the time, and the unlit outlines are easy to see;
 2. the hour rows, weekday and step count change with the theme, and the rest stays white and grey;
