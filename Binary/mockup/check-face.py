@@ -19,7 +19,8 @@ html = open(os.path.join(ROOT, 'wf.html'), encoding='utf8').read()
 
 # manifest, images and ids
 declared = {i['name'] for i in manifest['image']}
-used = set(re.findall(r'src="([a-z0-9-]+\.png)"', html)) - {'fullscreen-mask.png'}
+lowp = open(os.path.join(ROOT, 'wf-lowp-q.html'), encoding='utf8').read()       # check-always-on.py checks the rest of it
+used = set(re.findall(r'src="([a-z0-9-]+\.png)"', html + lowp)) - {'fullscreen-mask.png'}
 if used != declared:
     problems.append('images used and declared differ: %s' % (used ^ declared))
 if len(declared) > 16 or manifest.get('complications') != []:
@@ -130,5 +131,5 @@ for day, want in (('2026-12-24', 'THU24DEC'), ('2027-01-01', 'FRI01JAN'), ('2027
 
 print('\n'.join(['PROBLEMS'] + ['  - ' + p for p in dict.fromkeys(problems)]) if problems else 'No problems found.')
 size = sum(Image.open(os.path.join(ROOT, n)).width * Image.open(os.path.join(ROOT, n)).height // 4 for n in declared)
-print('%d runs of the script; %d image windows; images as alpha2bit about %.1f KB' % (runs, len(windows), size / 1000.0))
+print('%d runs of the script; %d image windows; images of both views as alpha2bit about %.1f KB' % (runs, len(windows), size / 1000.0))
 sys.exit(1 if problems else 0)

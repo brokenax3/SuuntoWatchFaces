@@ -1,8 +1,10 @@
 // docs/tools/run-face.js for this face: also takes the date, steps, battery and clock setting, and can run a sleep and
 // a second wake. Prints the styles the face's script sets as JSON, for docs/tools/draw-face.py.
 // Usage: node run-face.js <face folder> [HH:MM] [YYYY-MM-DD] [steps] [battery 0-100 or none] [1 = 24 h, 0 = 12 h] [HH:MM of a second wake]
-var fs = require('fs'), path = require('path'), a = process.argv;
-var html = fs.readFileSync(path.join(a[2], 'wf.html'), 'utf8');
+//        node run-face.js --always-on <face folder> ... runs wf-lowp-q.html, whose subscriptions answer (it makes no requests)
+var fs = require('fs'), path = require('path'), a = process.argv.slice(), on = a.indexOf('--always-on') > 0;
+if (on) a.splice(a.indexOf('--always-on'), 1);
+var html = fs.readFileSync(path.join(a[2], on ? 'wf-lowp-q.html' : 'wf.html'), 'utf8');
 var ymd = (a[4] || '2026-12-24').split('-');
 function at(hm) { hm = hm.split(':'); return new Date(+ymd[0], ymd[1] - 1, +ymd[2], +hm[0], +hm[1]).getTime(); }
 function attr(name) {
@@ -28,7 +30,7 @@ function formatValue(t, f) {
 }
 var $ = {
   get: function (p, cb) { if (!(p in DATA)) throw new Error('path not known: ' + p); cb(DATA[p]); },
-  subscribe: function (p) { if (!(p in DATA)) throw new Error('path not known: ' + p); return p; }
+  subscribe: function (p, cb) { if (!(p in DATA)) throw new Error('path not known: ' + p); if (on) cb(DATA[p]); return p; }
 };
 var again = a[8] ? function () { DATA['/Dev/Time/LocalTime/Min'] = at(a[8]); } : null;
 var code = attr('onLoad') + '\nfunction wake() {' + attr('onActivate') + '\n}\nfunction sleep() {' + attr('onDeactivate') +

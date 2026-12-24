@@ -1,0 +1,60 @@
+<!-- WATCH FACE LOW POWER / ALWAYS-ON : BINARY
+     Written by mockup/build.py from mockup/template-lowp.html: change those, not this file.
+
+     The face's four rows as small squares (8 4 2 1 from left to right, a dot where a square is off), each ending in its
+     ordinary digit. The hour rows are in the theme colour, the minute rows light grey.
+
+     Images (white alpha2bit, coloured by class):
+       abt-q.png  2 cells of [[AQ]] x [[AQ]]: 0 = off (dot), 1 = on (square)
+       adg-q.png  JetBrains Mono digits 0-9, cells [[NW]] x [[NH]]
+
+     Drawn the way Suunto's own Race 2 always-on view is: image strips slid from the script once a minute, with everything
+     moved at the same time ([[AMOVE]] px from the middle in a random direction) so no pixel stays lit. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    var shown = 0;
+    function row(r, bits, d) {
+      var b;
+      setStyle('#n' + r, 'left', (-[[NW]] * d) + 'px');
+      for (b = 0; b < bits; b++) {
+        setStyle('#b' + r + b, 'left', (d % 2 == 1 ? -[[AQ]] : 0) + 'px');
+        d = Math.floor(d / 2);
+      }
+    }
+    function setTime(t) {
+      var hhmm = formatValue(t, 'time HHmm'), H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      row(0, 2, Math.floor(H / 10));
+      row(1, 4, H % 10);
+      row(2, 3, +hhmm.substr(2, 1));
+      row(3, 4, +hhmm.substr(3, 1));
+      if (!shown) {
+        shown = 1;
+        setStyle('[[ALL]]', 'visibility', 'VISIBLE');
+      }
+    }
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round([[AMOVE]] * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round([[AMOVE]] * Math.sin(angle)) + 'px');
+    }
+  "
+  onActivate="
+    $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
+      if (!v) return;
+      setTime(v);
+      move();
+    });
+  ">
+
+  <!-- import shared wf helper scripts -->
+  <import src="#c-helper-lowp" />
+
+  <div id="aodcontent" style="width:100%;height:100%;">
+    <!-- ROWS: squares and digit, hidden until the first update -->
+[[ROWS]]
+
+    <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+    <:statusIcons aod="true" style="#positionStyle{top:418px;left:218px;}" />
+  </div>
+</uiView>

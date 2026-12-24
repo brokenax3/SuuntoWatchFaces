@@ -15,7 +15,10 @@ Each row is one digit of the time: hour tens, hour ones, minute tens, minute one
 - **Battery:** in tenths, in the grid's empty corner.
 - **Date and steps:** lined up with the grid's left edge, with the weekday and the step count in the theme colour.
 - **12-hour clock:** follows the watch's setting. There is no AM/PM mark.
-- **Always-on display:** the time in ordinary grey digits, as Dot Matrix does it.
+- **Always-on display:** the same four rows as small squares, with a dot where a square is off, each ending in its
+  ordinary digit. Hours take the theme colour, minutes are light grey, and everything moves 24 px each minute.
+
+  ![Always-on mock-up at 09:21](mockup/sample-always-on.png)
 
 Package/app id and watch face id `zwwatc01` (it replaces the Vertical face), default theme `green`.
 
@@ -23,15 +26,18 @@ Package/app id and watch face id `zwwatc01` (it replaces the Vertical face), def
 
 | File | What it is |
 | --- | --- |
-| `wf.html` | The face, written by `mockup/build.py` (don't edit it by hand) |
-| `wf-lowp-q.html`, `wf-preview-q.html` | Always-on view and face-picker preview (text only) |
+| `wf.html`, `wf-lowp-q.html` | The face and its always-on view, written by `mockup/build.py` (don't edit them by hand) |
+| `wf-preview-q.html` | Face-picker preview (text only) |
 | `bit-q.png` | A square: off (outline at 2/3 opacity) and on (solid), 2 cells of 54 × 54 |
 | `txt-q.png` | 0–9, A–Z and a blank, 37 cells of 15 × 26 |
 | `stp-q.png` | The word STEPS, 75 × 26 |
 | `bat-q.png` | The battery, 11 cells of 54 × 26 |
-| `mockup/template.html` | The script, and where the windows go |
-| `mockup/build.py` | Sizes and positions; draws the images and writes `wf.html` |
+| `abt-q.png` | An always-on square: off (dot) and on, 2 cells of 16 × 16 |
+| `adg-q.png` | The always-on digits 0–9, 10 cells of 38 × 46 |
+| `mockup/template.html`, `mockup/template-lowp.html` | The scripts of the two views, and where the windows go |
+| `mockup/build.py` | Sizes and positions; draws the images and writes both views |
 | `mockup/check-face.py` | Checks the face against the known Race S limits and reads every minute of the day back from the squares |
+| `mockup/check-always-on.py` | The same for the always-on view, reading both squares and digits, and how much of the screen it lights |
 | `mockup/run-face.js` | `docs/tools/run-face.js`, also taking the date, steps, battery and clock setting |
 
 After a change:
@@ -39,6 +45,7 @@ After a change:
 ```
 python mockup/build.py
 python mockup/check-face.py
+python mockup/check-always-on.py
 node mockup/run-face.js . 09:21 > mockup/styles.json
 python ../docs/tools/draw-face.py . mockup/styles.json mockup/sample.png 4FE07A
 ```
@@ -52,12 +59,15 @@ python ../docs/tools/draw-face.py . mockup/styles.json mockup/sample.png 4FE07A
 | `/Device/Power/BatteryLevel` | Battery (hidden until there is a reading) |
 
 Other faces in this repository read the same three on the watch. The face has 28 small image windows and about 10 KB of
-images, and a new minute usually moves one to four squares.
+images (14 KB with the always-on view), and a new minute usually moves one to four squares.
 
 ## Status
 
-Works as intended on a Race S. It was first built under its own id, `zwbina01`; the build under `zwwatc01` has the same
-screens, script and images, and only the id and the build date differ.
+The main screen works as intended on a Race S and hasn't changed since.
+
+**Not yet tried on the watch:** the always-on view above, which `zwwatc01-q-en.wfa` now includes. It is drawn like
+Suunto's own Race 2 always-on view, with image strips moved once a minute, and lights at most 3 % of the screen. On the
+watch, check how bright it looks in daylight and in the dark, and that the hour rows take the theme colour.
 
 ## Building and installing
 
