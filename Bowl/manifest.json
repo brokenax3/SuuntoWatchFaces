@@ -49,23 +49,23 @@
   ],
   "image": [
     {
-      "name": "bwl2pcs-q.png",
+      "name": "bwl2opcs-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "bwl2big-q.png",
+      "name": "bwl2obig-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "bwl2aod-q.png",
+      "name": "bwl2oaod-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "bwl2txt-q.png",
+      "name": "bwl2otxt-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "bwl2bar-q.png",
+      "name": "bwl2obar-q.png",
       "type": "alpha2bit"
     }
   ],

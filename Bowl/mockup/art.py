@@ -2,7 +2,7 @@
 
 # Every image's file name starts with this. The watch can show another face's image that has the same name, so use one
 # that no other face has, and a new number for every version that changes an image.
-TAG = 'bwl2'
+TAG = 'bwl2o'
 
 C, COLS, ROWS = 22, 20, 9                   # one square, px; the pile's grid
 PX, PY = 13, 258                            # its top left corner on the screen

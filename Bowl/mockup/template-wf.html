@@ -6,7 +6,7 @@
        bottom   the pile: a piece for each 250 steps, 40 pieces for 10,000. The newest three are bright. The newest drops
                 in on a wake and whenever it's earned; a tap on the pile drops the newest three again
 
-     A piece is a window on bwl2pcs-q.png, which holds every shape twice: dark with a light top, and bright. The window of a
+     A piece is a window on bwl2opcs-q.png, which holds every shape twice: dark with a light top, and bright. The window of a
      falling piece is moved. All images are white alpha2bit with a colour given here. See mockup/make-images.py.
 
      Rules from docs/crashes-and-pitfalls.md: exact px positions, every offset set from JavaScript, plain JS only (no
@@ -17,7 +17,7 @@
     var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
     var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
-    // cell of each character in bwl2txt-q.png
+    // cell of each character in bwl2otxt-q.png
     var CELL = {};
     function makeCells() {
       var all = '[[CHARS]]', i;
@@ -79,7 +79,7 @@
     }
 
     // ---------- THE PILE ----------
-    var SHAPE = [[SHAPE]];   // cell of each piece in bwl2pcs-q.png
+    var SHAPE = [[SHAPE]];   // cell of each piece in bwl2opcs-q.png
     var TOP = [[TOP]];       // where each piece rests, px from the top of the screen
     // how much of the way down is left, frame by frame. A piece starts [[LATER]] frames after the one before it
     var FALL = [[FALL]];

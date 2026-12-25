@@ -2,7 +2,7 @@
 
 # Every image's file name starts with this. The watch can show another face's image that has the same name, so use one
 # that no other face has, and a new number for every version that changes an image.
-TAG = 'drp2'
+TAG = 'drp2o'
 
 C = 30                                      # one square of a digit, px
 DW, DH = 3 * C, 5 * C                       # a digit

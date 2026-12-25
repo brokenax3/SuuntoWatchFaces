@@ -7,8 +7,9 @@
        left     weekday and day of the month
        right    steps, and ten squares: one for each 1,000 steps
 
-     A digit is three images (pa, pb, pc: its first, second and third piece) in one window. Sliding them sideways picks
-     the digit, sliding them down drops the pieces; the window cuts off what is still above it. All images are white
+     Each place has a box with a window for each piece of each digit in it, only as large as that piece, all hidden but
+     the three of the digit shown (on main one large window for each of the three). Moving a window down drops its piece;
+     the box cuts off what is still above it. All images are white
      alpha2bit with a colour given here. See mockup/make-images.py.
 
      Rules from docs/crashes-and-pitfalls.md: exact px positions, every offset set from JavaScript, plain JS only (no
@@ -18,8 +19,9 @@
     var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
     var IDS = ['#H', '#h', '#M', '#m'];
     var PC = ['a', 'b', 'c'];
+    var TOP = [[TOP]];   // for each digit, where its three pieces rest, px from the top of its box
 
-    // cell of each character in drp2txt-q.png
+    // cell of each character in drp2otxt-q.png
     var CELL = {};
     function makeCells() {
       var all = '[[CHARS]]', i;
@@ -60,10 +62,10 @@
     function fallPlace(f) {
       var i, p, k;
       for (i = 0; i < 4; i++) {
-        if (!falling[i]) continue;
+        if (!falling[i] || DIG[i] < 0 || DIG[i] > 9) continue;
         for (p = 0; p < 3; p++) {
           k = f - LATER * p;
-          sty(IDS[i] + PC[p], 'top', (k < 0 ? -[[DH]] : k < FALL.length ? FALL[k] : 0) + 'px');
+          sty(IDS[i] + PC[p] + DIG[i] + 'w', 'top', (TOP[DIG[i]][p] + (k < 0 ? -[[DH]] : k < FALL.length ? FALL[k] : 0)) + 'px');
         }
       }
     }
@@ -97,8 +99,14 @@
 
     // ---------- TIME ----------
     var woke = 0;
+    // show or hide the digit in place i, if there is one
+    function show(i, how) {
+      var p;
+      if (DIG[i] < 0 || DIG[i] > 9) return;
+      for (p = 0; p < 3; p++) sty(IDS[i] + PC[p] + DIG[i], 'visibility', how);
+    }
     function setTime(t) {
-      var hhmm = formatValue(t, 'time HHmm'), H = +hhmm.substr(0, 2), d, i, p, any = 0;
+      var hhmm = formatValue(t, 'time HHmm'), H = +hhmm.substr(0, 2), d, i, any = 0;
       if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
       d = [Math.floor(H / 10), H % 10, +hhmm.substr(2, 1), +hhmm.substr(3, 1)];
       if (d[0] == 0 && !{SETTING_TIME_24H}) d[0] = 10;   // 9:41 has no first digit
@@ -108,16 +116,12 @@
       for (i = 0; i < 4; i++) {
         // on a wake only the last digit falls, so the rest of the time can be read at once
         falling[i] = (woke ? i == 3 : d[i] != DIG[i]) ? 1 : 0;
+        if (d[i] != DIG[i]) show(i, 'HIDDEN');
         DIG[i] = d[i];
-        for (p = 0; p < 3; p++) {
-          if (d[i] < 10) sty(IDS[i] + PC[p], 'left', (-[[DW]] * d[i]) + 'px');
-          if (!falling[i]) sty(IDS[i] + PC[p], 'top', '0px');
-        }
       }
       woke = 0;
       fallStart();
-      for (i = 0; i < 4; i++)
-        for (p = 0; p < 3; p++) sty(IDS[i] + PC[p], 'visibility', d[i] < 10 ? 'VISIBLE' : 'HIDDEN');
+      for (i = 0; i < 4; i++) show(i, 'VISIBLE');
     }
 
     // ---------- DATE ----------
@@ -161,8 +165,7 @@
   onDeactivate="
     // stop the fall, and hide the time so the next wake doesn't flash the old one
     fallRest();
-    var i, p;
-    for (i = 0; i < 4; i++) for (p = 0; p < 3; p++) sty(IDS[i] + PC[p], 'visibility', 'HIDDEN');
+    for (var i = 0; i < 4; i++) show(i, 'HIDDEN');
   ">
 
   <!-- import helper scripts and onActivate/onDeactivate -->

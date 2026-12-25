@@ -49,27 +49,27 @@
   ],
   "image": [
     {
-      "name": "drp2pa-q.png",
+      "name": "drp2opa-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "drp2pb-q.png",
+      "name": "drp2opb-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "drp2pc-q.png",
+      "name": "drp2opc-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "drp2aod-q.png",
+      "name": "drp2oaod-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "drp2txt-q.png",
+      "name": "drp2otxt-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "drp2sq-q.png",
+      "name": "drp2osq-q.png",
       "type": "alpha2bit"
     }
   ],

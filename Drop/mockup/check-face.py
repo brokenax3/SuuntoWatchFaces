@@ -109,7 +109,7 @@ def look(its, when, reach=231):
     for it in its:
         cell = {'t': TW, 's': 12}.get(it['src'][len(art.TAG)], DW)
         got = draw.lit(it, ROOT)
-        if -it['left'] % cell:
+        if -it['left'] % cell and it['src'][len(art.TAG)] != 'p':          # a piece has a window of its own size
             problems.add('%s: %s shows part of a cell' % (when, it['id']))
         if not got or not got[0].getbbox():
             problems.add('%s: %s is visible but shows nothing' % (when, it['id']))
@@ -133,7 +133,7 @@ def clock(its):
     for d in 'HhMm':
         got = set()
         for it in its:
-            lit = draw.lit(it, ROOT) if it['id'][:1] == d and len(it['id']) == 2 else None
+            lit = draw.lit(it, ROOT) if it['id'][:1] == d and len(it['id']) == 3 else None
             if lit:
                 a, x, y = lit
                 a = a.point(lambda v: 255 if v else 0)

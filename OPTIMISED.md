@@ -9,11 +9,13 @@ the watch can show those.
 
 | Face | Pixels drawn on a wake | | Style calls, first wake | Later wakes | Always-on, drawn a minute |
 | --- | --- | --- | --- | --- | --- |
+| Drop | 128,484 to 36,822 | -71% | 82 to 43 | 15, the same | -4% |
 | Constellation | 168,435 to 90,999 | -46% | 299 to 192 | 8, the same | -17% |
 | World map | 103,880 to 58,555 | -44% | 132 to 96 | 4, the same | -42% |
 | Deep dive | 119,889 to 74,763 | -38% | 148 to 87 | 8, the same | -7% |
 | Pip-Boy | 137,026 to 88,087 | -36% | 120 to 87 | 4, the same | the same |
 | Dot Matrix | 84,720 to 64,288 | -24% | 70 to 48 | 15 to 5 | the same |
+| Bowl | 65,710 to 54,771 | -17% | 149 to 150 | 5, the same | -8% |
 | Block island | 120,176 to 101,220 | -16% | 161 to 62 | 8, the same | -4% |
 | Binary | 46,332 to 44,066 | -5% | 38 to 37 | 1, the same | -14% |
 | Nuka-Cola | 268,644 to 258,564 | -4% | 286 to 120 | 120 to 8 | the same |
@@ -63,6 +65,12 @@ already rely on the same thing, so it isn't expected, but an early Dot Matrix bu
   images have names of their own, because the watch once showed another face's image of the same name, and 50 colours, the
   most the compiler keeps, against 60 in the normal version. So a few shades differ slightly from the normal version. With
   the same colours, both looked the same in 3,200 situations.
+- **Drop:** each piece of each digit has a window of its own size, instead of three windows as large as a whole digit. Its
+  animation draws 89% less (114,930 to 13,020 pixels on each wake). `--strips` would draw a little less still, for a larger
+  file and more windows, so it's left out.
+- **Bowl** is built with `--strips` too. Its pieces already had windows of their own size on `main`, so there was less to
+  save. Its animation draws 11% less (38,236 to 34,116 pixels).
+- **Drop, Bowl:** their image names differ from the ones on `main` (`drp2o` and `bwl2o`), for the same reason as World map's.
 - **Nuka-Cola:** the picture strips are put in place on the first wake only, not on each one.
 
 ## Trying one, and going back
@@ -78,6 +86,7 @@ These are built with the face compiler, not with Suunto's editor:
 node bin/face.js build ../SuuntoWatchFaces/Constellation --fast --out ../SuuntoWatchFaces/Constellation
 node bin/face.js build ../SuuntoWatchFaces/FalloutPipboy --fast --strips --out ../SuuntoWatchFaces/FalloutPipboy
 node bin/face.js build ../SuuntoWatchFaces/BlockIsland --fast --strips --out ../SuuntoWatchFaces/BlockIsland
+node bin/face.js build ../SuuntoWatchFaces/Bowl --fast --strips --out ../SuuntoWatchFaces/Bowl
 node bin/face.js cost <the folder on main> <the folder here> --fast
 ```
 
