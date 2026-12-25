@@ -30,7 +30,7 @@ LAND = 'c-lightgrey'
 
 def img(iid, colour, src, left=0, hidden=False, top=0):
     s = 'left:%dpx;%s%s' % (left, ' top:%dpx;' % top if top else '', ' visibility:hidden;' if hidden else '')
-    return '<img %sclass="%s" src="%s" style="%s" />' % ('id="%s" ' % iid if iid else '', colour, src, s)
+    return '<img %sclass="%s" src="%s" style="%s" />' % ('id="%s" ' % iid if iid else '', colour, art.TAG + src, s)
 
 
 def win(x, y, w, h, inner, did=''):

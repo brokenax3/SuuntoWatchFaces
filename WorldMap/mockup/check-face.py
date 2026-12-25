@@ -38,6 +38,10 @@ if not set(kinds) == used == on_disk:
     problems.add('images differ: manifest %s, used %s, on disk %s' % (sorted(kinds), sorted(used), sorted(on_disk)))
 if manifest.get('complications') != []:
     problems.add('complications should be []')
+others = {f for d in os.listdir(os.path.dirname(ROOT)) if d != os.path.basename(ROOT) and os.path.isdir(os.path.join(os.path.dirname(ROOT), d))
+          for f in os.listdir(os.path.join(os.path.dirname(ROOT), d)) if f.endswith('-q.png')}
+if on_disk & others:
+    problems.add('image names of another face, which the watch can mix up: %s' % sorted(on_disk & others))
 size = 0
 for n, kind in kinds.items():
     im = Image.open(os.path.join(ROOT, n)).convert('RGBA')
@@ -94,14 +98,14 @@ def run(r):
 def look(its, when, reach=231.5, polar=False):
     """Whole cells only, and nothing lit outside the round screen but the crosshair's far ends (its dot too, near a pole)."""
     for it in its:
-        if -it['left'] % CELL.get(it['src'][:3], 1):
+        if -it['left'] % CELL.get(it['src'][len(art.TAG):][:3], 1):
             problems.add('%s: %s shows part of a cell' % (when, it['id']))
         got = draw.lit(it, ROOT)
         if not got:
             problems.add('%s: %s is visible but shows nothing' % (when, it['id']))
             continue
         a, x, y = got
-        if it['src'] in ('hor-q.png', 'ver-q.png') or polar and it['id'] == 'pl':
+        if it['id'] in ('hl', 'vl') or polar and it['id'] == 'pl':
             continue
         for yy in range(a.height):
             row = [xx for xx in range(a.width) if a.getpixel((xx, yy))]
@@ -131,7 +135,7 @@ def words(its, pre):
 
 
 def cell(its, iid):
-    return next((int(-i['left'] // CELL[i['src'][:3]]) for i in its if i['id'] == iid), None)
+    return next((int(-i['left'] // CELL[i['src'][len(art.TAG):][:3]]) for i in its if i['id'] == iid), None)
 
 
 def clock(its):

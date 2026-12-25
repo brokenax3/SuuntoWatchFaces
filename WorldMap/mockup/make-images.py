@@ -2,6 +2,9 @@
 
   python make-images.py
 
+Every name starts with TAG. A watch with several faces on it can show another face's image of the same name (seen with
+Block island, which got Pip-Boy's digits), so take the next number whenever an image changes: here, and in manifest.json.
+
   map-q.png   the dotted world map, 1 px to a degree: 360 x 138
   hor-q.png   the crosshair's lines, twice the map's size so that they can slide under their windows, with a gap in the
   ver-q.png   middle for the place itself
@@ -25,6 +28,7 @@ from pixels import P
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 MAP = open(os.path.join(HERE, 'map.txt')).read().split()
+TAG = 'wm1'
 STEP, DOT = 6, 3                                        # px (and degrees) to a map dot, and the dot's size
 MW, MH, NORTH = 360, STEP * len(MAP), 81                # the map's size in px = degrees, and its north edge
 GAP, LINE, SPOT = 11, 2, 10                             # crosshair: half its gap, line width, the dot
@@ -47,7 +51,7 @@ class Pic:
                     self.box(x + P * i, y + P * j, P, P)
 
     def save(self, name):
-        self.im.save(os.path.join(ROOT, name), optimize=True)
+        self.im.save(os.path.join(ROOT, TAG + name), optimize=True)
 
 
 def main():
