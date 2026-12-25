@@ -1,0 +1,493 @@
+<!-- WATCH FACE : WORLD MAP
+     A dotted world map for the Race S (466 x 466), with a crosshair on where you are. Written by mockup/build-wf.py from
+     mockup/template-wf.html: change those, not this file.
+
+       top      weather and temperature, moon phase
+       map      1 px to a degree. The crosshair marks the watch's last known position; without one there is no crosshair
+       middle   steps, heart rate, body resources
+       time     big dotted digits. Left gauge: battery. Right gauge: body resources
+       bottom   date, sunrise and sunset
+
+     Images: see mockup/make-images.py, all white alpha2bit.
+
+     Rules from docs/crashes-and-pitfalls.md: exact px positions, every offset set from JavaScript, plain JS only (no
+     regex, bitwise operators or toString), setStyle only when a value changes (sty), no full-screen image or fill,
+     unused windows hidden, no double quote in the script. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    var now = 0, HHMM = '';
+    var started = 0;
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var WEEK = { Sat: 0, Sun: 1, Mon: 2, Tue: 3, Wed: 4, Thu: 5, Fri: 6 };
+    var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+    // cell of each character in txt-q.png
+    var CELL = {};
+    function makeCells() {
+      var all = '0123456789ABCDEFGHIJLMNOPRSTUVWY:-~ ', i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells();
+
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    // text s in windows pre0 .. pre(n-1), the unused ones hidden
+    function txt(pre, n, s) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? s.substr(i, 1) : ' ';
+        if (c == ' ' || CELL[c] == null) {
+          sty('#' + pre + i, 'visibility', 'HIDDEN');
+        } else {
+          sty('#' + pre + i, 'left', (-21 * CELL[c]) + 'px');
+          sty('#' + pre + i, 'visibility', 'VISIBLE');
+        }
+      }
+    }
+    function raw(v) {
+      return (v && v.value != null) ? v.value : v;
+    }
+    // the number in a reading, or null (x != x is NaN)
+    function num(v) {
+      var x = raw(v);
+      if (x == null || x === '') return null;
+      x = +x;
+      return x != x ? null : x;
+    }
+
+    // ---------- TIME ----------
+    function dig(id, n) {
+      sty(id, 'left', (-77 * n) + 'px');
+      sty(id, 'visibility', 'VISIBLE');
+    }
+    function setTime() {
+      var H = +HHMM.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      dig('#tH', H < 10 && !{SETTING_TIME_24H} ? 10 : Math.floor(H / 10));
+      dig('#th', H % 10);
+      dig('#tM', +HHMM.substr(2, 1));
+      dig('#tm', +HHMM.substr(3, 1));
+    }
+
+    // ---------- DATE: FRI 25 DEC 26, and the moon, worked out from it ----------
+    var dateKey = '', MOONK = -1, SOUTH = 0;
+    function setDate() {
+      var w = formatValue(now, 'time ddd'), dd = formatValue(now, 'time dd'), mm = formatValue(now, 'time MM');
+      var key = w + dd + mm, y, s;
+      if (key == dateKey) return;
+      dateKey = key;
+      s = (DAYS[w] || w.substr(0, 3)) + ' ' + dd + ' ' + MON[+mm - 1];
+      y = year(WEEK[w], +mm, +dd);
+      if (y) {
+        s = s + ' ' + ('' + y).substr(2, 2);
+        MOONK = moon(y, +mm, +dd);
+      } else {
+        MOONK = -1;
+      }
+      txt('d', 13, s);
+      sty('#dbox', 'left', (233 - Math.floor((s.length * 21 - 3) / 2)) + 'px');
+      setMoon();
+    }
+    // days since 1 January 2000, a Saturday
+    function days(y, m, d) {
+      if (m < 3) { y = y - 1; m = m + 12; }
+      return Math.floor(365.25 * y) - Math.floor(y / 100) + Math.floor(y / 400) + Math.floor(30.6 * (m + 1)) + d - 730548;
+    }
+    // No face here has asked formatValue for the year yet, so it comes from the clock's own number (seconds or
+    // milliseconds since 1970), and only if that date falls on the watch's weekday. If the number is something else,
+    // it's the first year from 2026 on in which it does, which is right up to 2030.
+    function year(w, m, d) {
+      var x = +now, y, i, c;
+      if (w == null) return 0;
+      if (x > 100000000000) x = x / 1000;
+      if (x > 1700000000 && x < 4000000000) {
+        y = 1970 + Math.floor(x / 31556952);
+        for (i = 0; i < 3; i++) {
+          c = i == 2 ? y - 1 : y + i;
+          if (days(c, m, d) % 7 == w) return c;
+        }
+      }
+      for (y = 2026; y < 2038; y++) if (days(y, m, d) % 7 == w) return y;
+      return 0;
+    }
+    // phase 0-15 at noon: 0 new, 4 first quarter, 8 full. The moon's angle from the sun with its largest corrections
+    // (Meeus, Astronomical Algorithms, chapter 48), good to about a degree
+    function moon(y, m, d) {
+      var j = days(y, m, d), r = Math.PI / 180, D, M, L, a;
+      D = 297.8502 + 12.19074912 * j;
+      M = (357.5291 + 0.98560028 * j) * r;
+      L = (134.9634 + 13.06499295 * j) * r;
+      a = D + 6.289 * Math.sin(L) - 2.1 * Math.sin(M) + 1.274 * Math.sin(2 * D * r - L) + 0.658 * Math.sin(2 * D * r) +
+        0.214 * Math.sin(2 * L) + 0.11 * Math.sin(D * r);
+      a = a - 360 * Math.floor(a / 360);
+      return Math.floor(a / 22.5 + 0.5) % 16;
+    }
+    // south of the equator the lit side is the other one
+    function setMoon() {
+      if (MOONK >= 0) sty('#mo', 'left', (-27 * (SOUTH ? (16 - MOONK) % 16 : MOONK)) + 'px');
+      sty('#mo', 'visibility', MOONK >= 0 ? 'VISIBLE' : 'HIDDEN');
+      topRow();
+    }
+
+    // ---------- WEATHER ----------
+    var TUNIT = {APP_UNIT_TEMPERATURE_METRIC} ? 'C' : 'F';
+    var WX = 9, TEMP = '', RISE = 0, SET = 0, night = 0;
+    function onWx(v) {
+      var t = num(v);
+      if (t == null || t < 0 || t > 8) return;
+      SEEN.w = 1;
+      WX = Math.floor(t);
+      setWx();
+    }
+    function setWx() {
+      var n = WX < 2 && night ? 10 + WX : WX;
+      if (n == 9) return;
+      sty('#wi', 'left', (-33 * n) + 'px');
+      sty('#wi', 'visibility', 'VISIBLE');
+      topRow();
+    }
+    // whole degrees in the unit set on the watch
+    function onTemp(v) {
+      var x = num(v), s, o = '', i, ch;
+      if (x == null) return;
+      s = '' + formatValue(x, 'Temperature_Fourdigits');
+      for (i = 0; i < s.length; i++) {
+        ch = s.substr(i, 1);
+        if (ch == '.' || ch == ',') break;
+        if ((ch >= '0' && ch <= '9') || ch == '-') o = o + ch;
+      }
+      if (o == '' || o == '-') return;
+      SEEN.t = 1;
+      TEMP = o + '~' + TUNIT;
+      txt('w', 5, TEMP);
+      topRow();
+    }
+    // weather and moon side by side in the middle, whichever of them there are
+    function topRow() {
+      var a = WX == 9 ? 0 : 33 + 12, b = TEMP == '' ? 0 : TEMP.length * 21 + 12, c = MOONK < 0 ? 0 : 27;
+      var x = 233 - Math.floor((a + b + c - (c ? 0 : 12)) / 2);
+      sty('#wibox', 'left', x + 'px');
+      sty('#wbox', 'left', (x + a) + 'px');
+      sty('#mobox', 'left', (x + a + b) + 'px');
+    }
+
+    // ---------- STEPS, HEART RATE, BODY RESOURCES: three pairs of icon and number, spread evenly ----------
+    var VAL = { s: '--', h: '--', r: '--' };
+    function midRow() {
+      var w = { s: 0, h: 0, r: 0 }, all = 0, gap, x;
+      w.s = 33 + 6 + VAL.s.length * 21 - 3;
+      w.h = 33 + 6 + VAL.h.length * 21 - 3;
+      w.r = 33 + 6 + VAL.r.length * 21 - 3;
+      all = w.s + w.h + w.r;
+      gap = Math.floor((400 - all) / 2);
+      if (gap > 36) gap = 36;
+      x = 233 - Math.floor((all + 2 * gap) / 2);
+      sty('#sbox', 'left', x + 'px');
+      sty('#hbox', 'left', (x + w.s + gap) + 'px');
+      sty('#rbox', 'left', (x + w.s + w.h + 2 * gap) + 'px');
+    }
+    function setVal(k, n, s) {
+      if (VAL[k] == s) return;
+      VAL[k] = s;
+      txt(k, n, s);
+      midRow();
+    }
+    function onSteps(v) {
+      var n = num(v);
+      if (n == null || n < 0) return;
+      if (n > 99999) n = 99999;
+      setVal('s', 5, '' + Math.floor(n));
+    }
+    // one reading a wake: staying subscribed would send one a second
+    var hrSub = null, hrGot = 0;
+    function askHr() {
+      stopHr();
+      hrGot = 0;
+      hrSub = $.subscribe('/Device/Measurement/Ohr/HeartRateData.average', onHr);
+      if (hrGot) stopHr();
+    }
+    function onHr(v) {
+      var x = num(v), s, o = '', i, ch;
+      if (x == null || !(x > 0)) return;
+      s = '' + formatValue(x, 'HeartRate_Fourdigits');
+      for (i = 0; i < s.length && o.length < 3; i++) {
+        ch = s.substr(i, 1);
+        if (ch == '.' || ch == ',') break;
+        if (ch >= '0' && ch <= '9') o = o + ch;
+      }
+      if (o == '' || +o == 0) return;
+      hrGot = 1;
+      setVal('h', 3, o);
+      stopHr();
+    }
+    function stopHr() {
+      if (hrSub == null) return;
+      $.unsubscribe(hrSub);
+      hrSub = null;
+    }
+    function gauge(id, p) {
+      var n = Math.round(p * 13 / 100);
+      if (n < 1 && p > 0) n = 1;
+      sty(id, 'left', (-7 * n) + 'px');
+      sty(id, 'visibility', 'VISIBLE');
+    }
+    // body resources come as 0-1 or 0-100
+    function onRes(v) {
+      var x = num(v);
+      if (x == null || x < 0) return;
+      SEEN.r = 1;
+      if (x <= 1) x = x * 100;
+      if (x > 100) x = 100;
+      x = Math.round(x);
+      setVal('r', 3, '' + x);
+      gauge('#gr', x);
+    }
+    function onBattery(v) {
+      var x = num(v);
+      if (x == null || x < 0) return;
+      SEEN.b = 1;
+      gauge('#gb', x > 100 ? 100 : x);
+    }
+
+    // ---------- SUNRISE AND SUNSET ----------
+    function hm(t) {
+      var s = formatValue(t, 'time HHmm'), H = +s.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      return (H < 10 ? ({SETTING_TIME_24H} ? '0' : ' ') : '') + H + ':' + s.substr(2, 2);
+    }
+    function onRise(v) {
+      var t = num(v);
+      if (t == null || !(t > 0)) return;
+      SEEN.u = 1;
+      RISE = t;
+      txt('u', 5, hm(t));
+      setNight();
+    }
+    function onSet(v) {
+      var t = num(v);
+      if (t == null || !(t > 0)) return;
+      SEEN.v = 1;
+      SET = t;
+      txt('v', 5, hm(t));
+      setNight();
+    }
+    // sun or moon in the weather icon, once both times are known
+    function setNight() {
+      var a, b, n;
+      if (!RISE || !SET || HHMM == '') return;
+      a = +formatValue(RISE, 'time HHmm');
+      b = +formatValue(SET, 'time HHmm');
+      n = +HHMM;
+      if (a < b) n = n < a || n >= b ? 1 : 0;
+      else n = n >= b && n < a ? 1 : 0;
+      if (n == night) return;
+      night = n;
+      setWx();
+    }
+
+    // ---------- WHERE YOU ARE ----------
+    // The last position the watch found by GPS, in degrees times 10,000,000 (plain degrees are taken too). It is only
+    // read, which doesn't switch GPS on. If that has never given a position, the place of the weather report is used.
+    var LAT = null, geoAsked = 0, geoGot = 0, wLat = null;
+    function deg(x, most) {
+      if (x > most || x < -most) x = x / 10000000;
+      return x > most || x < -most ? null : x;
+    }
+    function place(lat, lon) {
+      var x, y;
+      if (lat == null || lon == null) return 0;
+      lat = deg(lat, 90);
+      lon = deg(lon, 180);
+      if (lat == null || lon == null) return 0;
+      // 0, 0 is what an empty position looks like
+      if (lat < 0.01 && lat > -0.01 && lon < 0.01 && lon > -0.01) return 0;
+      LAT = lat;
+      x = Math.floor(lon + 180);
+      y = Math.floor(81 - lat);
+      if (x > 360 - 2) x = 360 - 2;
+      if (y < 1) y = 1;
+      if (y > 138 - 2) y = 138 - 2;
+      sty('#hw', 'top', (74 + y - 1) + 'px');
+      sty('#hl', 'left', (x - 360) + 'px');
+      sty('#vw', 'left', (53 + x - 1) + 'px');
+      sty('#vl', 'top', (y - 138) + 'px');
+      sty('#pw', 'left', (53 + x - 5) + 'px');
+      sty('#pw', 'top', (74 + y - 5) + 'px');
+      sty('#hl', 'visibility', 'VISIBLE');
+      sty('#vl', 'visibility', 'VISIBLE');
+      sty('#pl', 'visibility', 'VISIBLE');
+      if (SOUTH != (lat < 0 ? 1 : 0)) {
+        SOUTH = lat < 0 ? 1 : 0;
+        setMoon();
+      }
+      return 1;
+    }
+    var gLat = null;
+    function onGLat(v) {
+      gLat = num(v);
+      $.get('/Fusion/Location/GeoCoordinates.longitude', onGLon);
+    }
+    function onGLon(v) {
+      if (place(gLat, num(v))) geoGot = 1;
+      else if (!geoGot) askWeatherPlace();
+    }
+    function askWeatherPlace() {
+      $.get('/Weather/Info.latitude', onWLat);
+    }
+    function onWLat(v) {
+      wLat = num(v);
+      if (wLat != null) $.get('/Weather/Info.longitude', onWLon);
+    }
+    function onWLon(v) {
+      place(wLat, num(v));
+    }
+    // If the request itself fails, the rest of the script stops there, so it comes last, and when an earlier wake never
+    // got an answer the weather's place is asked for instead.
+    function askPlace() {
+      if (geoAsked > 1 && !geoGot) {
+        geoAsked = 0;
+        askWeatherPlace();
+        return;
+      }
+      geoAsked = geoGot ? 1 : geoAsked + 1;
+      $.get('/Fusion/Location/GeoCoordinates.latitude', onGLat);
+    }
+
+    // Slow readings: every ten minutes and on a new day. What is on the screen stays until a new value comes.
+    // One that hasn't answered yet is asked for again on the next wake.
+    var slowKey = '', slowAsked = 0, SEEN = {};
+    function askSlow() {
+      var key = dateKey + HHMM.substr(0, 3), all = key != slowKey;
+      if (!all && slowAsked) return;
+      slowKey = key;
+      slowAsked = 1;
+      if (all || !SEEN.w) $.get('/Weather/Current/ValidWeatherData.weatherType', onWx);
+      if (all || !SEEN.t) $.get('/Weather/Current/ValidWeatherData.temp', onTemp);
+      if (all || !SEEN.u) $.get('/Outdoor/Sunrise/Today', onRise);
+      if (all || !SEEN.v) $.get('/Outdoor/Sunset/Today', onSet);
+      if (all || !SEEN.r) $.get('/Activity/TrainingLab/StressBalance', onRes);
+      if (all || !SEEN.b) $.get('/Device/Power/BatteryLevel', onBattery);
+    }
+
+    function onTime(t) {
+      if (!t) return;
+      now = t;
+      HHMM = formatValue(t, 'time HHmm');
+      setTime();
+      setDate();
+      setNight();
+      askSlow();
+    }
+  "
+  onActivate="
+    if (!started) {
+      started = 1;
+      sty('#is', 'left', '0px'); sty('#ih', 'left', '-33px'); sty('#ir', 'left', '-66px'); sty('#tc', 'left', '-847px');
+      txt('s', 5, '--'); txt('h', 3, '--'); txt('r', 3, '--'); txt('u', 5, '--:--'); txt('v', 5, '--:--');
+      midRow();
+    }
+    // time and date first, so a failing request can't blank them; onTime asks for the slow readings
+    slowAsked = 0;
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+    askHr();
+    askPlace();
+  "
+  onDeactivate="
+    stopHr();
+    // so the next wake doesn't flash the old time
+    setStyle('#tH, #th, #tM, #tm', 'visibility', 'HIDDEN');
+    ST['#tH visibility'] = ST['#th visibility'] = ST['#tM visibility'] = ST['#tm visibility'] = '';
+  ">
+
+  <!-- import helper scripts and onActivate/onDeactivate -->
+  <import src="#c-helper" />
+
+  <!-- WEATHER, MOON: slid by topRow() -->
+  <div id="wibox" style="left:233px; top:36px; width:33px; height:27px;"><img id="wi" class="t-base" src="wx-q.png" style="left:-297px; visibility:hidden;" /></div>
+  <div id="wbox" style="left:233px; top:36px; width:105px; height:27px;">
+    <div style="left:0px; top:0px; width:21px; height:27px;"><img id="w0" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:21px; top:0px; width:21px; height:27px;"><img id="w1" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:42px; top:0px; width:21px; height:27px;"><img id="w2" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:63px; top:0px; width:21px; height:27px;"><img id="w3" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:84px; top:0px; width:21px; height:27px;"><img id="w4" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  </div>
+  <div id="mobox" style="left:233px; top:36px; width:27px; height:27px;"><img id="mo" class="t-base" src="moon-q.png" style="left:0px; visibility:hidden;" /></div>
+
+  <!-- MAP, then the crosshair: each line has a window as long as the map, and slides under it -->
+  <div style="left:53px; top:74px; width:360px; height:138px;"><img class="c-lightgrey" src="map-q.png" style="left:0px;" /></div>
+  <div id="hw" style="left:53px; top:74px; width:360px; height:2px;"><img id="hl" class="t-color" src="hor-q.png" style="left:-360px; visibility:hidden;" /></div>
+  <div id="vw" style="left:53px; top:74px; width:2px; height:138px;"><img id="vl" class="t-color" src="ver-q.png" style="left:0px; top:-138px; visibility:hidden;" /></div>
+  <div id="pw" style="left:53px; top:74px; width:10px; height:10px;"><img id="pl" class="t-color" src="spot-q.png" style="left:0px; visibility:hidden;" /></div>
+
+  <!-- STEPS, HEART RATE, BODY RESOURCES: slid by midRow() -->
+  <div id="sbox" style="left:40px; top:219px; width:144px; height:27px;">
+    <div style="left:0px; top:0px; width:33px; height:27px;"><img id="is" class="t-color" src="ico-q.png" style="left:0px;" /></div>
+    <div style="left:39px; top:0px; width:21px; height:27px;"><img id="s0" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:60px; top:0px; width:21px; height:27px;"><img id="s1" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:81px; top:0px; width:21px; height:27px;"><img id="s2" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:102px; top:0px; width:21px; height:27px;"><img id="s3" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:123px; top:0px; width:21px; height:27px;"><img id="s4" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  </div>
+  <div id="hbox" style="left:170px; top:219px; width:102px; height:27px;">
+    <div style="left:0px; top:0px; width:33px; height:27px;"><img id="ih" class="t-color" src="ico-q.png" style="left:-33px;" /></div>
+    <div style="left:39px; top:0px; width:21px; height:27px;"><img id="h0" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:60px; top:0px; width:21px; height:27px;"><img id="h1" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:81px; top:0px; width:21px; height:27px;"><img id="h2" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  </div>
+  <div id="rbox" style="left:300px; top:219px; width:102px; height:27px;">
+    <div style="left:0px; top:0px; width:33px; height:27px;"><img id="ir" class="t-color" src="ico-q.png" style="left:-66px;" /></div>
+    <div style="left:39px; top:0px; width:21px; height:27px;"><img id="r0" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:60px; top:0px; width:21px; height:27px;"><img id="r1" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:81px; top:0px; width:21px; height:27px;"><img id="r2" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  </div>
+
+  <!-- TIME between its gauges -->
+  <div style="left:53px; top:257px; width:77px; height:91px;"><img id="tH" class="t-base" src="big-q.png" style="left:-770px; visibility:hidden;" /></div>
+  <div style="left:138px; top:257px; width:77px; height:91px;"><img id="th" class="t-base" src="big-q.png" style="left:-770px; visibility:hidden;" /></div>
+  <div style="left:254px; top:257px; width:77px; height:91px;"><img id="tM" class="t-base" src="big-q.png" style="left:-770px; visibility:hidden;" /></div>
+  <div style="left:339px; top:257px; width:77px; height:91px;"><img id="tm" class="t-base" src="big-q.png" style="left:-770px; visibility:hidden;" /></div>
+  <div style="left:224px; top:257px; width:19px; height:91px;"><img id="tc" class="t-base" src="big-q.png" style="left:-847px;" /></div>
+  <div style="left:36px; top:257px; width:5px; height:91px;"><img id="gb" class="t-color" src="bar-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:425px; top:257px; width:5px; height:91px;"><img id="gr" class="t-color" src="bar-q.png" style="left:0px; visibility:hidden;" /></div>
+
+  <!-- DATE, SUNRISE, SUNSET -->
+  <div id="dbox" style="left:97px; top:358px; width:273px; height:27px;">
+    <div style="left:0px; top:0px; width:21px; height:27px;"><img id="d0" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:21px; top:0px; width:21px; height:27px;"><img id="d1" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:42px; top:0px; width:21px; height:27px;"><img id="d2" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:63px; top:0px; width:21px; height:27px;"><img id="d3" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:84px; top:0px; width:21px; height:27px;"><img id="d4" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:105px; top:0px; width:21px; height:27px;"><img id="d5" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:126px; top:0px; width:21px; height:27px;"><img id="d6" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:147px; top:0px; width:21px; height:27px;"><img id="d7" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:168px; top:0px; width:21px; height:27px;"><img id="d8" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:189px; top:0px; width:21px; height:27px;"><img id="d9" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:210px; top:0px; width:21px; height:27px;"><img id="d10" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:231px; top:0px; width:21px; height:27px;"><img id="d11" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:252px; top:0px; width:21px; height:27px;"><img id="d12" class="t-base" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  </div>
+  <div style="left:119px; top:394px; width:21px; height:27px;"><img id="u0" class="c-lightgrey" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:140px; top:394px; width:21px; height:27px;"><img id="u1" class="c-lightgrey" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:161px; top:394px; width:21px; height:27px;"><img id="u2" class="c-lightgrey" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:182px; top:394px; width:21px; height:27px;"><img id="u3" class="c-lightgrey" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:203px; top:394px; width:21px; height:27px;"><img id="u4" class="c-lightgrey" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:245px; top:394px; width:21px; height:27px;"><img id="v0" class="c-lightgrey" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:266px; top:394px; width:21px; height:27px;"><img id="v1" class="c-lightgrey" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:287px; top:394px; width:21px; height:27px;"><img id="v2" class="c-lightgrey" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:308px; top:394px; width:21px; height:27px;"><img id="v3" class="c-lightgrey" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:329px; top:394px; width:21px; height:27px;"><img id="v4" class="c-lightgrey" src="txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+
+  <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+  <:statusIcons style="#positionStyle{top:429px;left:218px;}" />
+
+  <!-- CIRCULAR SCREEN MASK -->
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>
