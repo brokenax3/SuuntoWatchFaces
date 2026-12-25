@@ -1,0 +1,351 @@
+<!-- WATCH FACE : BLOCK ISLAND
+     A small island built from blocks, for the Race S (466 x 466). Written by mockup/build-wf.py from
+     mockup/template-wf.html: change those, not this file.
+
+       top      the island. Every 1,000 steps adds one thing: tree, flowers, path, hut walls, roof, crops, waterfall,
+                blossom tree, tower, tower lamp. By day (7 to 19) the sun moves over it; at night the moon does, the land
+                is dark, and the windows and the lamp are lit
+       on it    the explorer: about in the morning, fishing from 13, by the campfire at night
+       bottom   time, date, steps
+
+     The explorer and the waterfall move for a few seconds after a wake or a tap, then stand still.
+
+     Images: see mockup/make-images.py. The islands are colour (c64), cut into tiles; the rest are alpha2bit, and the
+     explorer is one window per colour, laid over each other.
+
+     Rules from docs/crashes-and-pitfalls.md: exact px positions, every offset set from JavaScript, plain JS only (no
+     regex, bitwise operators or toString), setStyle only when a value changes (sty), no full-screen image or fill,
+     unused windows hidden. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    var now = 0;
+    var started = 0;
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+    // cell of each character in txt-q.png
+    var CELL = {};
+    function makeCells() {
+      var all = '0123456789ABCDEFGHIJKLMNOPRSTUVWY ,', i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells();
+
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    // text s in windows pre0 .. pre(n-1), the unused ones hidden, centred by sliding the line's box
+    function txt(pre, n, s) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? s.substr(i, 1) : ' ';
+        if (c == ' ' || CELL[c] == null) {
+          sty('#' + pre + i, 'visibility', 'HIDDEN');
+        } else {
+          sty('#' + pre + i, 'left', (-18 * CELL[c]) + 'px');
+          sty('#' + pre + i, 'visibility', 'VISIBLE');
+        }
+      }
+      sty('#' + pre + 'box', 'left', (231 - 3 * Math.round((s.length * 18 - 3) / 6)) + 'px');
+    }
+
+    // ---------- TIME: each digit in white over the theme colour (id + s) ----------
+    function dig(id, n) {
+      sty(id, 'left', (-48 * n) + 'px');
+      sty(id + 's', 'left', (-48 * n) + 'px');
+      sty(id, 'visibility', 'VISIBLE');
+      sty(id + 's', 'visibility', 'VISIBLE');
+    }
+    function setTime() {
+      var hhmm = formatValue(now, 'time HHmm'), H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      // 9:41 has one digit less: slide the time half a digit to keep it centred
+      dig('#tH', H < 10 && !{SETTING_TIME_24H} ? 10 : Math.floor(H / 10));
+      sty('#tbox', 'left', (H < 10 && !{SETTING_TIME_24H} ? 90 : 117) + 'px');
+      dig('#th', H % 10);
+      dig('#tM', +hhmm.substr(2, 1));
+      dig('#tm', +hhmm.substr(3, 1));
+    }
+
+    // ---------- DATE: FRI 25 DEC ----------
+    var dateKey = '';
+    function setDate() {
+      var w = formatValue(now, 'time ddd'), dd = formatValue(now, 'time dd'), mm = formatValue(now, 'time MM');
+      var key = w + dd + mm;
+      if (key == dateKey) return;
+      dateKey = key;
+      txt('d', 10, (DAYS[w] || w.substr(0, 3)) + ' ' + dd + ' ' + MON[+mm - 1]);
+    }
+
+    // ---------- ISLAND ----------
+    // the windows each stage adds, by day and by night; stage = thousands of steps, 0 to 10
+    var ADD = [['#a0', '#a1x0', '#a2x0, #a2x1, #a2x2', '#a3x0', '#a4x0', '#a5x0', '#a6x0', '#a7x0', '#a8x0', '#a9x0', '#a10x0'],
+               ['#b0', '#b1x0', '#b2x0, #b2x1, #b2x2', '#b3x0', '#b4x0', '#b5x0', '#b6x0', '#b7x0', '#b8x0', '#b9x0', '#b10x0']];
+    var STEPS = -1, stage = -1, night = -1;
+    function setIsland(k, n) {
+      var i, d;
+      if (k == stage && n == night) return;
+      stage = k;
+      night = n;
+      for (d = 0; d < 2; d++) {
+        for (i = 0; i < 11; i++) sty(ADD[d][i], 'visibility', d == n && i <= k ? 'VISIBLE' : 'HIDDEN');
+      }
+      sty('#asky', 'visibility', n ? 'HIDDEN' : 'VISIBLE');
+      sty('#bsky', 'visibility', n ? 'VISIBLE' : 'HIDDEN');
+      setMoving();
+    }
+    // sun from 7 to 19, moon from 19 to 7, on an arc from left to right; the explorer's place follows the hour
+    function setSky() {
+      var hhmm = formatValue(now, 'time HHmm'), m = +hhmm.substr(0, 2) * 60 + +hhmm.substr(2, 2), n, a;
+      n = m >= 420 && m < 1140 ? 0 : 1;
+      a = Math.PI * (1 - ((m + (m < 420 ? 1440 : 0) - (n ? 1140 : 420)) / 720));
+      sty('#skybox', 'left', (221 + Math.round(214 * Math.cos(a))) + 'px');
+      sty('#skybox', 'top', (220 - Math.round(214 * Math.sin(a))) + 'px');
+      setMan(n ? 2 : m < 780 ? 0 : 1);
+      setIsland(stage < 0 ? 0 : stage, n);
+    }
+
+    // ---------- MOVING PARTS: the explorer and, from 7,000 steps, the waterfall ----------
+    var MAN = ['#e0l0, #e0l1, #e0l2, #e0l3, #e0l4, #e0l5, #e0l6', '#e1l0, #e1l1, #e1l2, #e1l3, #e1l4, #e1l5, #e1l6', '#e2l0, #e2l1, #e2l2, #e2l3, #e2l4, #e2l5, #e2l6'];
+    var MAN_W = [40, 58, 58];     // width of a frame
+    var man = -1, animFrame = 0;
+    function setMan(k) {
+      var i;
+      if (k == man) return;
+      man = k;
+      for (i = 0; i < 3; i++) sty(MAN[i], 'visibility', i == k ? 'VISIBLE' : 'HIDDEN');
+      setMoving();
+    }
+    function setMoving() {
+      var d, i;
+      if (man >= 0) sty(MAN[man], 'left', (-MAN_W[man] * animFrame) + 'px');
+      if (night < 0) return;
+      for (d = 0; d < 2; d++) {
+        for (i = 0; i < 3; i++) {
+          sty((d ? '#bf' : '#af') + i, 'visibility', d == night && stage >= 7 && i == animFrame ? 'VISIBLE' : 'HIDDEN');
+        }
+      }
+    }
+    // The timer is chosen as in the Pip-Boy face, whose mascot runs on the watch
+    var ANIM_MS = 300, ANIM_PLAY = 12;      // 12 frames, about 3.6 s
+    var animLeft = 0, animTimer = null, animMode = 0;
+    function animPick() {
+      if (animMode) return;
+      if (typeof setInterval == 'function' && typeof clearInterval == 'function') animMode = 1;
+      else if (typeof setTimeout == 'function' && typeof clearTimeout == 'function') animMode = 2;
+      else {
+        animMode = 3;
+        $.subscribe('/Dev/Time/LocalTime', animSecond);
+      }
+    }
+    function animSecond(t) {
+      if (animLeft > 0) animTick();
+    }
+    function animTick() {
+      if (animMode == 2) animTimer = null;
+      if (animLeft <= 0) {
+        animStop();
+        return;
+      }
+      animLeft = animLeft - 1;
+      animFrame = (animFrame + 1) % 3;
+      setMoving();
+      if (animLeft <= 0) animStop();
+      else if (animMode == 2) animTimer = setTimeout(animTick, ANIM_MS);
+    }
+    function animStop() {
+      animLeft = 0;
+      if (animTimer != null) {
+        if (animMode == 1) clearInterval(animTimer);
+        else if (animMode == 2) clearTimeout(animTimer);
+        animTimer = null;
+      }
+    }
+    function animPlay() {
+      animStop();
+      animPick();
+      animFrame = 0;
+      animLeft = animMode == 3 ? 3 : ANIM_PLAY;
+      if (animMode == 1) animTimer = setInterval(animTick, ANIM_MS);
+      else if (animMode == 2) animTimer = setTimeout(animTick, ANIM_MS);
+      setMoving();
+    }
+
+    // ---------- STEPS ----------
+    function onSteps(v) {
+      var n = Math.floor(+((v && v.value != null) ? v.value : v)), s;
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      if (n == STEPS) return;
+      STEPS = n;
+      s = '' + n;
+      if (s.length > 3) s = s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3);
+      txt('s', 6, s);
+      setIsland(n >= 10000 ? 10 : Math.floor(n / 1000), night < 0 ? 0 : night);
+    }
+
+    function onTime(t) {
+      if (!t) return;
+      now = t;
+      setTime();
+      setDate();
+      setSky();
+    }
+  "
+  onActivate="
+    if (!started) {
+      started = 1;
+      sty('#asky', 'left', '-192px'); sty('#asky', 'top', '-80px'); sty('#bsky', 'left', '-264px');
+      sty('#bsky', 'top', '-110px'); sty('#a2x0', 'left', '-288px'); sty('#a2x0', 'top', '-80px');
+      sty('#a2x1', 'left', '-216px'); sty('#a2x1', 'top', '-80px'); sty('#a2x2', 'left', '-336px');
+      sty('#a2x2', 'top', '-80px'); sty('#a3x0', 'left', '-48px'); sty('#a3x0', 'top', '-80px');
+      sty('#a4x0', 'left', '-264px'); sty('#a5x0', 'left', '-384px'); sty('#a6x0', 'left', '-144px');
+      sty('#a6x0', 'top', '-80px'); sty('#a7x0', 'left', '-360px'); sty('#a7x0', 'top', '-80px');
+      sty('#a8x0', 'left', '-336px'); sty('#a9x0', 'left', '-216px'); sty('#a10x0', 'top', '-80px');
+      sty('#af0', 'left', '-72px'); sty('#af1', 'left', '-120px'); sty('#af2', 'left', '-168px');
+      sty('#b1x0', 'left', '-216px'); sty('#b2x0', 'left', '-360px'); sty('#b2x0', 'top', '-110px');
+      sty('#b2x1', 'left', '-288px'); sty('#b2x1', 'top', '-110px'); sty('#b2x2', 'left', '-408px');
+      sty('#b2x2', 'top', '-110px'); sty('#b3x0', 'left', '-120px'); sty('#b3x0', 'top', '-110px');
+      sty('#b4x0', 'left', '-120px'); sty('#b5x0', 'left', '-48px'); sty('#b5x0', 'top', '-110px');
+      sty('#b6x0', 'left', '-216px'); sty('#b6x0', 'top', '-110px'); sty('#b7x0', 'left', '-432px');
+      sty('#b7x0', 'top', '-110px'); sty('#b8x0', 'top', '-110px'); sty('#b9x0', 'left', '-432px');
+      sty('#bf0', 'left', '-288px'); sty('#bf1', 'left', '-336px'); sty('#bf2', 'left', '-384px');
+      sty('#e0l1', 'top', '-50px'); sty('#e0l2', 'top', '-100px'); sty('#e0l3', 'top', '-150px');
+      sty('#e0l4', 'top', '-200px'); sty('#e0l5', 'top', '-250px'); sty('#e0l6', 'top', '-300px');
+      sty('#e1l1', 'top', '-50px'); sty('#e1l2', 'top', '-100px'); sty('#e1l3', 'top', '-150px');
+      sty('#e1l4', 'top', '-200px'); sty('#e1l5', 'top', '-250px'); sty('#e1l6', 'top', '-300px');
+      sty('#e2l1', 'top', '-46px'); sty('#e2l2', 'top', '-92px'); sty('#e2l3', 'top', '-138px');
+      sty('#e2l4', 'top', '-184px'); sty('#e2l5', 'top', '-230px'); sty('#e2l6', 'top', '-276px');
+      sty('#tcs', 'left', '-528px'); sty('#tc', 'left', '-528px');
+    }
+    // time and date first, so a failing request can't blank them
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    if (STEPS < 0) onSteps(0);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+    animPlay();
+  "
+  onDeactivate="
+    animStop();
+    animFrame = 0;
+    // so the next wake doesn't flash the old time
+    setStyle('#tH, #th, #tM, #tm, #tHs, #ths, #tMs, #tms', 'visibility', 'HIDDEN');
+    ST['#tH visibility'] = ST['#th visibility'] = ST['#tM visibility'] = ST['#tm visibility'] = '';
+    ST['#tHs visibility'] = ST['#ths visibility'] = ST['#tMs visibility'] = ST['#tms visibility'] = '';
+  ">
+
+  <!-- import helper scripts and onActivate/onDeactivate -->
+  <import src="#c-helper" />
+
+  <!-- ISLAND BY DAY: the bare land, then what each 1,000 steps adds, then the moving water -->
+  <div style="left:125px; top:92px; width:204px; height:198px;"><img id="a0" src="isp2day-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:149px; top:86px; width:72px; height:80px;"><img id="a1x0" src="isp2dayp-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:137px; top:186px; width:48px; height:10px;"><img id="a2x0" src="isp2dayp-q.png" style="left:-288px; top:-80px; visibility:hidden;" /></div>
+  <div style="left:197px; top:192px; width:72px; height:22px;"><img id="a2x1" src="isp2dayp-q.png" style="left:-216px; top:-80px; visibility:hidden;" /></div>
+  <div style="left:209px; top:162px; width:24px; height:10px;"><img id="a2x2" src="isp2dayp-q.png" style="left:-336px; top:-80px; visibility:hidden;" /></div>
+  <div style="left:161px; top:174px; width:96px; height:48px;"><img id="a3x0" src="isp2dayp-q.png" style="left:-48px; top:-80px; visibility:hidden;" /></div>
+  <div style="left:233px; top:122px; width:72px; height:62px;"><img id="a4x0" src="isp2dayp-q.png" style="left:-264px; visibility:hidden;" /></div>
+  <div style="left:233px; top:100px; width:72px; height:56px;"><img id="a5x0" src="isp2dayp-q.png" style="left:-384px; visibility:hidden;" /></div>
+  <div style="left:137px; top:154px; width:48px; height:36px;"><img id="a6x0" src="isp2dayp-q.png" style="left:-144px; top:-80px; visibility:hidden;" /></div>
+  <div style="left:281px; top:198px; width:24px; height:6px;"><img id="a7x0" src="isp2dayp-q.png" style="left:-360px; top:-80px; visibility:hidden;" /></div>
+  <div style="left:293px; top:126px; width:48px; height:58px;"><img id="a8x0" src="isp2dayp-q.png" style="left:-336px; visibility:hidden;" /></div>
+  <div style="left:209px; top:62px; width:48px; height:78px;"><img id="a9x0" src="isp2dayp-q.png" style="left:-216px; visibility:hidden;" /></div>
+  <div style="left:209px; top:34px; width:48px; height:50px;"><img id="a10x0" src="isp2dayp-q.png" style="left:0px; top:-80px; visibility:hidden;" /></div>
+  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="af0" src="isp2dayp-q.png" style="left:-72px; visibility:hidden;" /></div>
+  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="af1" src="isp2dayp-q.png" style="left:-120px; visibility:hidden;" /></div>
+  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="af2" src="isp2dayp-q.png" style="left:-168px; visibility:hidden;" /></div>
+
+  <!-- ISLAND BY NIGHT: the bare land, then what each 1,000 steps adds, then the moving water -->
+  <div style="left:125px; top:92px; width:204px; height:198px;"><img id="b0" src="isp2ngt-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:149px; top:86px; width:72px; height:80px;"><img id="b1x0" src="isp2ngtp-q.png" style="left:-216px; visibility:hidden;" /></div>
+  <div style="left:137px; top:186px; width:48px; height:10px;"><img id="b2x0" src="isp2ngtp-q.png" style="left:-360px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:197px; top:192px; width:72px; height:22px;"><img id="b2x1" src="isp2ngtp-q.png" style="left:-288px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:209px; top:162px; width:24px; height:10px;"><img id="b2x2" src="isp2ngtp-q.png" style="left:-408px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:161px; top:174px; width:96px; height:48px;"><img id="b3x0" src="isp2ngtp-q.png" style="left:-120px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:209px; top:122px; width:96px; height:100px;"><img id="b4x0" src="isp2ngtp-q.png" style="left:-120px; visibility:hidden;" /></div>
+  <div style="left:233px; top:100px; width:72px; height:56px;"><img id="b5x0" src="isp2ngtp-q.png" style="left:-48px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:137px; top:154px; width:48px; height:36px;"><img id="b6x0" src="isp2ngtp-q.png" style="left:-216px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:281px; top:198px; width:24px; height:6px;"><img id="b7x0" src="isp2ngtp-q.png" style="left:-432px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:293px; top:126px; width:48px; height:58px;"><img id="b8x0" src="isp2ngtp-q.png" style="left:0px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:209px; top:62px; width:48px; height:78px;"><img id="b9x0" src="isp2ngtp-q.png" style="left:-432px; visibility:hidden;" /></div>
+  <div style="left:173px; top:34px; width:120px; height:110px;"><img id="b10x0" src="isp2ngtp-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="bf0" src="isp2ngtp-q.png" style="left:-288px; visibility:hidden;" /></div>
+  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="bf1" src="isp2ngtp-q.png" style="left:-336px; visibility:hidden;" /></div>
+  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="bf2" src="isp2ngtp-q.png" style="left:-384px; visibility:hidden;" /></div>
+
+  <!-- SUN AND MOON: one box on the arc, which stays clear of the island -->
+  <div id="skybox" style="left:0px; top:0px; width:24px; height:26px;"><img id="asky" src="isp2dayp-q.png" style="left:-192px; top:-80px; visibility:hidden;" /><img id="bsky" src="isp2ngtp-q.png" style="left:-264px; top:-110px; visibility:hidden;" /></div>
+
+  <!-- EXPLORER: a window for each colour, the black under it first; one pose shown -->
+  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l0" src="isp2walk-q.png" style="left:0px; color:#000000; visibility:hidden;" /></div>
+  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l1" src="isp2walk-q.png" style="left:0px; top:-50px; color:#FFDC82; visibility:hidden;" /></div>
+  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l2" src="isp2walk-q.png" style="left:0px; top:-100px; color:#9C86FF; visibility:hidden;" /></div>
+  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l3" src="isp2walk-q.png" style="left:0px; top:-150px; color:#D9986A; visibility:hidden;" /></div>
+  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l4" src="isp2walk-q.png" style="left:0px; top:-200px; color:#FF4F45; visibility:hidden;" /></div>
+  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l5" src="isp2walk-q.png" style="left:0px; top:-250px; color:#FF9A3C; visibility:hidden;" /></div>
+  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l6" src="isp2walk-q.png" style="left:0px; top:-300px; color:#E8F4FF; visibility:hidden;" /></div>
+  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l0" src="isp2fish-q.png" style="left:0px; color:#000000; visibility:hidden;" /></div>
+  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l1" src="isp2fish-q.png" style="left:0px; top:-50px; color:#FFDC82; visibility:hidden;" /></div>
+  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l2" src="isp2fish-q.png" style="left:0px; top:-100px; color:#9C86FF; visibility:hidden;" /></div>
+  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l3" src="isp2fish-q.png" style="left:0px; top:-150px; color:#D9986A; visibility:hidden;" /></div>
+  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l4" src="isp2fish-q.png" style="left:0px; top:-200px; color:#FF4F45; visibility:hidden;" /></div>
+  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l5" src="isp2fish-q.png" style="left:0px; top:-250px; color:#FF9A3C; visibility:hidden;" /></div>
+  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l6" src="isp2fish-q.png" style="left:0px; top:-300px; color:#E8F4FF; visibility:hidden;" /></div>
+  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l0" src="isp2fire-q.png" style="left:0px; color:#000000; visibility:hidden;" /></div>
+  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l1" src="isp2fire-q.png" style="left:0px; top:-46px; color:#FFDC82; visibility:hidden;" /></div>
+  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l2" src="isp2fire-q.png" style="left:0px; top:-92px; color:#9C86FF; visibility:hidden;" /></div>
+  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l3" src="isp2fire-q.png" style="left:0px; top:-138px; color:#D9986A; visibility:hidden;" /></div>
+  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l4" src="isp2fire-q.png" style="left:0px; top:-184px; color:#FF4F45; visibility:hidden;" /></div>
+  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l5" src="isp2fire-q.png" style="left:0px; top:-230px; color:#FF9A3C; visibility:hidden;" /></div>
+  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l6" src="isp2fire-q.png" style="left:0px; top:-276px; color:#E8F4FF; visibility:hidden;" /></div>
+
+  <!-- TIME: the theme colour, then the white over it, which lets it through towards the foot -->
+  <div id="tbox" style="left:117px; top:294px; width:231px; height:75px;">
+    <div style="left:0px; top:0px; width:48px; height:75px;"><img id="tHs" class="t-color" src="isp2bigs-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:48px; height:75px;"><img id="ths" class="t-color" src="isp2bigs-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:129px; top:0px; width:48px; height:75px;"><img id="tMs" class="t-color" src="isp2bigs-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:183px; top:0px; width:48px; height:75px;"><img id="tms" class="t-color" src="isp2bigs-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:108px; top:0px; width:15px; height:75px;"><img id="tcs" class="t-color" src="isp2bigs-q.png" style="left:-528px;" /></div>
+    <div style="left:0px; top:0px; width:48px; height:75px;"><img id="tH" class="t-base" src="isp2big-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:48px; height:75px;"><img id="th" class="t-base" src="isp2big-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:129px; top:0px; width:48px; height:75px;"><img id="tM" class="t-base" src="isp2big-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:183px; top:0px; width:48px; height:75px;"><img id="tm" class="t-base" src="isp2big-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:108px; top:0px; width:15px; height:75px;"><img id="tc" class="t-base" src="isp2big-q.png" style="left:-528px;" /></div>
+  </div>
+
+  <!-- DATE AND STEPS -->
+  <div id="dbox" style="left:141px; top:375px; width:180px; height:21px;">
+    <div style="left:0px; top:0px; width:18px; height:21px;"><img id="d0" class="c-grey" src="isp2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:18px; top:0px; width:18px; height:21px;"><img id="d1" class="c-grey" src="isp2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:36px; top:0px; width:18px; height:21px;"><img id="d2" class="c-grey" src="isp2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:18px; height:21px;"><img id="d3" class="c-grey" src="isp2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:72px; top:0px; width:18px; height:21px;"><img id="d4" class="c-grey" src="isp2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:90px; top:0px; width:18px; height:21px;"><img id="d5" class="c-grey" src="isp2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:108px; top:0px; width:18px; height:21px;"><img id="d6" class="c-grey" src="isp2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:126px; top:0px; width:18px; height:21px;"><img id="d7" class="c-grey" src="isp2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:144px; top:0px; width:18px; height:21px;"><img id="d8" class="c-grey" src="isp2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:162px; top:0px; width:18px; height:21px;"><img id="d9" class="c-grey" src="isp2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+  </div>
+  <div id="sbox" style="left:177px; top:402px; width:108px; height:21px;">
+    <div style="left:0px; top:0px; width:18px; height:21px;"><img id="s0" class="t-color" src="isp2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:18px; top:0px; width:18px; height:21px;"><img id="s1" class="t-color" src="isp2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:36px; top:0px; width:18px; height:21px;"><img id="s2" class="t-color" src="isp2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:18px; height:21px;"><img id="s3" class="t-color" src="isp2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:72px; top:0px; width:18px; height:21px;"><img id="s4" class="t-color" src="isp2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:90px; top:0px; width:18px; height:21px;"><img id="s5" class="t-color" src="isp2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+  </div>
+
+  <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+  <:statusIcons style="#positionStyle{top:426px;left:218px;}" />
+
+  <!-- TAP the island to play the animation again (an empty div on top, as in the Pip-Boy face) -->
+  <div style="left:103px; top:54px; width:260px; height:230px;" onTap="animPlay();"></div>
+
+  <!-- CIRCULAR SCREEN MASK -->
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>
