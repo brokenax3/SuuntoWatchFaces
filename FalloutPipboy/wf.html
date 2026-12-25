@@ -105,6 +105,61 @@
       return x != x;
     }
 
+    // ---------- KEEPING VALUES ----------
+    // A value stays on screen until a newer one arrives, through sleep as well. Before the first one its place is
+    // blank. -- is only for a reading that the watch doesn't have: none came by the time the mascot rests, or the
+    // watch answered three times in a row that there's none.
+    var SEEN = {}, MISS = {};
+    // is there nothing to change? k names the reading, ok says whether a value came
+    function keep(k, ok) {
+      if (ok) {
+        SEEN[k] = 1;
+        MISS[k] = 0;
+        return 0;
+      }
+      if (!SEEN[k]) return 0;
+      MISS[k] = MISS[k] + 1;
+      if (MISS[k] < 3) return 1;
+      SEEN[k] = 0;
+      return 0;
+    }
+    // Steps and notifications are only subscribed to. If the watch hasn't answered that by the mascot's first step
+    // (0.3 s after a wake), they are asked for as well, so an old value can't stay for long.
+    var GOT = {}, asked = 0;
+    function askAgain() {
+      if (asked) return;
+      asked = 1;
+      if (!GOT.s) $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+      if (NOTIF_PATH != '' && !GOT.n) $.get(NOTIF_PATH, onNotif);
+    }
+    function dashes() {
+      if (!SEEN.s) med('s', 5, '--');
+      if (!SEEN.r) med('r', 4, '--*');
+      if (!SEEN.n) med('n', 4, '--');
+      if (!SEEN.p) med('p', 4, '--');
+      if (!SEEN.w) wxIcon(9);
+      if (!SEEN.f) showLoHi();
+      if (!SEEN.sr) sml('sr', 6, '^--:--');
+      if (!SEEN.ss) sml('ss', 6, '_--:--');
+    }
+
+    // What changes slowly is asked for again every ten minutes (from onTime) and on a new day, not on every wake. One that
+    // has never come is asked for once on each wake.
+    var slowKey = '', slowAsked = 0;
+    function loadSlow() {
+      var key = dateKey + HHMM.substr(0, 3), all = key != slowKey;
+      if (!all && slowAsked) return;
+      slowKey = key;
+      slowAsked = 1;
+      if (all || !SEEN.g) $.get('/Settings/User/Target/Steps', onGoal);
+      if (all || !SEEN.w) $.get('/Weather/Current/ValidWeatherData.weatherType', onWxType);
+      if (all || !SEEN.p) $.get('/Weather/Current/ValidWeatherData.temp', onTemp);
+      if (all || !SEEN.sr) $.get('/Outdoor/Sunrise/Today', onRise);
+      if (all || !SEEN.ss) $.get('/Outdoor/Sunset/Today', onSet);
+      if (!wxDone) loadLoHi();
+      if (all || !SEEN.b) $.get('/Activity/TrainingLab/StressBalance', onRes);
+    }
+
     // ---------- TIME: hours above minutes ----------
     function setTime() {
       var hhmm = HHMM, H, h1;
@@ -192,6 +247,7 @@
     }
     function botTick() {
       if (botMode == 2) botTimer = null;
+      askAgain();
       if (botLeft <= 0) {
         stopBot();
         return;
@@ -199,8 +255,10 @@
       botLeft = botLeft - 1;
       botFrame = (botFrame + 1) % BOT_FRAMES;
       setBot();
-      if (botLeft <= 0) stopBot();
-      else if (botMode == 2) botTimer = setTimeout(botTick, BOT_MS);
+      if (botLeft <= 0) {
+        stopBot();
+        dashes();
+      } else if (botMode == 2) botTimer = setTimeout(botTick, BOT_MS);
     }
     function stopBot() {
       botLeft = 0;
@@ -229,23 +287,22 @@
     }
 
     // ---------- SUN: sunrise (^) and sunset (_) side by side ----------
-    var RISE = 0, SET = 0;
+    var SUN = {};
     function hm(t) {
       var s = formatValue(t, 'time HHmm'), H = +s.substr(0, 2);
       if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
       return (H < 10 ? ' ' : '') + H + ':' + s.substr(2, 2);
     }
     // redrawn only when sunrise or sunset changes (not every minute: nothing in it depends on the time)
-    var sunKey = '';
-    function setSun() {
-      var key = RISE + ' ' + SET;
-      if (key == sunKey) return;
-      sunKey = key;
-      sml('sr', 6, '^' + (RISE > 0 ? hm(RISE) : '--:--'));
-      sml('ss', 6, '_' + (SET > 0 ? hm(SET) : '--:--'));
+    function onSun(id, sign, v) {
+      var t = +raw(v), ok = t > 0;
+      if (keep(id, ok)) return;
+      if (ok && t == SUN[id]) return;
+      SUN[id] = ok ? t : 0;
+      sml(id, 6, sign + (ok ? hm(t) : '--:--'));
     }
-    function onRise(v) { RISE = +raw(v); setSun(); }
-    function onSet(v) { SET = +raw(v); setSun(); }
+    function onRise(v) { onSun('sr', '^', v); }
+    function onSet(v) { onSun('ss', '_', v); }
 
     // ---------- STEPS, and the arc over the top: 20 pieces, one per 5 % of the daily step target ----------
     var STEPS = 0, GOAL = 0, ARC_N = 20;
@@ -256,7 +313,10 @@
       for (i = 0; i < ARC_N; i++) sty('#k' + i, 'visibility', i < lit ? 'VISIBLE' : 'HIDDEN');
     }
     function onSteps(v) {
-      var n = Math.floor(+raw(v));
+      var x = raw(v), n = Math.floor(+x), ok = !bad(x);
+      GOT.s = 1;
+      if (keep('s', ok)) return;
+      if (!ok) { med('s', 5, '--'); return; }
       if (!(n > 0)) n = 0;
       if (n > 99999) n = 99999;
       STEPS = n;
@@ -265,6 +325,7 @@
     }
     function onGoal(v) {
       var g = +raw(v);
+      if (keep('g', g > 0)) return;
       GOAL = g > 0 ? g : 0;
       showGoal();
     }
@@ -275,7 +336,12 @@
       var t = raw(v);
       t = (t == null) ? 9 : Math.floor(+t);
       if (!(t >= 0 && t <= 8)) t = 9;
+      if (keep('w', t < 9)) return;
+      wxIcon(t);
+    }
+    function wxIcon(t) {
       sty('#wi', 'left', (-52 * t) + 'px');
+      sty('#wi', 'visibility', 'VISIBLE');
     }
     // whole degrees in the user's unit, as text ('' if no value)
     function deg(x) {
@@ -291,12 +357,15 @@
     }
     function onTemp(v) {
       var d = deg(raw(v));
+      if (keep('p', d != '')) return;
       med('p', 4, d == '' ? '--' : d + '~' + TUNIT);
     }
 
     // ---------- HIGH / LOW: today's forecast, fetched one hour at a time, refreshed every hour ----------
     // The 13 requests run once, then once an hour from onTime, not on every wake.
-    var LO = null, HI = null, wxHour = -1, wxBusy = 0, wxDone = 0;
+    // The new pair replaces the old one once it's complete, and only if any value came. A round that sleep cut short is
+    // started again on the next wake; answers for the old one are dropped (wxRun).
+    var LO = null, HI = null, NLO = null, NHI = null, wxHour = -1, wxBusy = 0, wxDone = 0, wxRun = 0;
     function showLoHi() {
       var l = deg(LO), h = deg(HI);
       sml('u', 4, '{' + (h == '' ? '--' : h + '~'));
@@ -306,18 +375,39 @@
       var x = raw(v);
       if (bad(x) || +x <= 0) return;
       x = +x;
-      if (LO == null || x < LO) LO = x;
-      if (HI == null || x > HI) HI = x;
+      if (NLO == null || x < NLO) NLO = x;
+      if (NHI == null || x > NHI) NHI = x;
     }
-    function loadFc(i) {
-      if (i >= 12) { wxBusy = 0; wxDone = 1; showLoHi(); return; }
-      $.get('/Weather/Future/' + i + '.temp', function(v) { addT(v); loadFc(i + 1); });
+    function loadFc(i, run) {
+      if (i >= 12) {
+        wxBusy = 0;
+        wxDone = 1;
+        if (keep('f', NLO != null)) return;
+        LO = NLO;
+        HI = NHI;
+        showLoHi();
+        return;
+      }
+      $.get('/Weather/Future/' + i + '.temp', function(v) {
+        if (run != wxRun) return;
+        addT(v);
+        loadFc(i + 1, run);
+      });
     }
     function loadLoHi() {
+      var run;
       if (wxBusy) return;
       wxBusy = 1;
-      LO = null; HI = null;
-      $.get('/Weather/Current/ValidWeatherData.temp', function(v) { addT(v); loadFc(0); });
+      wxDone = 0;
+      wxRun = wxRun + 1;
+      run = wxRun;
+      NLO = null;
+      NHI = null;
+      $.get('/Weather/Current/ValidWeatherData.temp', function(v) {
+        if (run != wxRun) return;
+        addT(v);
+        loadFc(0, run);
+      });
     }
 
     // ---------- BODY RESOURCES: the bar along the bottom, and the mascot's pose ----------
@@ -335,7 +425,9 @@
       setBot();
     }
     function onRes(v) {
-      RES = pct(raw(v));
+      var p = pct(raw(v));
+      if (keep('b', p != null)) return;
+      RES = p;
       showRes();
     }
 
@@ -343,6 +435,8 @@
     function onNotif(v) {
       var x = raw(v);
       if (x && x.count != null) x = x.count;
+      GOT.n = 1;
+      if (keep('n', !bad(x) && +x >= 0)) return;
       if (bad(x) || +x < 0) { med('n', 4, '--'); return; }
       x = Math.floor(+x);
       med('n', 4, x > 99 ? '99+' : '' + x);
@@ -350,7 +444,7 @@
 
     // ---------- HEART RATE ----------
     // one reading per wake; formatValue turns the raw value (Hz) into beats per minute, at most 3 digits kept.
-    // Until a real reading comes the last one stays (-- on the first wake); then the subscription is dropped.
+    // Until a real reading comes the last one stays; then the subscription is dropped.
     var hrTok = null, hrDone = 0;
     function hrStop() {
       if (hrTok == null) return;
@@ -373,6 +467,7 @@
         }
       }
       if (s == '' || +s == 0) return;
+      SEEN.r = 1;
       med('r', 4, s + '*');
       hrDone = 1;
       hrStop();
@@ -396,50 +491,42 @@
         if (wxHour >= 0) loadLoHi();
         wxHour = hr;
       }
+      loadSlow();
     }
   "
   onActivate="
-    // labels and fixed icons are positioned from code, like every window; the placeholders only on the first
-    // wake, so later wakes keep showing the last values until new ones arrive
+    // labels and fixed icons are positioned from code, like every window. The places for readings start blank on the
+    // first wake; later wakes keep showing the last values until new ones arrive (see KEEPING VALUES)
     sml('c', 3, {SETTING_TIME_24H} ? '24H' : '12H');
     med('w', 1, '@');
     if (!started) {
       started = 1;
-      med('r', 4, '--*');
-      sml('u', 4, '{--');
-      sml('l', 4, '}--');
-      sml('sr', 6, '^--:--');
-      sml('ss', 6, '_--:--');
-      med('n', 4, '--');
-      onWxType(null);
-      onTemp(null);
+      med('r', 4, '  *');
+      sml('u', 4, '{');
+      sml('l', 4, '}');
+      sml('sr', 6, '^');
+      sml('ss', 6, '_');
+      med('n', 4, '');
+      med('p', 4, '');
+      med('s', 5, '');
+      sty('#wi', 'visibility', 'HIDDEN');
     }
     // time, date and steps first, so a failing request can't blank them; the date is checked again on every wake
     dateHour = -1;
+    slowAsked = 0;
+    wxBusy = 0;
+    asked = 0;
+    GOT.s = GOT.n = 0;
+    // Each reading is asked for once, and only the time has both a request and a subscription, so it can't be missing.
+    // The step target, weather, sun times and body resources follow from onTime, every ten minutes (see loadSlow).
     $.get('/Dev/Time/LocalTime/Min', onTime);
     $.subscribe('/Dev/Time/LocalTime/Min', onTime);
-    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
     $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
-    $.get('/Settings/User/Target/Steps', onGoal);
-    $.subscribe('/Settings/User/Target/Steps', onGoal);
-    $.get('/Weather/Current/ValidWeatherData.weatherType', onWxType);
-    $.subscribe('/Weather/Current/ValidWeatherData.weatherType', onWxType);
-    $.get('/Weather/Current/ValidWeatherData.temp', onTemp);
-    $.subscribe('/Weather/Current/ValidWeatherData.temp', onTemp);
-    $.get('/Outdoor/Sunrise/Today', onRise);
-    $.subscribe('/Outdoor/Sunrise/Today', onRise);
-    $.get('/Outdoor/Sunset/Today', onSet);
-    $.subscribe('/Outdoor/Sunset/Today', onSet);
-    if (!wxDone) loadLoHi();
-    // body resources after everything else but heart rate, so if the watch rejects them only the bar and pose wait
-    $.get('/Activity/TrainingLab/StressBalance', onRes);
-    $.subscribe('/Activity/TrainingLab/StressBalance', onRes);
     // /Hrv/RecoveryData is not requested: on the Race S it answers 404, and the failed $.get throws
     // (ERR DUKTAPE WB:get), which stopped onActivate before the heart rate was ever requested
     // heart rate last of all: subscribed until the first real reading, then unsubscribed (see hrStart)
     if (HR_ON) hrStart();
     if (NOTIF_PATH != '') {
-      $.get(NOTIF_PATH, onNotif);
       $.subscribe(NOTIF_PATH, onNotif);
     }
     // the mascot animation last of all, so if the watch has no timer and something here fails, only the

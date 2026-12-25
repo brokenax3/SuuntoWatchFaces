@@ -3,14 +3,15 @@
 This branch holds versions of the faces that look the same as on `main` but give the watch less to do. It's a test of how
 much can be saved for speed and battery life. `main` keeps the normal versions.
 
-**None of these has been on the watch yet.** The numbers are counts from a simulated watch. They show how much work a face
-asks for, not how many milliseconds or how much battery that is. Only the watch can show those.
+**Tried on the watch so far: Pip-Boy** (25 Dec 2026), which is smooth and works as intended. The numbers are counts from
+a simulated watch. They show how much work a face asks for, not how many milliseconds or how much battery that is. Only
+the watch can show those.
 
 | Face | Pixels drawn on a wake | | Style calls, first wake | Later wakes | Always-on, drawn a minute |
 | --- | --- | --- | --- | --- | --- |
 | Constellation | 168,435 to 90,999 | -46% | 299 to 192 | 8, the same | -17% |
 | Deep dive | 119,889 to 74,763 | -38% | 148 to 87 | 8, the same | -7% |
-| Pip-Boy | 137,026 to 102,371 | -25% | 120 to 67 | 4, the same | the same |
+| Pip-Boy | 137,026 to 102,559 | -25% | 120 to 87 | 4, the same | the same |
 | Dot Matrix | 84,720 to 64,288 | -24% | 70 to 48 | 15 to 5 | the same |
 | Binary | 46,332 to 44,066 | -5% | 38 to 37 | 1, the same | -14% |
 | Nuka-Cola | 268,644 to 258,564 | -4% | 286 to 120 | 120 to 8 | the same |
@@ -23,9 +24,10 @@ costs in always-on, so don't expect much from this branch there. Less light woul
 ## Do they look the same?
 
 Each face was drawn next to the version on `main` in 3,200 situations (times, dates, readings, taps, sleep and wake,
-always-on), and every pixel was the same. For Nuka-Cola and Deep dive both sides came from the same compiler, because
-Suunto's editor picks slightly different colours for colour images. The built files here can differ from the ones on `main`
-by those shades.
+always-on), and every pixel was the same. The exception is Pip-Boy, which now keeps a value where it used to show `--`
+or 0: it was the same in 1,134 situations in which every reading was there. For Nuka-Cola and Deep dive both sides came
+from the same compiler, because Suunto's editor picks slightly different colours for colour images. The built files here
+can differ from the ones on `main` by those shades.
 
 ## What to look for on the watch
 
@@ -45,6 +47,10 @@ already rely on the same thing, so it isn't expected, but an early Dot Matrix bu
 - **Deep dive:** each creature has a window of its own size, and the scale is drawn in pieces, lit or dim, not both.
 - **Dot Matrix:** blank digits and empty bars are hidden, and the placeholders are set on the first wake only.
 - **Pip-Boy, Binary:** blank letters are hidden instead of drawn.
+- **Pip-Boy** also asks the watch for less: 5 readings on most wakes, not 19. The step target, weather, temperature, sun
+  times and body resources are asked for again every ten minutes and on a new day. The time, steps, notifications and heart
+  rate still come on every wake. Every value stays on screen until a newer one arrives, and `--` only shows for a reading
+  that the watch hasn't given within about 3 seconds, or has answered with none three times in a row.
 - **Nuka-Cola:** the picture strips are put in place on the first wake only, not on each one.
 
 ## Trying one, and going back
