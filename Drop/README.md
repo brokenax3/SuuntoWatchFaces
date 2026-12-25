@@ -24,7 +24,7 @@ Watch face id and app id `zwdrop01`, its own, so it replaces nothing. A sync wit
 | `manifest.json`, `main.js`, `en.json` | App type `watchface`, the choice of view, name and description |
 | `wf.html`, `wf-lowp-q.html`, `wf-preview-q.html` | The three views, written by `mockup/build-wf.py`: don't edit them |
 | `zwdrop01-q-en.wfa` | The built face, ready to send to the watch |
-| `*-q.png` | The images, listed at the top of `mockup/make-images.py` |
+| `drp2*-q.png` | The images, listed at the top of `mockup/make-images.py` |
 | `mockup/art.py` | The digits and their pieces, the colours, the lettering. Change them here |
 | `mockup/make-images.py`, `mockup/build-wf.py`, `mockup/template-*.html` | Draw the images; write the views from the script and layout |
 | `mockup/check-face.py` | Checks the face against the known Race S limits, and runs it on every minute of a day |
@@ -42,6 +42,9 @@ After changing the art or layout, in `mockup`: `python make-images.py`, `python 
 - It asks for two readings only, `/Dev/Time/LocalTime/Min` and `/Activity/ActivityMonitor/StepsCount`.
 
 Light, worked out from the mock-ups at 10,320 steps as a share of a fully white screen: 6 to 9 % awake, about 0.5 % always-on.
+
+Every image name starts with `drp2` (`TAG` in `mockup/art.py`). The watch can show another face's image that has the same
+name, as Block island showed on 25 Dec 2026, so `check-face.py` fails on a name that any other face uses. Give `TAG` a new number whenever an image changes.
 
 ## Not yet tried on the watch
 

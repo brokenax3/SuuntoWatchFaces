@@ -1,5 +1,9 @@
 """The art of the Drop face: the digits, how each splits into three pieces, the lettering and the colours."""
 
+# Every image's file name starts with this. The watch can show another face's image that has the same name, so use one
+# that no other face has, and a new number for every version that changes an image.
+TAG = 'drp2'
+
 C = 30                                      # one square of a digit, px
 DW, DH = 3 * C, 5 * C                       # a digit
 
@@ -20,7 +24,7 @@ CORAL, AMBER, ROSE = '#E06C50', '#DE9C48', '#CC5A7E'
 MINT, IRIS, SKY = '#46BE98', '#7686E8', '#50A8CC'
 PLACES = {'H': (CORAL, ROSE, AMBER), 'h': (ROSE, AMBER, CORAL), 'M': (IRIS, SKY, MINT), 'm': (MINT, IRIS, SKY)}
 AOD = {'H': '#9C6836', 'h': '#9C6836', 'M': '#348570', 'm': '#348570'}
-OFF, WHITE, GREY = '#26262C', '#F4F4F6', '#8A8C98'
+OFF, WHITE, GREY = '#3E3E48', '#F4F4F6', '#8A8C98'
 
 CHARS = '0123456789,ADEFHIMNORSTUW'
 FONT = {

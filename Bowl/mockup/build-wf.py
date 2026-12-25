@@ -43,8 +43,8 @@ UPS = max(len(outline(n)[1]) for n in range(PIECES + 1))
 
 
 def img(iid, colour, src, hidden=False, left=0, top=0):
-    return '<img %ssrc="%s" style="left:%dpx; top:%dpx; color:%s;%s" />' % (
-        'id="%s" ' % iid if iid else '', src, left, top, colour, ' visibility:hidden;' if hidden else '')
+    return '<img %ssrc="%s%s" style="left:%dpx; top:%dpx; color:%s;%s" />' % (
+        'id="%s" ' % iid if iid else '', art.TAG, src, left, top, colour, ' visibility:hidden;' if hidden else '')
 
 
 def win(x, y, w, h, inner, did=''):

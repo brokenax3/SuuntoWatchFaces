@@ -7,7 +7,7 @@
   txt-q.png   5 x 7 font, cells 18 x 21, in the order of art.CHARS
   bar-q.png   a white square of 22 x 22, for the pile's outline in always-on
 
-All are white alpha2bit images (4 levels), coloured by the watch."""
+The file names start with art.TAG. All are white alpha2bit images (4 levels), coloured by the watch."""
 import os
 
 from PIL import Image
@@ -23,7 +23,7 @@ def canvas(w, h):
 
 
 def save(im, name):
-    im.save(os.path.join(ROOT, name), optimize=True)
+    im.save(os.path.join(ROOT, art.TAG + name), optimize=True)
 
 
 def piece(im, x0, y0, cells, bright):

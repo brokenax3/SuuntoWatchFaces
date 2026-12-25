@@ -26,7 +26,7 @@
       }
     ]
   },
-  "modificationTime": 1798216704,
+  "modificationTime": 1798217380,
   "template": [
     {
       "name": "wf.html",
@@ -49,27 +49,27 @@
   ],
   "image": [
     {
-      "name": "pa-q.png",
+      "name": "drp2pa-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "pb-q.png",
+      "name": "drp2pb-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "pc-q.png",
+      "name": "drp2pc-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "aod-q.png",
+      "name": "drp2aod-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "txt-q.png",
+      "name": "drp2txt-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "sq-q.png",
+      "name": "drp2sq-q.png",
       "type": "alpha2bit"
     }
   ],

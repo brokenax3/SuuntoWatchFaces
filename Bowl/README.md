@@ -26,7 +26,7 @@ Watch face id and app id `zwbowl01`, its own, so it replaces nothing. A sync wit
 | `manifest.json`, `main.js`, `en.json` | App type `watchface`, the choice of view, name and description |
 | `wf.html`, `wf-lowp-q.html`, `wf-preview-q.html` | The three views, written by `mockup/build-wf.py`: don't edit them |
 | `zwbowl01-q-en.wfa` | The built face, ready to send to the watch |
-| `*-q.png` | The images, listed at the top of `mockup/make-images.py` |
+| `bwl2*-q.png` | The images, listed at the top of `mockup/make-images.py` |
 | `mockup/art.py` | The pile and the order its pieces land in, the colours, the digits. Change them here |
 | `mockup/make-images.py`, `mockup/build-wf.py`, `mockup/template-*.html` | Draw the images; write the views from the script and layout |
 | `mockup/check-face.py` | Checks the face against the known Race S limits, and runs it on every minute of a day and every pile |
@@ -43,8 +43,11 @@ After changing the art or layout, in `mockup`: `python make-images.py`, `python 
 - No canvas, no full-screen image or fill. The background is the black screen itself.
 - It asks for two readings only, `/Dev/Time/LocalTime/Min` and `/Activity/ActivityMonitor/StepsCount`.
 
-Light, worked out from the mock-ups as a share of a fully white screen: 3 to 5 % at 0 steps and 5 to 7 % at 10,000 awake,
+Light, worked out from the mock-ups as a share of a fully white screen: 3 to 5 % at 0 steps and 6 to 8 % at 10,000 awake,
 about 0.5 % always-on.
+
+Every image name starts with `bwl2` (`TAG` in `mockup/art.py`). The watch can show another face's image that has the same
+name, as Block island showed on 25 Dec 2026, so `check-face.py` fails on a name that any other face uses. Give `TAG` a new number whenever an image changes.
 
 ## Not yet tried on the watch
 

@@ -6,7 +6,7 @@
        bottom   the pile: a piece for each 250 steps, 40 pieces for 10,000. The newest three are bright. The newest drops
                 in on a wake and whenever it's earned; a tap on the pile drops the newest three again
 
-     A piece is a window on pcs-q.png, which holds every shape twice: dark with a light top, and bright. The window of a
+     A piece is a window on bwl2pcs-q.png, which holds every shape twice: dark with a light top, and bright. The window of a
      falling piece is moved. All images are white alpha2bit with a colour given here. See mockup/make-images.py.
 
      Rules from docs/crashes-and-pitfalls.md: exact px positions, every offset set from JavaScript, plain JS only (no
@@ -17,7 +17,7 @@
     var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
     var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
-    // cell of each character in txt-q.png
+    // cell of each character in bwl2txt-q.png
     var CELL = {};
     function makeCells() {
       var all = '0123456789,ABCDEFGHIJLMNOPRSTUVWY', i;
@@ -79,7 +79,7 @@
     }
 
     // ---------- THE PILE ----------
-    var SHAPE = [13, 9, 1, 4, 7, 15, 4, 0, 9, 16, 8, 1, 0, 12, 8, 0, 6, 8, 13, 11, 4, 14, 0, 7, 11, 8, 13, 3, 0, 7, 2, 1, 10, 5, 8, 0, 0, 11, 8, 8];   // cell of each piece in pcs-q.png
+    var SHAPE = [13, 9, 1, 4, 7, 15, 4, 0, 9, 16, 8, 1, 0, 12, 8, 0, 6, 8, 13, 11, 4, 14, 0, 7, 11, 8, 13, 3, 0, 7, 2, 1, 10, 5, 8, 0, 0, 11, 8, 8];   // cell of each piece in bwl2pcs-q.png
     var TOP = [390, 412, 390, 390, 390, 346, 368, 346, 368, 324, 390, 324, 368, 302, 368, 346, 324, 346, 324, 324, 324, 302, 280, 280, 302, 302, 258, 258, 280, 258, 258, 258, 258, 258, 302, 258, 258, 258, 258, 258];       // where each piece rests, px from the top of the screen
     // how much of the way down is left, frame by frame. A piece starts 4 frames after the one before it
     var FALL = [0.98, 0.94, 0.87, 0.77, 0.64, 0.48, 0.3, 0.1];
@@ -184,74 +184,74 @@
 
   <!-- DATE, TIME, STEPS -->
   <div id="dbox" style="left:145px; top:78px; width:180px; height:21px;">
-    <div style="left:0px; top:0px; width:18px; height:21px;"><img id="d0" src="txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
-    <div style="left:18px; top:0px; width:18px; height:21px;"><img id="d1" src="txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
-    <div style="left:36px; top:0px; width:18px; height:21px;"><img id="d2" src="txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
-    <div style="left:54px; top:0px; width:18px; height:21px;"><img id="d3" src="txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
-    <div style="left:72px; top:0px; width:18px; height:21px;"><img id="d4" src="txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
-    <div style="left:90px; top:0px; width:18px; height:21px;"><img id="d5" src="txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
-    <div style="left:108px; top:0px; width:18px; height:21px;"><img id="d6" src="txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
-    <div style="left:126px; top:0px; width:18px; height:21px;"><img id="d7" src="txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
-    <div style="left:144px; top:0px; width:18px; height:21px;"><img id="d8" src="txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
-    <div style="left:162px; top:0px; width:18px; height:21px;"><img id="d9" src="txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
+    <div style="left:0px; top:0px; width:18px; height:21px;"><img id="d0" src="bwl2txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
+    <div style="left:18px; top:0px; width:18px; height:21px;"><img id="d1" src="bwl2txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
+    <div style="left:36px; top:0px; width:18px; height:21px;"><img id="d2" src="bwl2txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:18px; height:21px;"><img id="d3" src="bwl2txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
+    <div style="left:72px; top:0px; width:18px; height:21px;"><img id="d4" src="bwl2txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
+    <div style="left:90px; top:0px; width:18px; height:21px;"><img id="d5" src="bwl2txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
+    <div style="left:108px; top:0px; width:18px; height:21px;"><img id="d6" src="bwl2txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
+    <div style="left:126px; top:0px; width:18px; height:21px;"><img id="d7" src="bwl2txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
+    <div style="left:144px; top:0px; width:18px; height:21px;"><img id="d8" src="bwl2txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
+    <div style="left:162px; top:0px; width:18px; height:21px;"><img id="d9" src="bwl2txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
   </div>
   <div id="tbox" style="left:119px; top:110px; width:231px; height:75px;">
-    <div style="left:0px; top:0px; width:48px; height:75px;"><img id="tH" src="big-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
-    <div style="left:54px; top:0px; width:48px; height:75px;"><img id="th" src="big-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
-    <div style="left:129px; top:0px; width:48px; height:75px;"><img id="tM" src="big-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
-    <div style="left:183px; top:0px; width:48px; height:75px;"><img id="tm" src="big-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
-    <div style="left:108px; top:0px; width:12px; height:75px;"><img id="tc" src="big-q.png" style="left:-480px; top:0px; color:#F4F4F6;" /></div>
+    <div style="left:0px; top:0px; width:48px; height:75px;"><img id="tH" src="bwl2big-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:48px; height:75px;"><img id="th" src="bwl2big-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
+    <div style="left:129px; top:0px; width:48px; height:75px;"><img id="tM" src="bwl2big-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
+    <div style="left:183px; top:0px; width:48px; height:75px;"><img id="tm" src="bwl2big-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
+    <div style="left:108px; top:0px; width:12px; height:75px;"><img id="tc" src="bwl2big-q.png" style="left:-480px; top:0px; color:#F4F4F6;" /></div>
   </div>
   <div id="sbox" style="left:181px; top:200px; width:108px; height:21px;">
-    <div style="left:0px; top:0px; width:18px; height:21px;"><img id="s0" src="txt-q.png" style="left:0px; top:0px; color:#FFB65C; visibility:hidden;" /></div>
-    <div style="left:18px; top:0px; width:18px; height:21px;"><img id="s1" src="txt-q.png" style="left:0px; top:0px; color:#FFB65C; visibility:hidden;" /></div>
-    <div style="left:36px; top:0px; width:18px; height:21px;"><img id="s2" src="txt-q.png" style="left:0px; top:0px; color:#FFB65C; visibility:hidden;" /></div>
-    <div style="left:54px; top:0px; width:18px; height:21px;"><img id="s3" src="txt-q.png" style="left:0px; top:0px; color:#FFB65C; visibility:hidden;" /></div>
-    <div style="left:72px; top:0px; width:18px; height:21px;"><img id="s4" src="txt-q.png" style="left:0px; top:0px; color:#FFB65C; visibility:hidden;" /></div>
-    <div style="left:90px; top:0px; width:18px; height:21px;"><img id="s5" src="txt-q.png" style="left:0px; top:0px; color:#FFB65C; visibility:hidden;" /></div>
+    <div style="left:0px; top:0px; width:18px; height:21px;"><img id="s0" src="bwl2txt-q.png" style="left:0px; top:0px; color:#FFB65C; visibility:hidden;" /></div>
+    <div style="left:18px; top:0px; width:18px; height:21px;"><img id="s1" src="bwl2txt-q.png" style="left:0px; top:0px; color:#FFB65C; visibility:hidden;" /></div>
+    <div style="left:36px; top:0px; width:18px; height:21px;"><img id="s2" src="bwl2txt-q.png" style="left:0px; top:0px; color:#FFB65C; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:18px; height:21px;"><img id="s3" src="bwl2txt-q.png" style="left:0px; top:0px; color:#FFB65C; visibility:hidden;" /></div>
+    <div style="left:72px; top:0px; width:18px; height:21px;"><img id="s4" src="bwl2txt-q.png" style="left:0px; top:0px; color:#FFB65C; visibility:hidden;" /></div>
+    <div style="left:90px; top:0px; width:18px; height:21px;"><img id="s5" src="bwl2txt-q.png" style="left:0px; top:0px; color:#FFB65C; visibility:hidden;" /></div>
   </div>
 
   <!-- THE PILE: a window for each piece -->
-  <div id="b0" style="left:145px; top:390px; width:44px; height:44px;"><img id="i0" src="pcs-q.png" style="left:-858px; top:0px; color:#E06C50; visibility:hidden;" /></div>
-  <div id="b1" style="left:189px; top:412px; width:44px; height:44px;"><img id="i1" src="pcs-q.png" style="left:-594px; top:0px; color:#46BE98; visibility:hidden;" /></div>
-  <div id="b2" style="left:233px; top:390px; width:22px; height:66px;"><img id="i2" src="pcs-q.png" style="left:-66px; top:0px; color:#DE9C48; visibility:hidden;" /></div>
-  <div id="b3" style="left:299px; top:390px; width:44px; height:44px;"><img id="i3" src="pcs-q.png" style="left:-264px; top:0px; color:#7686E8; visibility:hidden;" /></div>
-  <div id="b4" style="left:255px; top:390px; width:44px; height:44px;"><img id="i4" src="pcs-q.png" style="left:-462px; top:0px; color:#CC5A7E; visibility:hidden;" /></div>
-  <div id="b5" style="left:123px; top:346px; width:66px; height:66px;"><img id="i5" src="pcs-q.png" style="left:-990px; top:0px; color:#46BE98; visibility:hidden;" /></div>
-  <div id="b6" style="left:343px; top:368px; width:44px; height:44px;"><img id="i6" src="pcs-q.png" style="left:-264px; top:0px; color:#46BE98; visibility:hidden;" /></div>
-  <div id="b7" style="left:233px; top:346px; width:22px; height:44px;"><img id="i7" src="pcs-q.png" style="left:0px; top:0px; color:#7686E8; visibility:hidden;" /></div>
-  <div id="b8" style="left:255px; top:368px; width:44px; height:44px;"><img id="i8" src="pcs-q.png" style="left:-594px; top:0px; color:#E06C50; visibility:hidden;" /></div>
-  <div id="b9" style="left:299px; top:324px; width:66px; height:66px;"><img id="i9" src="pcs-q.png" style="left:-1056px; top:0px; color:#CC5A7E; visibility:hidden;" /></div>
-  <div id="b10" style="left:189px; top:390px; width:44px; height:22px;"><img id="i10" src="pcs-q.png" style="left:-528px; top:0px; color:#7686E8; visibility:hidden;" /></div>
-  <div id="b11" style="left:123px; top:324px; width:22px; height:66px;"><img id="i11" src="pcs-q.png" style="left:-66px; top:0px; color:#DE9C48; visibility:hidden;" /></div>
-  <div id="b12" style="left:101px; top:368px; width:22px; height:44px;"><img id="i12" src="pcs-q.png" style="left:0px; top:0px; color:#7686E8; visibility:hidden;" /></div>
-  <div id="b13" style="left:365px; top:302px; width:44px; height:66px;"><img id="i13" src="pcs-q.png" style="left:-792px; top:0px; color:#7686E8; visibility:hidden;" /></div>
-  <div id="b14" style="left:189px; top:368px; width:44px; height:22px;"><img id="i14" src="pcs-q.png" style="left:-528px; top:0px; color:#CC5A7E; visibility:hidden;" /></div>
-  <div id="b15" style="left:79px; top:346px; width:22px; height:44px;"><img id="i15" src="pcs-q.png" style="left:0px; top:0px; color:#E06C50; visibility:hidden;" /></div>
-  <div id="b16" style="left:57px; top:324px; width:66px; height:44px;"><img id="i16" src="pcs-q.png" style="left:-396px; top:0px; color:#46BE98; visibility:hidden;" /></div>
-  <div id="b17" style="left:255px; top:346px; width:44px; height:22px;"><img id="i17" src="pcs-q.png" style="left:-528px; top:0px; color:#DE9C48; visibility:hidden;" /></div>
-  <div id="b18" style="left:189px; top:324px; width:44px; height:44px;"><img id="i18" src="pcs-q.png" style="left:-858px; top:0px; color:#E06C50; visibility:hidden;" /></div>
-  <div id="b19" style="left:233px; top:324px; width:66px; height:22px;"><img id="i19" src="pcs-q.png" style="left:-726px; top:0px; color:#CC5A7E; visibility:hidden;" /></div>
-  <div id="b20" style="left:299px; top:324px; width:44px; height:44px;"><img id="i20" src="pcs-q.png" style="left:-264px; top:0px; color:#E06C50; visibility:hidden;" /></div>
-  <div id="b21" style="left:145px; top:302px; width:66px; height:66px;"><img id="i21" src="pcs-q.png" style="left:-924px; top:0px; color:#7686E8; visibility:hidden;" /></div>
-  <div id="b22" style="left:35px; top:280px; width:22px; height:44px;"><img id="i22" src="pcs-q.png" style="left:0px; top:0px; color:#DE9C48; visibility:hidden;" /></div>
-  <div id="b23" style="left:57px; top:280px; width:44px; height:44px;"><img id="i23" src="pcs-q.png" style="left:-462px; top:0px; color:#7686E8; visibility:hidden;" /></div>
-  <div id="b24" style="left:189px; top:302px; width:66px; height:22px;"><img id="i24" src="pcs-q.png" style="left:-726px; top:0px; color:#46BE98; visibility:hidden;" /></div>
-  <div id="b25" style="left:255px; top:302px; width:44px; height:22px;"><img id="i25" src="pcs-q.png" style="left:-528px; top:0px; color:#E06C50; visibility:hidden;" /></div>
-  <div id="b26" style="left:255px; top:258px; width:44px; height:44px;"><img id="i26" src="pcs-q.png" style="left:-858px; top:0px; color:#46BE98; visibility:hidden;" /></div>
-  <div id="b27" style="left:123px; top:258px; width:44px; height:66px;"><img id="i27" src="pcs-q.png" style="left:-198px; top:0px; color:#CC5A7E; visibility:hidden;" /></div>
-  <div id="b28" style="left:409px; top:280px; width:22px; height:44px;"><img id="i28" src="pcs-q.png" style="left:0px; top:0px; color:#CC5A7E; visibility:hidden;" /></div>
-  <div id="b29" style="left:211px; top:258px; width:44px; height:44px;"><img id="i29" src="pcs-q.png" style="left:-462px; top:0px; color:#CC5A7E; visibility:hidden;" /></div>
-  <div id="b30" style="left:365px; top:258px; width:44px; height:66px;"><img id="i30" src="pcs-q.png" style="left:-132px; top:0px; color:#E06C50; visibility:hidden;" /></div>
-  <div id="b31" style="left:299px; top:258px; width:22px; height:66px;"><img id="i31" src="pcs-q.png" style="left:-66px; top:0px; color:#DE9C48; visibility:hidden;" /></div>
-  <div id="b32" style="left:145px; top:258px; width:66px; height:44px;"><img id="i32" src="pcs-q.png" style="left:-660px; top:0px; color:#DE9C48; visibility:hidden;" /></div>
-  <div id="b33" style="left:79px; top:258px; width:44px; height:66px;"><img id="i33" src="pcs-q.png" style="left:-330px; top:0px; color:#E06C50; visibility:hidden;" /></div>
-  <div id="b34" style="left:321px; top:302px; width:44px; height:22px;"><img id="i34" src="pcs-q.png" style="left:-528px; top:0px; color:#46BE98; visibility:hidden;" /></div>
-  <div id="b35" style="left:321px; top:258px; width:22px; height:44px;"><img id="i35" src="pcs-q.png" style="left:0px; top:0px; color:#E06C50; visibility:hidden;" /></div>
-  <div id="b36" style="left:343px; top:258px; width:22px; height:44px;"><img id="i36" src="pcs-q.png" style="left:0px; top:0px; color:#DE9C48; visibility:hidden;" /></div>
-  <div id="b37" style="left:13px; top:258px; width:66px; height:22px;"><img id="i37" src="pcs-q.png" style="left:-726px; top:0px; color:#CC5A7E; visibility:hidden;" /></div>
-  <div id="b38" style="left:409px; top:258px; width:44px; height:22px;"><img id="i38" src="pcs-q.png" style="left:-528px; top:0px; color:#7686E8; visibility:hidden;" /></div>
-  <div id="b39" style="left:233px; top:258px; width:44px; height:22px;"><img id="i39" src="pcs-q.png" style="left:-528px; top:0px; color:#E06C50; visibility:hidden;" /></div>
+  <div id="b0" style="left:145px; top:390px; width:44px; height:44px;"><img id="i0" src="bwl2pcs-q.png" style="left:-858px; top:0px; color:#FF8060; visibility:hidden;" /></div>
+  <div id="b1" style="left:189px; top:412px; width:44px; height:44px;"><img id="i1" src="bwl2pcs-q.png" style="left:-594px; top:0px; color:#54E2B4; visibility:hidden;" /></div>
+  <div id="b2" style="left:233px; top:390px; width:22px; height:66px;"><img id="i2" src="bwl2pcs-q.png" style="left:-66px; top:0px; color:#FFB656; visibility:hidden;" /></div>
+  <div id="b3" style="left:299px; top:390px; width:44px; height:44px;"><img id="i3" src="bwl2pcs-q.png" style="left:-264px; top:0px; color:#8C9CFF; visibility:hidden;" /></div>
+  <div id="b4" style="left:255px; top:390px; width:44px; height:44px;"><img id="i4" src="bwl2pcs-q.png" style="left:-462px; top:0px; color:#F86E9A; visibility:hidden;" /></div>
+  <div id="b5" style="left:123px; top:346px; width:66px; height:66px;"><img id="i5" src="bwl2pcs-q.png" style="left:-990px; top:0px; color:#54E2B4; visibility:hidden;" /></div>
+  <div id="b6" style="left:343px; top:368px; width:44px; height:44px;"><img id="i6" src="bwl2pcs-q.png" style="left:-264px; top:0px; color:#54E2B4; visibility:hidden;" /></div>
+  <div id="b7" style="left:233px; top:346px; width:22px; height:44px;"><img id="i7" src="bwl2pcs-q.png" style="left:0px; top:0px; color:#8C9CFF; visibility:hidden;" /></div>
+  <div id="b8" style="left:255px; top:368px; width:44px; height:44px;"><img id="i8" src="bwl2pcs-q.png" style="left:-594px; top:0px; color:#FF8060; visibility:hidden;" /></div>
+  <div id="b9" style="left:299px; top:324px; width:66px; height:66px;"><img id="i9" src="bwl2pcs-q.png" style="left:-1056px; top:0px; color:#F86E9A; visibility:hidden;" /></div>
+  <div id="b10" style="left:189px; top:390px; width:44px; height:22px;"><img id="i10" src="bwl2pcs-q.png" style="left:-528px; top:0px; color:#8C9CFF; visibility:hidden;" /></div>
+  <div id="b11" style="left:123px; top:324px; width:22px; height:66px;"><img id="i11" src="bwl2pcs-q.png" style="left:-66px; top:0px; color:#FFB656; visibility:hidden;" /></div>
+  <div id="b12" style="left:101px; top:368px; width:22px; height:44px;"><img id="i12" src="bwl2pcs-q.png" style="left:0px; top:0px; color:#8C9CFF; visibility:hidden;" /></div>
+  <div id="b13" style="left:365px; top:302px; width:44px; height:66px;"><img id="i13" src="bwl2pcs-q.png" style="left:-792px; top:0px; color:#8C9CFF; visibility:hidden;" /></div>
+  <div id="b14" style="left:189px; top:368px; width:44px; height:22px;"><img id="i14" src="bwl2pcs-q.png" style="left:-528px; top:0px; color:#F86E9A; visibility:hidden;" /></div>
+  <div id="b15" style="left:79px; top:346px; width:22px; height:44px;"><img id="i15" src="bwl2pcs-q.png" style="left:0px; top:0px; color:#FF8060; visibility:hidden;" /></div>
+  <div id="b16" style="left:57px; top:324px; width:66px; height:44px;"><img id="i16" src="bwl2pcs-q.png" style="left:-396px; top:0px; color:#54E2B4; visibility:hidden;" /></div>
+  <div id="b17" style="left:255px; top:346px; width:44px; height:22px;"><img id="i17" src="bwl2pcs-q.png" style="left:-528px; top:0px; color:#FFB656; visibility:hidden;" /></div>
+  <div id="b18" style="left:189px; top:324px; width:44px; height:44px;"><img id="i18" src="bwl2pcs-q.png" style="left:-858px; top:0px; color:#FF8060; visibility:hidden;" /></div>
+  <div id="b19" style="left:233px; top:324px; width:66px; height:22px;"><img id="i19" src="bwl2pcs-q.png" style="left:-726px; top:0px; color:#F86E9A; visibility:hidden;" /></div>
+  <div id="b20" style="left:299px; top:324px; width:44px; height:44px;"><img id="i20" src="bwl2pcs-q.png" style="left:-264px; top:0px; color:#FF8060; visibility:hidden;" /></div>
+  <div id="b21" style="left:145px; top:302px; width:66px; height:66px;"><img id="i21" src="bwl2pcs-q.png" style="left:-924px; top:0px; color:#8C9CFF; visibility:hidden;" /></div>
+  <div id="b22" style="left:35px; top:280px; width:22px; height:44px;"><img id="i22" src="bwl2pcs-q.png" style="left:0px; top:0px; color:#FFB656; visibility:hidden;" /></div>
+  <div id="b23" style="left:57px; top:280px; width:44px; height:44px;"><img id="i23" src="bwl2pcs-q.png" style="left:-462px; top:0px; color:#8C9CFF; visibility:hidden;" /></div>
+  <div id="b24" style="left:189px; top:302px; width:66px; height:22px;"><img id="i24" src="bwl2pcs-q.png" style="left:-726px; top:0px; color:#54E2B4; visibility:hidden;" /></div>
+  <div id="b25" style="left:255px; top:302px; width:44px; height:22px;"><img id="i25" src="bwl2pcs-q.png" style="left:-528px; top:0px; color:#FF8060; visibility:hidden;" /></div>
+  <div id="b26" style="left:255px; top:258px; width:44px; height:44px;"><img id="i26" src="bwl2pcs-q.png" style="left:-858px; top:0px; color:#54E2B4; visibility:hidden;" /></div>
+  <div id="b27" style="left:123px; top:258px; width:44px; height:66px;"><img id="i27" src="bwl2pcs-q.png" style="left:-198px; top:0px; color:#F86E9A; visibility:hidden;" /></div>
+  <div id="b28" style="left:409px; top:280px; width:22px; height:44px;"><img id="i28" src="bwl2pcs-q.png" style="left:0px; top:0px; color:#F86E9A; visibility:hidden;" /></div>
+  <div id="b29" style="left:211px; top:258px; width:44px; height:44px;"><img id="i29" src="bwl2pcs-q.png" style="left:-462px; top:0px; color:#F86E9A; visibility:hidden;" /></div>
+  <div id="b30" style="left:365px; top:258px; width:44px; height:66px;"><img id="i30" src="bwl2pcs-q.png" style="left:-132px; top:0px; color:#FF8060; visibility:hidden;" /></div>
+  <div id="b31" style="left:299px; top:258px; width:22px; height:66px;"><img id="i31" src="bwl2pcs-q.png" style="left:-66px; top:0px; color:#FFB656; visibility:hidden;" /></div>
+  <div id="b32" style="left:145px; top:258px; width:66px; height:44px;"><img id="i32" src="bwl2pcs-q.png" style="left:-660px; top:0px; color:#FFB656; visibility:hidden;" /></div>
+  <div id="b33" style="left:79px; top:258px; width:44px; height:66px;"><img id="i33" src="bwl2pcs-q.png" style="left:-330px; top:0px; color:#FF8060; visibility:hidden;" /></div>
+  <div id="b34" style="left:321px; top:302px; width:44px; height:22px;"><img id="i34" src="bwl2pcs-q.png" style="left:-528px; top:0px; color:#54E2B4; visibility:hidden;" /></div>
+  <div id="b35" style="left:321px; top:258px; width:22px; height:44px;"><img id="i35" src="bwl2pcs-q.png" style="left:0px; top:0px; color:#FF8060; visibility:hidden;" /></div>
+  <div id="b36" style="left:343px; top:258px; width:22px; height:44px;"><img id="i36" src="bwl2pcs-q.png" style="left:0px; top:0px; color:#FFB656; visibility:hidden;" /></div>
+  <div id="b37" style="left:13px; top:258px; width:66px; height:22px;"><img id="i37" src="bwl2pcs-q.png" style="left:-726px; top:0px; color:#F86E9A; visibility:hidden;" /></div>
+  <div id="b38" style="left:409px; top:258px; width:44px; height:22px;"><img id="i38" src="bwl2pcs-q.png" style="left:-528px; top:0px; color:#8C9CFF; visibility:hidden;" /></div>
+  <div id="b39" style="left:233px; top:258px; width:44px; height:22px;"><img id="i39" src="bwl2pcs-q.png" style="left:-528px; top:0px; color:#FF8060; visibility:hidden;" /></div>
 
   <!-- a tap on the pile drops the newest three pieces again -->
   <div style="left:13px; top:258px; width:440px; height:198px;" onTap="fallStart(3);"></div>

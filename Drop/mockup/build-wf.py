@@ -23,8 +23,8 @@ LATER, GAP = 4, 45
 
 
 def img(iid, colour, src, hidden=False, left=0):
-    return '<img %ssrc="%s" style="left:%dpx; top:0px; color:%s;%s" />' % (
-        'id="%s" ' % iid if iid else '', src, left, colour, ' visibility:hidden;' if hidden else '')
+    return '<img %ssrc="%s%s" style="left:%dpx; top:0px; color:%s;%s" />' % (
+        'id="%s" ' % iid if iid else '', art.TAG, src, left, colour, ' visibility:hidden;' if hidden else '')
 
 
 def win(x, y, w, h, inner, did=''):

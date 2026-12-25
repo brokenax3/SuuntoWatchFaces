@@ -1,5 +1,9 @@
 """The art of the Bowl face: the pile, its colours, the time digits and the lettering."""
 
+# Every image's file name starts with this. The watch can show another face's image that has the same name, so use one
+# that no other face has, and a new number for every version that changes an image.
+TAG = 'bwl2'
+
 C, COLS, ROWS = 22, 20, 9                   # one square, px; the pile's grid
 PX, PY = 13, 258                            # its top left corner on the screen
 PIECES, EACH = 40, 250                      # a piece for each 250 steps
@@ -21,7 +25,8 @@ CELLS = [sorted((x, y) for y, r in enumerate(PILE) for x, v in enumerate(r) if v
 REGION = {q for p in CELLS for q in p}
 BASE = [max(y for x, y in REGION if x == a) for a in range(COLS)]   # lowest row of each column
 
-COLOURS = ['#E06C50', '#46BE98', '#DE9C48', '#7686E8', '#CC5A7E']
+# the dark pieces show a third of these: less than about 40 of 255 is black on the watch
+COLOURS = ['#FF8060', '#54E2B4', '#FFB656', '#8C9CFF', '#F86E9A']
 
 
 def colours():

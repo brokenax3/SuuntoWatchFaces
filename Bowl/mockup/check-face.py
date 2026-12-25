@@ -11,6 +11,7 @@ import random
 import re
 import subprocess
 import sys
+import zipfile
 
 from PIL import Image
 
@@ -37,6 +38,28 @@ for n, kind in kinds.items():
     im = Image.open(os.path.join(ROOT, n)).convert('RGBA')
     if kind != 'alpha2bit' or not {v for _, v in im.getchannel('A').getcolors()} <= {0, 85, 170, 255} or im.width > 1122:
         problems.add('%s is not a small enough alpha2bit image' % n)
+
+# the watch can show another face's image that has the same name, so no name may be used by any other face: the folders
+# here, the built .wfa files in them, and every branch that git knows
+others = {}
+for d in sorted(os.listdir(os.path.dirname(ROOT))):
+    folder = os.path.join(os.path.dirname(ROOT), d)
+    if d == os.path.basename(ROOT) or not os.path.isdir(folder):
+        continue
+    for f in os.listdir(folder):
+        if f.endswith('.png'):
+            others[f[:-4]] = d
+        elif f.endswith('.wfa'):
+            others.update({n[:-4]: d + '/' + f for n in zipfile.ZipFile(os.path.join(folder, f)).namelist() if n.endswith('.pxb')})
+git = subprocess.run(['git', '-C', ROOT, 'for-each-ref', '--format=%(objectname)', 'refs/heads', 'refs/remotes'], capture_output=True, text=True)
+for ref in set(git.stdout.split()):
+    for f in subprocess.run(['git', '-C', ROOT, 'ls-tree', '-r', '--name-only', '--full-tree', ref], capture_output=True, text=True).stdout.split('\n'):
+        if f.endswith('-q.png') and f.count('/') == 1 and f.split('/')[0] != os.path.basename(ROOT):
+            others[f.split('/')[1][:-4]] = f
+for n in kinds:
+    if not n.startswith(art.TAG) or n[:-4] in others:
+        problems.add('image name %s is not this face\'s own (%s)' % (n, others.get(n[:-4], 'no tag')))
+notes.append('image names compared with %d names of other faces' % len(others))
 
 # 2. ids and script: only what works on the watch
 RESERVED = {'si', 'circ-mask', 'c-wf', 'charging-icon', 'syncing-icon', 'dnd-icon', 'btnlock-icon', 'pasc-lock-icon',
@@ -91,7 +114,7 @@ BOX = {}
 def look(its, when, reach=231):
     """whole cells only, nothing empty, no text lit past the round edge (the pieces are looked at above)"""
     for it in its:
-        k = it['src'][:3]
+        k = it['src'][len(art.TAG):][:3]
         cell = {'txt': TW, 'big': wf.BW, 'aod': wf.BW, 'pcs': CELL, 'bar': 1}[k]
         if -it['left'] % cell or -it['top'] % CELL:
             problems.add('%s: %s shows part of a cell' % (when, it['id']))
