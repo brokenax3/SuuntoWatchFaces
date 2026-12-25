@@ -1,0 +1,113 @@
+{
+  "name": "{{dial_name}}",
+  "version": "1.0",
+  "author": "Me",
+  "description": "{{dial_description}}",
+  "type": "watchface",
+  "usage": "watchface",
+  "watchface": {
+    "id": "zwdeep01",
+    "buildTarget": [
+      {
+        "variant": "Porvoo",
+        "isDefault": false
+      },
+      {
+        "variant": "Tianjin",
+        "isDefault": false
+      },
+      {
+        "variant": "Ulsan",
+        "isDefault": true
+      },
+      {
+        "variant": "Wismar",
+        "isDefault": false
+      }
+    ]
+  },
+  "modificationTime": 1798169000,
+  "template": [
+    {
+      "name": "wf.html",
+      "displays": [
+        "q"
+      ]
+    },
+    {
+      "name": "wf-lowp-q.html",
+      "displays": [
+        "q"
+      ]
+    },
+    {
+      "name": "wf-preview-q.html",
+      "displays": [
+        "q"
+      ]
+    }
+  ],
+  "image": [
+    {
+      "name": "cre0-q.png",
+      "type": "c64"
+    },
+    {
+      "name": "cre1-q.png",
+      "type": "c64"
+    },
+    {
+      "name": "cre2-q.png",
+      "type": "c64"
+    },
+    {
+      "name": "cre3-q.png",
+      "type": "c64"
+    },
+    {
+      "name": "cre4-q.png",
+      "type": "c64"
+    },
+    {
+      "name": "cre5-q.png",
+      "type": "c64"
+    },
+    {
+      "name": "out0-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "out1-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "big-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "bigs-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "aod-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "txt-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "scl-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "bit-q.png",
+      "type": "alpha2bit"
+    }
+  ],
+  "complications": [],
+  "capabilityRequirements": [
+    "feat_zappwf_v5"
+  ],
+  "defaultTheme": "blue"
+}

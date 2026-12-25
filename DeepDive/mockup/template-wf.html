@@ -1,0 +1,161 @@
+<!-- WATCH FACE : DEEP DIVE
+     A pixel-art dive for the Race S (466 x 466). Written by mockup/build-wf.py from mockup/template-wf.html: change
+     those, not this file. Everything sits on a grid of 3 x 3 px 'big pixels'.
+
+       top      the creature of your depth. Each step is one metre down, and each 1,000 m has its own: turtle,
+                jellyfish, anglerfish, gulper eel, tripodfish, sea pig, octopus, shrimp, snailfish, amphipod, and a
+                sea cucumber on the sea floor from 10,000
+       left     the depth scale, 0 to 10,000 m: a mark every 200 m, a long one every 1,000 m, lit down to the pointer
+       bottom   time, date, depth in metres (= steps), the creature's name
+
+     Images: see mockup/make-images.py. Only the creatures are colour (c64); the rest are white alpha2bit.
+
+     Rules from docs/crashes-and-pitfalls.md: exact px positions, every offset set from JavaScript, plain JS only (no
+     regex, bitwise operators or toString), setStyle only when a value changes (sty), no full-screen image or fill,
+     unused windows hidden. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    var now = 0;
+    var started = 0;
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    var NAME = [[[NAMES]]];
+
+    // cell of each character in txt-q.png
+    var CELL = {};
+    function makeCells() {
+      var all = '[[CHARS]]', i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells();
+
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    // text s in windows pre0 .. pre(n-1), the unused ones hidden, centred by sliding the line's box
+    function txt(pre, n, s) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? s.substr(i, 1) : ' ';
+        if (c == ' ' || CELL[c] == null) {
+          sty('#' + pre + i, 'visibility', 'HIDDEN');
+        } else {
+          sty('#' + pre + i, 'left', (-[[TW]] * CELL[c]) + 'px');
+          sty('#' + pre + i, 'visibility', 'VISIBLE');
+        }
+      }
+      sty('#' + pre + 'box', 'left', ([[MID]] - 3 * Math.round((s.length * [[TW]] - 3) / 6)) + 'px');
+    }
+
+    // ---------- TIME: each digit in white over the theme colour (id + s) ----------
+    function dig(id, n) {
+      sty(id, 'left', (-[[BW]] * n) + 'px');
+      sty(id + 's', 'left', (-[[BW]] * n) + 'px');
+      sty(id, 'visibility', 'VISIBLE');
+      sty(id + 's', 'visibility', 'VISIBLE');
+    }
+    function setTime() {
+      var hhmm = formatValue(now, 'time HHmm'), H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      // 9:41 has one digit less: slide the time half a digit to keep it centred
+      dig('#tH', H < 10 && !{SETTING_TIME_24H} ? 10 : Math.floor(H / 10));
+      sty('#tbox', 'left', (H < 10 && !{SETTING_TIME_24H} ? [[TIME_X1]] : [[TIME_X]]) + 'px');
+      dig('#th', H % 10);
+      dig('#tM', +hhmm.substr(2, 1));
+      dig('#tm', +hhmm.substr(3, 1));
+    }
+
+    // ---------- DATE: FRI 25 DEC ----------
+    var dateKey = '';
+    function setDate() {
+      var w = formatValue(now, 'time ddd'), dd = formatValue(now, 'time dd'), mm = formatValue(now, 'time MM');
+      var key = w + dd + mm;
+      if (key == dateKey) return;
+      dateKey = key;
+      txt('d', [[DATE_N]], (DAYS[w] || w.substr(0, 3)) + ' ' + dd + ' ' + MON[+mm - 1]);
+    }
+
+    // ---------- DEPTH: one step is one metre ----------
+    // left end, in big pixels, of the scale's mark on row r (0-100, one row is 100 m)
+    function markX(r) {
+      var y = [[SY]] + r - 77;
+      return 77 - Math.floor(Math.sqrt([[RAD2]] - y * y));
+    }
+    var DEEP = -1, kind = -1, row = -1;
+    function setKind(k) {
+      var i, im = Math.floor(k / 2);
+      if (k == kind) return;
+      kind = k;
+      sty('#cre' + im, 'left', (-[[CW]] * (k % 2)) + 'px');
+      for (i = 0; i < 6; i++) sty('#cre' + i, 'visibility', i == im ? 'VISIBLE' : 'HIDDEN');
+      txt('n', [[NAME_N]], NAME[k]);
+    }
+    function setRow(r) {
+      var k = Math.floor(r / 10), i, q;
+      if (r == row) return;
+      row = r;
+      sty('#ptr', 'left', ([[P]] * (markX(r) + [[PTR_DX]])) + 'px');
+      sty('#ptr', 'top', ([[P]] * ([[SY]] + r - 4)) + 'px');
+      // whole thousands are lit a piece at a time, the current one mark by mark
+      for (i = 0; i < 10; i++) sty('#q' + i, 'visibility', i < k ? 'VISIBLE' : 'HIDDEN');
+      for (i = 0; i < 5; i++) {
+        q = k * 10 + i * 2;
+        if (q <= r) {
+          sty('#k' + i, 'left', ([[P]] * markX(q)) + 'px');
+          sty('#k' + i, 'top', ([[P]] * ([[SY]] + q)) + 'px');
+        }
+        sty('#ki' + i, 'visibility', q <= r ? 'VISIBLE' : 'HIDDEN');
+      }
+    }
+    function onSteps(v) {
+      var n = Math.floor(+((v && v.value != null) ? v.value : v)), s;
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      if (n == DEEP) return;
+      DEEP = n;
+      s = '' + n;
+      if (s.length > 3) s = s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3);
+      txt('s', [[STEP_N]], s + ' M');
+      setKind(n >= 10000 ? 10 : Math.floor(n / 1000));
+      setRow(n >= 10000 ? 100 : Math.floor(n / 100));
+    }
+
+    function onTime(t) {
+      if (!t) return;
+      now = t;
+      setTime();
+      setDate();
+    }
+  "
+  onActivate="
+    if (!started) {
+      started = 1;
+      [[FIRST]]
+    }
+    // time and date first, so a failing request can't blank them
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    if (DEEP < 0) onSteps(0);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  "
+  onDeactivate="
+    // so the next wake doesn't flash the old time
+    setStyle('#tH, #th, #tM, #tm, #tHs, #ths, #tMs, #tms', 'visibility', 'HIDDEN');
+    ST['#tH visibility'] = ST['#th visibility'] = ST['#tM visibility'] = ST['#tm visibility'] = '';
+    ST['#tHs visibility'] = ST['#ths visibility'] = ST['#tMs visibility'] = ST['#tms visibility'] = '';
+  ">
+
+  <!-- import helper scripts and onActivate/onDeactivate -->
+  <import src="#c-helper" />
+[[WINDOWS]]
+  <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+  <:statusIcons style="#positionStyle{top:20px;left:218px;}" />
+
+  <!-- CIRCULAR SCREEN MASK -->
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>
