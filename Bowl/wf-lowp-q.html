@@ -1,0 +1,133 @@
+<!-- WATCH FACE LOW POWER / ALWAYS-ON : BOWL
+     Written by mockup/build-wf.py from mockup/template-wf-lowp-q.html: change those, not this file.
+     The time as thin, dim outlines and the top line of the pile, on black. All of it moves once a minute: 24 px from the
+     middle in a random direction, so no pixel stays lit.
+     The steps are asked for after the time, so if the watch doesn't answer in this view only the pile's line is missing. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    // which columns each piece covers and the row its top is in there: first column, then a row for each column
+    var PIECE = [[6, 7, 6], [8, 7, 7], [10, 6], [13, 6, 6], [11, 6, 7], [5, 6, 4, 5], [15, 5, 5], [10, 4], [11, 5, 5], [13, 5, 4, 3], [8, 6, 6], [5, 3], [4, 5], [16, 3, 2], [8, 5, 5], [3, 4], [2, 3, 3, 3], [11, 4, 4], [8, 4, 3], [10, 3, 3, 3], [13, 3, 3], [6, 3, 2, 3], [1, 1], [2, 1, 2], [8, 2, 2, 2], [11, 2, 2], [11, 1, 0], [5, 0, 1], [18, 1], [9, 0, 1], [16, 0, 0], [13, 0], [6, 0, 0, 0], [3, 0, 0], [14, 2, 2], [14, 0], [15, 0], [0, 0, 0, 0], [18, 0, 0], [10, 0, 0]];
+    var BASE = [0, 2, 4, 5, 6, 6, 7, 7, 7, 8, 8, 7, 7, 7, 6, 6, 5, 4, 2, 0];   // lowest row of each column
+    var pile = -1;
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    function setTime(t) {
+      var hhmm = formatValue(t, 'time HHmm'), H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      sty('#tH', 'left', (-48 * Math.floor(H / 10)) + 'px');
+      sty('#th', 'left', (-48 * (H % 10)) + 'px');
+      sty('#tM', 'left', (-48 * +hhmm.substr(2, 1)) + 'px');
+      sty('#tm', 'left', (-48 * +hhmm.substr(3, 1)) + 'px');
+      sty('#tc', 'left', '-480px');
+      sty('#tbox', 'left', (H < 10 && !{SETTING_TIME_24H} ? 92 : 119) + 'px');
+      sty('#tH', 'visibility', H < 10 && !{SETTING_TIME_24H} ? 'HIDDEN' : 'VISIBLE');
+      sty('#th', 'visibility', 'VISIBLE');
+      sty('#tM', 'visibility', 'VISIBLE');
+      sty('#tm', 'visibility', 'VISIBLE');
+    }
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round(24 * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round(24 * Math.sin(angle)) + 'px');
+    }
+    // the top line: a flat bar over each column that holds a piece, upright bars where the height changes
+    function setPile(n) {
+      var top = [], i, j, r, a, b, u = 0;
+      if (n == pile) return;
+      pile = n;
+      for (i = 0; i < 20; i++) top[i] = BASE[i] + 1;
+      for (i = 0; i < n; i++)
+        for (j = 1; j < PIECE[i].length; j++) top[PIECE[i][0] + j - 1] = PIECE[i][j];
+      for (i = 0; i < 20; i++) {
+        if (top[i] <= BASE[i]) sty('#f' + i, 'top', (258 + 22 * top[i]) + 'px');
+        sty('#F' + i, 'visibility', top[i] <= BASE[i] ? 'VISIBLE' : 'HIDDEN');
+        if (i == 20 - 1) continue;
+        a = top[i] < top[i + 1] ? top[i] : top[i + 1];
+        b = top[i] < top[i + 1] ? top[i + 1] : top[i];
+        for (r = a; r < b && u < 18; r++) {
+          // drawn inside the higher column, and only next to an empty place, not along the edge of the bowl
+          if (r > BASE[top[i] < top[i + 1] ? i : i + 1] || r > BASE[top[i] < top[i + 1] ? i + 1 : i]) continue;
+          sty('#u' + u, 'left', (13 + 22 * (i + 1) - (top[i] < top[i + 1] ? 2 : 0)) + 'px');
+          sty('#u' + u, 'top', (258 + 22 * r) + 'px');
+          sty('#U' + u, 'visibility', 'VISIBLE');
+          u = u + 1;
+        }
+      }
+      for (i = u; i < 18; i++) sty('#U' + i, 'visibility', 'HIDDEN');
+    }
+    function onSteps(v) {
+      var n;
+      if (v == null) return;
+      n = Math.floor(+(v.value != null ? v.value : v) / 250);
+      if (!(n > 0)) n = 0;
+      setPile(n > 40 ? 40 : n);
+    }
+  "
+  onActivate="
+    $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
+      if (!v) return;
+      setTime(v);
+      move();
+    });
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  ">
+
+  <!-- import shared wf helper scripts -->
+  <import src="#c-helper-lowp" />
+
+  <div id="aodcontent" style="width:100%;height:100%;">
+  <div id="tbox" style="left:119px; top:110px; width:231px; height:75px;">
+    <div style="left:0px; top:0px; width:48px; height:75px;"><img id="tH" src="aod-q.png" style="left:0px; top:0px; color:#6A7276; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:48px; height:75px;"><img id="th" src="aod-q.png" style="left:0px; top:0px; color:#6A7276; visibility:hidden;" /></div>
+    <div style="left:129px; top:0px; width:48px; height:75px;"><img id="tM" src="aod-q.png" style="left:0px; top:0px; color:#6A7276; visibility:hidden;" /></div>
+    <div style="left:183px; top:0px; width:48px; height:75px;"><img id="tm" src="aod-q.png" style="left:0px; top:0px; color:#6A7276; visibility:hidden;" /></div>
+    <div style="left:108px; top:0px; width:12px; height:75px;"><img id="tc" src="aod-q.png" style="left:-480px; top:0px; color:#6A7276;" /></div>
+  </div>
+  <div id="f0" style="left:13px; top:258px; width:22px; height:2px;"><img id="F0" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f1" style="left:35px; top:258px; width:22px; height:2px;"><img id="F1" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f2" style="left:57px; top:258px; width:22px; height:2px;"><img id="F2" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f3" style="left:79px; top:258px; width:22px; height:2px;"><img id="F3" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f4" style="left:101px; top:258px; width:22px; height:2px;"><img id="F4" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f5" style="left:123px; top:258px; width:22px; height:2px;"><img id="F5" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f6" style="left:145px; top:258px; width:22px; height:2px;"><img id="F6" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f7" style="left:167px; top:258px; width:22px; height:2px;"><img id="F7" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f8" style="left:189px; top:258px; width:22px; height:2px;"><img id="F8" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f9" style="left:211px; top:258px; width:22px; height:2px;"><img id="F9" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f10" style="left:233px; top:258px; width:22px; height:2px;"><img id="F10" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f11" style="left:255px; top:258px; width:22px; height:2px;"><img id="F11" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f12" style="left:277px; top:258px; width:22px; height:2px;"><img id="F12" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f13" style="left:299px; top:258px; width:22px; height:2px;"><img id="F13" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f14" style="left:321px; top:258px; width:22px; height:2px;"><img id="F14" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f15" style="left:343px; top:258px; width:22px; height:2px;"><img id="F15" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f16" style="left:365px; top:258px; width:22px; height:2px;"><img id="F16" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f17" style="left:387px; top:258px; width:22px; height:2px;"><img id="F17" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f18" style="left:409px; top:258px; width:22px; height:2px;"><img id="F18" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="f19" style="left:431px; top:258px; width:22px; height:2px;"><img id="F19" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u0" style="left:13px; top:258px; width:2px; height:22px;"><img id="U0" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u1" style="left:13px; top:258px; width:2px; height:22px;"><img id="U1" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u2" style="left:13px; top:258px; width:2px; height:22px;"><img id="U2" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u3" style="left:13px; top:258px; width:2px; height:22px;"><img id="U3" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u4" style="left:13px; top:258px; width:2px; height:22px;"><img id="U4" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u5" style="left:13px; top:258px; width:2px; height:22px;"><img id="U5" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u6" style="left:13px; top:258px; width:2px; height:22px;"><img id="U6" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u7" style="left:13px; top:258px; width:2px; height:22px;"><img id="U7" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u8" style="left:13px; top:258px; width:2px; height:22px;"><img id="U8" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u9" style="left:13px; top:258px; width:2px; height:22px;"><img id="U9" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u10" style="left:13px; top:258px; width:2px; height:22px;"><img id="U10" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u11" style="left:13px; top:258px; width:2px; height:22px;"><img id="U11" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u12" style="left:13px; top:258px; width:2px; height:22px;"><img id="U12" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u13" style="left:13px; top:258px; width:2px; height:22px;"><img id="U13" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u14" style="left:13px; top:258px; width:2px; height:22px;"><img id="U14" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u15" style="left:13px; top:258px; width:2px; height:22px;"><img id="U15" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u16" style="left:13px; top:258px; width:2px; height:22px;"><img id="U16" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+  <div id="u17" style="left:13px; top:258px; width:2px; height:22px;"><img id="U17" src="bar-q.png" style="left:0px; top:0px; color:#2C765C; visibility:hidden;" /></div>
+
+    <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+    <:statusIcons aod="true" style="#positionStyle{top:60px;left:218px;}" />
+  </div>
+</uiView>
