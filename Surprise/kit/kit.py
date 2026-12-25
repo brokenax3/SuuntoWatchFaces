@@ -15,6 +15,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 COMPILER = os.path.abspath(os.environ.get('FACE_COMPILER', os.path.join(HERE, '..', '..', '..', 'suunto-face-compiler')))
 
 
+def kind(sheet):
+    return getattr(sheet, 'kind', 'alpha2bit')
+
+
 class Img:
     def __init__(self, src, x=0, y=0, id='', colour='', hidden=False):
         self.src, self.x, self.y, self.id, self.colour, self.hidden = src, x, y, id, colour, hidden
@@ -118,6 +122,21 @@ class Strip:
         return Win(x, y, self.w, self.h, self.img(n, id, colour, hidden))
 
 
+class Paint:
+    """a picture in full colour (c64): opaque, so whatever it covers is gone. rgb: height x width x 3.
+    Between 13 and 50 colours: that is what images that work on the watch have."""
+    kind = 'c64'
+
+    def __init__(self, face, name, rgb):
+        self.src, self.sheet = face.picture(name), np.asarray(rgb, 'uint8')
+        n = len(np.unique(self.sheet.reshape(-1, 3), axis=0))
+        assert 13 <= n <= 50 and self.sheet.shape[1] <= 480 and self.sheet.shape[0] * self.sheet.shape[1] <= 120000, (name, n, self.sheet.shape)
+        face.sheets.append(self)
+
+    def img(self, x=0, y=0, id='', hidden=False):
+        return Img(self.src, x, y, id, '', hidden)
+
+
 class Font(Strip):
     def __init__(self, face, name, chars, w, h, cell, pen, p=2.6, foot=0, narrow=()):
         g = ink.glyphs(p)
@@ -162,7 +181,10 @@ class Face:
             if old.endswith('-q.png') or old.endswith('.wfa'):
                 os.remove(os.path.join(f, old))
         for s in self.sheets:
-            ink.png(s.sheet, os.path.join(f, s.src))
+            if kind(s) == 'c64':
+                Image.fromarray(s.sheet).save(os.path.join(f, s.src), optimize=True)
+            else:
+                ink.png(s.sheet, os.path.join(f, s.src))
         head = '<!-- WATCH FACE%s : %s\n     Written by face.py: change that, not this file. -->\n'
         common = open(os.path.join(HERE, 'common.js'), encoding='utf8').read()
         wf = head % ('', self.name.upper()) + (
@@ -179,7 +201,7 @@ class Face:
         lowp = head % (' ALWAYS-ON', self.name.upper()) + (
             '<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"\n  onLoad="\n' +
             self.fill(open(os.path.join(HERE, 'asleep.js'), encoding='utf8').read() + self.asleep_js) +
-            '\n  "\n  onActivate="\n    $.subscribe(\'/Dev/Time/LocalTime/Min\', function(v) {\n      if (!v) return;\n      onTime(v);\n      move();\n    });\n' +
+            '\n  "\n  onActivate="\n    $.subscribe(\'/Dev/Time/LocalTime/Min\', function(v) {\n      if (!v) return;\n      onTime(v);\n      move();\n%s' % ('      ' + self.asleep_time + '\n' if self.asleep_time else '') + '    });\n' +
             '  ">\n\n  <import src="#c-helper-lowp" />\n\n  <div id="aodcontent" style="width:100%;height:100%;">\n' +
             '\n'.join(w.html(pad='    ') for w in self.asleep) +
             '\n    <:statusIcons aod="true" style="#positionStyle{top:%dpx;left:%dpx;}" />\n  </div>\n</uiView>\n' % getattr(self, 'icons_asleep', (400, 218)))
@@ -198,7 +220,7 @@ class Face:
             'watchface': {'id': self.id, 'buildTarget': [{'variant': v, 'isDefault': v == 'Ulsan'} for v in ('Porvoo', 'Tianjin', 'Ulsan', 'Wismar')]},
             'modificationTime': 1798217000,
             'template': [{'name': n, 'displays': ['q']} for n in ('wf.html', 'wf-lowp-q.html', 'wf-preview-q.html')],
-            'image': [{'name': s.src, 'type': 'alpha2bit'} for s in self.sheets],
+            'image': [{'name': s.src, 'type': kind(s)} for s in self.sheets],
             'complications': [], 'capabilityRequirements': ['feat_zappwf_v5'], 'defaultTheme': self.theme}
         json.dump(manifest, open(os.path.join(f, 'manifest.json'), 'w'), indent=2)
         # the picker shows the face as its own script leaves it at a sample time
@@ -206,5 +228,5 @@ class Face:
                              env={**os.environ, 'FACE_COMPILER': COMPILER})
         assert not out.returncode, out.stderr[-3000:]
         write('wf-preview-q.html', preview(json.loads(out.stdout)))
-        px = sum(s.sheet.size for s in self.sheets)
+        px = sum(s.sheet.size for s in self.sheets if kind(s) != 'c64')
         print('%s: %d images, %d KB, %d windows' % (self.name, len(self.sheets), px // 4000, wf.count('<img ')))

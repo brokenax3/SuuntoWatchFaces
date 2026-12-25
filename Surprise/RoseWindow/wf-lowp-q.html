@@ -1,0 +1,113 @@
+<!-- WATCH FACE ALWAYS-ON : ROSE WINDOW
+     Written by face.py: change that, not this file. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    var H24 = {SETTING_TIME_24H};
+    var H = 0, M = 0;
+    function show(id, on) { setStyle(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function cell(id, w, n) {
+      if (n >= 0) setStyle(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    function onTime(t) {
+      var s = formatValue(t, 'time HHmm'), h = +s.substr(0, 2);
+      H = h;
+      M = +s.substr(2, 2);
+      if (!H24) h = (h % 12) || 12;
+      cell('#aH', 42, h < 10 && !H24 ? -1 : Math.floor(h / 10));
+      cell('#ah', 42, h % 10);
+      cell('#aM', 42, Math.floor(M / 10));
+      cell('#am', 42, M % 10);
+      more();
+    }
+    // a new spot each minute, so that no pixel stays lit
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round(14 * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round(14 * Math.sin(angle)) + 'px');
+    }
+
+    var lit = -1;
+    function more() {
+      var s = !H24 && H % 12 < 10 && H % 12 ? -21 : 0;
+      setStyle('#abox', 'left', s + 'px');
+      setStyle('#colon', 'left', (227 + s) + 'px');
+      if (H == lit) return;
+      if (lit >= 0) show('#h' + lit, 0);
+      lit = H;
+      show('#h' + H, 1);
+    }
+
+  "
+  onActivate="
+    $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
+      if (!v) return;
+      onTime(v);
+      move();
+    });
+  ">
+
+  <import src="#c-helper-lowp" />
+
+  <div id="aodcontent" style="width:100%;height:100%;">
+    <div id="abox" style="left:0px; top:197px; width:466px; height:72px;">
+      <div style="left:139px; top:0px; width:42px; height:72px;"><img id="aH" src="ros1aod-q.png" style="left:0px; top:0px; color:#C4C4C4; visibility:hidden;" /></div>
+      <div style="left:181px; top:0px; width:42px; height:72px;"><img id="ah" src="ros1aod-q.png" style="left:0px; top:0px; color:#C4C4C4; visibility:hidden;" /></div>
+      <div style="left:243px; top:0px; width:42px; height:72px;"><img id="aM" src="ros1aod-q.png" style="left:0px; top:0px; color:#C4C4C4; visibility:hidden;" /></div>
+      <div style="left:285px; top:0px; width:42px; height:72px;"><img id="am" src="ros1aod-q.png" style="left:0px; top:0px; color:#C4C4C4; visibility:hidden;" /></div>
+    </div>
+    <div id="colon" style="left:227px; top:210px; width:12px; height:46px;">
+      <div style="left:0px; top:0px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#8A6A20;" /></div>
+      <div style="left:0px; top:34px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#8A6A20;" /></div>
+    </div>
+    <div style="left:226px; top:417px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#1C2181;" /></div>
+    <div style="left:207px; top:379px; width:52px; height:70px;"><img id="h0" src="ros1pe1-q.png" style="left:-148px; top:-146px; color:#202591; visibility:hidden;" /></div>
+    <div style="left:177px; top:410px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#1F1D7F;" /></div>
+    <div style="left:158px; top:368px; width:56px; height:74px;"><img id="h1" src="ros1pe1-q.png" style="left:-214px; top:0px; color:#23218F; visibility:hidden;" /></div>
+    <div style="left:132px; top:391px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#23197D;" /></div>
+    <div style="left:112px; top:349px; width:65px; height:73px;"><img id="h2" src="ros1pe1-q.png" style="left:-144px; top:0px; color:#271C8D; visibility:hidden;" /></div>
+    <div style="left:92px; top:361px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#26167B;" /></div>
+    <div style="left:72px; top:322px; width:71px; height:71px;"><img id="h3" src="ros1pe1-q.png" style="left:0px; top:0px; color:#2B188B; visibility:hidden;" /></div>
+    <div style="left:62px; top:321px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#401679;" /></div>
+    <div style="left:43px; top:289px; width:73px; height:65px;"><img id="h4" src="ros1pe1-q.png" style="left:0px; top:-71px; color:#481888; visibility:hidden;" /></div>
+    <div style="left:43px; top:276px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#5A1676;" /></div>
+    <div style="left:23px; top:251px; width:74px; height:56px;"><img id="h5" src="ros1pe1-q.png" style="left:0px; top:-136px; color:#661885; visibility:hidden;" /></div>
+    <div style="left:37px; top:227px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#781753;" /></div>
+    <div style="left:17px; top:207px; width:70px; height:52px;"><img id="h6" src="ros1pe1-q.png" style="left:-200px; top:-148px; color:#871A5E; visibility:hidden;" /></div>
+    <div style="left:43px; top:177px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#882431;" /></div>
+    <div style="left:23px; top:158px; width:74px; height:56px;"><img id="h7" src="ros1pe1-q.png" style="left:-74px; top:-138px; color:#992937; visibility:hidden;" /></div>
+    <div style="left:62px; top:132px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#8C3C10;" /></div>
+    <div style="left:43px; top:112px; width:73px; height:65px;"><img id="h8" src="ros1pe1-q.png" style="left:-74px; top:-73px; color:#9E4412; visibility:hidden;" /></div>
+    <div style="left:92px; top:92px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#8C4A0C;" /></div>
+    <div style="left:72px; top:72px; width:71px; height:71px;"><img id="h9" src="ros1pe1-q.png" style="left:-72px; top:0px; color:#9E530D; visibility:hidden;" /></div>
+    <div style="left:132px; top:62px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#8C5808;" /></div>
+    <div style="left:112px; top:43px; width:65px; height:73px;"><img id="h10" src="ros1pe1-q.png" style="left:-148px; top:-73px; color:#9E6309; visibility:hidden;" /></div>
+    <div style="left:177px; top:43px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#8C600B;" /></div>
+    <div style="left:158px; top:23px; width:56px; height:74px;"><img id="h11" src="ros1pe1-q.png" style="left:-214px; top:-74px; color:#9E6C0C; visibility:hidden;" /></div>
+    <div style="left:227px; top:37px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#8C680D;" /></div>
+    <div style="left:207px; top:17px; width:52px; height:70px;"><img id="h12" src="ros1pe0-q.png" style="left:-148px; top:-146px; color:#9E750F; visibility:hidden;" /></div>
+    <div style="left:276px; top:43px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#8C600B;" /></div>
+    <div style="left:251px; top:23px; width:56px; height:74px;"><img id="h13" src="ros1pe0-q.png" style="left:-214px; top:0px; color:#9E6C0C; visibility:hidden;" /></div>
+    <div style="left:322px; top:62px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#8C5808;" /></div>
+    <div style="left:289px; top:43px; width:65px; height:73px;"><img id="h14" src="ros1pe0-q.png" style="left:-144px; top:0px; color:#9E6309; visibility:hidden;" /></div>
+    <div style="left:361px; top:92px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#8C4B0B;" /></div>
+    <div style="left:322px; top:72px; width:71px; height:71px;"><img id="h15" src="ros1pe0-q.png" style="left:0px; top:0px; color:#9E550C; visibility:hidden;" /></div>
+    <div style="left:391px; top:132px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#8C3F0D;" /></div>
+    <div style="left:349px; top:112px; width:73px; height:65px;"><img id="h16" src="ros1pe0-q.png" style="left:0px; top:-71px; color:#9E470F; visibility:hidden;" /></div>
+    <div style="left:410px; top:177px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#862713;" /></div>
+    <div style="left:368px; top:158px; width:74px; height:56px;"><img id="h17" src="ros1pe0-q.png" style="left:0px; top:-136px; color:#972C15; visibility:hidden;" /></div>
+    <div style="left:417px; top:227px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#7D1826;" /></div>
+    <div style="left:379px; top:207px; width:70px; height:52px;"><img id="h18" src="ros1pe0-q.png" style="left:-200px; top:-148px; color:#8D1B2B; visibility:hidden;" /></div>
+    <div style="left:410px; top:276px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#701347;" /></div>
+    <div style="left:368px; top:251px; width:74px; height:56px;"><img id="h19" src="ros1pe0-q.png" style="left:-74px; top:-138px; color:#7F1550; visibility:hidden;" /></div>
+    <div style="left:391px; top:321px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#59145E;" /></div>
+    <div style="left:349px; top:289px; width:73px; height:65px;"><img id="h20" src="ros1pe0-q.png" style="left:-74px; top:-73px; color:#64176A; visibility:hidden;" /></div>
+    <div style="left:361px; top:361px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#421676;" /></div>
+    <div style="left:322px; top:322px; width:71px; height:71px;"><img id="h21" src="ros1pe0-q.png" style="left:-72px; top:0px; color:#4A1885; visibility:hidden;" /></div>
+    <div style="left:322px; top:391px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#351979;" /></div>
+    <div style="left:289px; top:349px; width:65px; height:73px;"><img id="h22" src="ros1pe0-q.png" style="left:-148px; top:-73px; color:#3C1C89; visibility:hidden;" /></div>
+    <div style="left:276px; top:410px; width:12px; height:12px;"><img src="ros1dot-q.png" style="left:0px; top:0px; color:#291D7D;" /></div>
+    <div style="left:251px; top:368px; width:56px; height:74px;"><img id="h23" src="ros1pe0-q.png" style="left:-214px; top:-74px; color:#2E218D; visibility:hidden;" /></div>
+    <:statusIcons aod="true" style="#positionStyle{top:296px;left:218px;}" />
+  </div>
+</uiView>

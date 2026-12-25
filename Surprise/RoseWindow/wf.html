@@ -1,0 +1,300 @@
+<!-- WATCH FACE : ROSE WINDOW
+     Written by face.py: change that, not this file. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    // ---------- shared by the five faces (kit/common.js) ----------
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    var H24 = {SETTING_TIME_24H};
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    function show(id, on) { sty(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function put(id, x, y) {
+      sty(id, 'left', Math.round(x) + 'px');
+      sty(id, 'top', Math.round(y) + 'px');
+    }
+    // cell n of a strip of cells w wide; -1 for none
+    function cell(id, w, n) {
+      if (n >= 0) sty(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    // text s in windows pre0 .. pre(n-1), centred on mid by sliding the line's box
+    var CELL = {};
+    function makeCells(all) {
+      var i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells('0123456789,ADEFHIMNORSTUW');
+    function txt(pre, n, s, mid) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? CELL[s.substr(i, 1)] : null;
+        cell('#' + pre + i, 16, c == null ? -1 : c);
+      }
+      sty('#' + pre + 'box', 'left', Math.round(mid - s.length * 16 / 2) + 'px');
+    }
+    function thousands(n) {
+      var s = '' + n;
+      return n > 999 ? s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3) : s;
+    }
+    // ---------- a short animation: frame(0) .. frame(n), the last one being the face at rest ----------
+    var animT = null, animF = 0, animN = 0, animMs = 0;
+    function animStop() {
+      if (animT != null) clearTimeout(animT);
+      animT = null;
+    }
+    function animEnd() {
+      animStop();
+      animF = animN;
+      frame(animF);
+    }
+    function animTick() {
+      animT = null;
+      animF = animF + 1;
+      frame(animF);
+      if (animF < animN) animT = setTimeout(animTick, animMs);
+    }
+    function animGo(n, ms) {
+      animN = n;
+      animMs = ms;
+      if (typeof setTimeout != 'function' || typeof clearTimeout != 'function') { animF = n; frame(n); return; }
+      animStop();
+      animF = 0;
+      frame(0);
+      animT = setTimeout(animTick, ms);
+    }
+    // ---------- readings ----------
+    // H 0 to 23, M; HD, hd, MD, md the digits to show, HD -1 when there is none (9:41 in 12-hour time)
+    var H = -1, M = -1, HD = -1, hd = 0, MD = 0, md = 0, dateKey = '', DAY = '', DD = '', MON = '';
+    function onTime(t) {
+      var s, h, w;
+      if (!t) return;
+      s = formatValue(t, 'time HHmm');
+      h = +s.substr(0, 2);
+      M = +s.substr(2, 2);
+      H = h;
+      if (!H24) h = (h % 12) || 12;
+      HD = Math.floor(h / 10);
+      if (HD == 0 && !H24) HD = -1;
+      hd = h % 10;
+      MD = Math.floor(M / 10);
+      md = M % 10;
+      w = formatValue(t, 'time ddd');
+      DD = '' + +formatValue(t, 'time dd');
+      DAY = DAYS[w] || '';
+      MON = MONTHS[+formatValue(t, 'time MM') - 1];
+      setTime();
+      if (dateKey != DAY + DD + MON) {
+        dateKey = DAY + DD + MON;
+        setDate();
+      }
+    }
+    var STEPS = -1;
+    function onSteps(v) {
+      var n = Math.floor(+((v && v.value != null) ? v.value : v));
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      if (n == STEPS) return;
+      STEPS = n;
+      setSteps();
+    }
+    // ---------- this face ----------
+
+    // the light runs round the window and stops at the hour
+    var lit = -1, start = 0, woke = 1;
+    function light(h) {
+      if (h == lit) return;
+      if (lit >= 0) { show('#h' + lit + 'b', 0); show('#h' + lit + 'c', 0); show('#h' + lit + 'm', 0); }
+      lit = h;
+      show('#h' + h + 'b', 1); show('#h' + h + 'c', 1); show('#h' + h + 'm', 1);
+    }
+    function frame(n) {
+      light(n < animN ? (H + 48 - start + Math.round(start * (1 - (1 - n / animN) * (1 - n / animN)))) % 24 : H);
+    }
+    function sweep(far) {
+      start = far;
+      animGo(far, 60);
+    }
+    function setTime() {
+      cell('#nH', 40, HD);
+      cell('#nh', 40, hd);
+      cell('#nM', 40, MD);
+      cell('#nm', 40, md);
+      // 9:41 has one digit less: slide the time to keep it in the middle
+      sty('#time', 'left', (149 - (HD < 0 ? 19 : 0)) + 'px');
+      if (woke) sweep(10);
+      else if (animT == null) light(H);
+      woke = 0;
+    }
+    function setDate() { txt('d', 6, DAY + ' ' + DD, 233); }
+    // a flower for every 1,000 steps
+    function setSteps() {
+      var i, on;
+      txt('p', 6, thousands(STEPS), 233);
+      for (i = 0; i < 12; i++) {
+        on = STEPS >= 1000 * (i + 1);
+        show('#s' + i + 'l', on); show('#s' + i + 'r', on);
+      }
+    }
+
+  "
+  onActivate="
+
+    // time first, so that a failing request can't blank it
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    if (STEPS < 0) onSteps(0);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  "
+  onDeactivate="
+    animEnd();
+    woke = 1;
+    // nothing of the old time is left for the next wake
+    show('#nH', 0); show('#nh', 0); show('#nM', 0); show('#nm', 0);
+  ">
+
+  <import src="#c-helper" />
+
+  <div style="left:207px; top:3px; width:52px; height:70px;"><img src="ros1pe0-q.png" style="left:-148px; top:-146px; color:#753B11;" /><img id="h12b" src="ros1pe0-q.png" style="left:-148px; top:-146px; color:#F2B417; visibility:hidden;" /></div>
+  <div style="left:214px; top:11px; width:38px; height:56px;"><img src="ros1pe0-q.png" style="left:-208px; top:-299px; color:#DBA315;" /><img id="h12c" src="ros1pe0-q.png" style="left:-208px; top:-299px; color:#FFD670; visibility:hidden;" /></div>
+  <div style="left:223px; top:14px; width:20px; height:20px;"><img src="ros1pe0-q.png" style="left:-246px; top:-299px; color:#D19448;" /><img id="h12m" src="ros1pe0-q.png" style="left:-246px; top:-299px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:255px; top:10px; width:56px; height:74px;"><img src="ros1pe0-q.png" style="left:-214px; top:0px; color:#75460E;" /><img id="h13b" src="ros1pe0-q.png" style="left:-214px; top:0px; color:#F2A613; visibility:hidden;" /></div>
+  <div style="left:263px; top:18px; width:41px; height:58px;"><img src="ros1pe0-q.png" style="left:-166px; top:-258px; color:#DB9611;" /><img id="h13c" src="ros1pe0-q.png" style="left:-166px; top:-258px; color:#FFCD6D; visibility:hidden;" /></div>
+  <div style="left:278px; top:22px; width:19px; height:19px;"><img src="ros1pe0-q.png" style="left:-246px; top:-319px; color:#D1874B;" /><img id="h13m" src="ros1pe0-q.png" style="left:-246px; top:-319px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:296px; top:31px; width:65px; height:73px;"><img src="ros1pe0-q.png" style="left:-144px; top:0px; color:#754F0D;" /><img id="h14b" src="ros1pe0-q.png" style="left:-144px; top:0px; color:#F2980E; visibility:hidden;" /></div>
+  <div style="left:304px; top:38px; width:49px; height:58px;"><img src="ros1pe0-q.png" style="left:-200px; top:-200px; color:#DB890C;" /><img id="h14c" src="ros1pe0-q.png" style="left:-200px; top:-200px; color:#FFC46A; visibility:hidden;" /></div>
+  <div style="left:328px; top:42px; width:19px; height:20px;"><img src="ros1pe0-q.png" style="left:-118px; top:-306px; color:#CE744F;" /><img id="h14m" src="ros1pe0-q.png" style="left:-118px; top:-306px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:332px; top:63px; width:71px; height:71px;"><img src="ros1pe0-q.png" style="left:0px; top:0px; color:#75550F;" /><img id="h15b" src="ros1pe0-q.png" style="left:0px; top:0px; color:#F28213; visibility:hidden;" /></div>
+  <div style="left:341px; top:71px; width:54px; height:54px;"><img src="ros1pe0-q.png" style="left:0px; top:-192px; color:#DB7611;" /><img id="h15c" src="ros1pe0-q.png" style="left:0px; top:-192px; color:#FFB66D; visibility:hidden;" /></div>
+  <div style="left:371px; top:76px; width:19px; height:19px;"><img src="ros1pe0-q.png" style="left:-138px; top:-325px; color:#C85B55;" /><img id="h15m" src="ros1pe0-q.png" style="left:-138px; top:-325px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:362px; top:105px; width:73px; height:65px;"><img src="ros1pe0-q.png" style="left:0px; top:-71px; color:#75550F;" /><img id="h16b" src="ros1pe0-q.png" style="left:0px; top:-71px; color:#F26D17; visibility:hidden;" /></div>
+  <div style="left:370px; top:113px; width:58px; height:49px;"><img src="ros1pe0-q.png" style="left:-108px; top:-216px; color:#DB6215;" /><img id="h16c" src="ros1pe0-q.png" style="left:-108px; top:-216px; color:#FFA870; visibility:hidden;" /></div>
+  <div style="left:404px; top:119px; width:20px; height:19px;"><img src="ros1pe0-q.png" style="left:-138px; top:-306px; color:#BB5578;" /><img id="h16m" src="ros1pe0-q.png" style="left:-138px; top:-306px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:382px; top:155px; width:74px; height:56px;"><img src="ros1pe0-q.png" style="left:0px; top:-136px; color:#754F0D;" /><img id="h17b" src="ros1pe0-q.png" style="left:0px; top:-136px; color:#E84421; visibility:hidden;" /></div>
+  <div style="left:390px; top:162px; width:58px; height:41px;"><img src="ros1pe0-q.png" style="left:-208px; top:-258px; color:#D23D1E;" /><img id="h17c" src="ros1pe0-q.png" style="left:-208px; top:-258px; color:#F88D76; visibility:hidden;" /></div>
+  <div style="left:425px; top:169px; width:19px; height:19px;"><img src="ros1pe0-q.png" style="left:-98px; top:-326px; color:#A85395;" /><img id="h17m" src="ros1pe0-q.png" style="left:-98px; top:-326px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:393px; top:207px; width:70px; height:52px;"><img src="ros1pe0-q.png" style="left:-200px; top:-148px; color:#75460D;" /><img id="h18b" src="ros1pe0-q.png" style="left:-200px; top:-148px; color:#D82A42; visibility:hidden;" /></div>
+  <div style="left:399px; top:214px; width:56px; height:38px;"><img src="ros1pe0-q.png" style="left:-42px; top:-306px; color:#C4263C;" /><img id="h18c" src="ros1pe0-q.png" style="left:-42px; top:-306px; color:#EE7C8C; visibility:hidden;" /></div>
+  <div style="left:432px; top:223px; width:20px; height:20px;"><img src="ros1pe0-q.png" style="left:-98px; top:-306px; color:#8F54AD;" /><img id="h18m" src="ros1pe0-q.png" style="left:-98px; top:-306px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:382px; top:255px; width:74px; height:56px;"><img src="ros1pe0-q.png" style="left:-74px; top:-138px; color:#753D0F;" /><img id="h19b" src="ros1pe0-q.png" style="left:-74px; top:-138px; color:#C2217B; visibility:hidden;" /></div>
+  <div style="left:390px; top:263px; width:58px; height:41px;"><img src="ros1pe0-q.png" style="left:-108px; top:-265px; color:#B01E6F;" /><img id="h19c" src="ros1pe0-q.png" style="left:-108px; top:-265px; color:#E076B1; visibility:hidden;" /></div>
+  <div style="left:425px; top:278px; width:19px; height:19px;"><img src="ros1pe0-q.png" style="left:-118px; top:-326px; color:#7D57BC;" /><img id="h19m" src="ros1pe0-q.png" style="left:-118px; top:-326px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:362px; top:296px; width:73px; height:65px;"><img src="ros1pe0-q.png" style="left:-74px; top:-73px; color:#732E12;" /><img id="h20b" src="ros1pe0-q.png" style="left:-74px; top:-73px; color:#9A23A3; visibility:hidden;" /></div>
+  <div style="left:370px; top:304px; width:58px; height:49px;"><img src="ros1pe0-q.png" style="left:0px; top:-248px; color:#8B2094;" /><img id="h20c" src="ros1pe0-q.png" style="left:0px; top:-248px; color:#C578CB; visibility:hidden;" /></div>
+  <div style="left:404px; top:328px; width:20px; height:19px;"><img src="ros1pe0-q.png" style="left:-158px; top:-316px; color:#705BBF;" /><img id="h20m" src="ros1pe0-q.png" style="left:-158px; top:-316px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:332px; top:332px; width:71px; height:71px;"><img src="ros1pe0-q.png" style="left:-72px; top:0px; color:#6E1B17;" /><img id="h21b" src="ros1pe0-q.png" style="left:-72px; top:0px; color:#7226CC; visibility:hidden;" /></div>
+  <div style="left:341px; top:341px; width:54px; height:54px;"><img src="ros1pe0-q.png" style="left:-54px; top:-194px; color:#6722B8;" /><img id="h21c" src="ros1pe0-q.png" style="left:-54px; top:-194px; color:#AB79E6; visibility:hidden;" /></div>
+  <div style="left:371px; top:371px; width:19px; height:19px;"><img src="ros1pe0-q.png" style="left:-158px; top:-335px; color:#635FC3;" /><img id="h21m" src="ros1pe0-q.png" style="left:-158px; top:-335px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:296px; top:362px; width:65px; height:73px;"><img src="ros1pe0-q.png" style="left:-148px; top:-73px; color:#641731;" /><img id="h22b" src="ros1pe0-q.png" style="left:-148px; top:-73px; color:#5C2CD2; visibility:hidden;" /></div>
+  <div style="left:304px; top:370px; width:49px; height:58px;"><img src="ros1pe0-q.png" style="left:-58px; top:-248px; color:#5328BE;" /><img id="h22c" src="ros1pe0-q.png" style="left:-58px; top:-248px; color:#9D7DEA; visibility:hidden;" /></div>
+  <div style="left:328px; top:404px; width:19px; height:20px;"><img src="ros1pe0-q.png" style="left:-178px; top:-316px; color:#5E5FC4;" /><img id="h22m" src="ros1pe0-q.png" style="left:-178px; top:-316px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:255px; top:382px; width:56px; height:74px;"><img src="ros1pe0-q.png" style="left:-214px; top:-74px; color:#561547;" /><img id="h23b" src="ros1pe0-q.png" style="left:-214px; top:-74px; color:#4632D8; visibility:hidden;" /></div>
+  <div style="left:263px; top:390px; width:41px; height:58px;"><img src="ros1pe0-q.png" style="left:0px; top:-297px; color:#402DC4;" /><img id="h23c" src="ros1pe0-q.png" style="left:0px; top:-297px; color:#8F81EE; visibility:hidden;" /></div>
+  <div style="left:278px; top:425px; width:19px; height:19px;"><img src="ros1pe0-q.png" style="left:-178px; top:-336px; color:#615BC2;" /><img id="h23m" src="ros1pe0-q.png" style="left:-178px; top:-336px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:207px; top:393px; width:52px; height:70px;"><img src="ros1pe1-q.png" style="left:-148px; top:-146px; color:#43165A;" /><img id="h0b" src="ros1pe1-q.png" style="left:-148px; top:-146px; color:#3139DF; visibility:hidden;" /></div>
+  <div style="left:214px; top:399px; width:38px; height:56px;"><img src="ros1pe1-q.png" style="left:-208px; top:-299px; color:#2C33CA;" /><img id="h0c" src="ros1pe1-q.png" style="left:-208px; top:-299px; color:#8186F2; visibility:hidden;" /></div>
+  <div style="left:223px; top:432px; width:20px; height:20px;"><img src="ros1pe1-q.png" style="left:-246px; top:-299px; color:#6557C0;" /><img id="h0m" src="ros1pe1-q.png" style="left:-246px; top:-299px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:155px; top:382px; width:56px; height:74px;"><img src="ros1pe1-q.png" style="left:-214px; top:0px; color:#351865;" /><img id="h1b" src="ros1pe1-q.png" style="left:-214px; top:0px; color:#3732DC; visibility:hidden;" /></div>
+  <div style="left:162px; top:390px; width:41px; height:58px;"><img src="ros1pe1-q.png" style="left:-166px; top:-258px; color:#312DC7;" /><img id="h1c" src="ros1pe1-q.png" style="left:-166px; top:-258px; color:#8481F0; visibility:hidden;" /></div>
+  <div style="left:169px; top:425px; width:19px; height:19px;"><img src="ros1pe1-q.png" style="left:-246px; top:-319px; color:#7455BE;" /><img id="h1m" src="ros1pe1-q.png" style="left:-246px; top:-319px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:105px; top:362px; width:65px; height:73px;"><img src="ros1pe1-q.png" style="left:-144px; top:0px; color:#2B1B68;" /><img id="h2b" src="ros1pe1-q.png" style="left:-144px; top:0px; color:#3C2CD8; visibility:hidden;" /></div>
+  <div style="left:113px; top:370px; width:49px; height:58px;"><img src="ros1pe1-q.png" style="left:-200px; top:-200px; color:#3728C4;" /><img id="h2c" src="ros1pe1-q.png" style="left:-200px; top:-200px; color:#887DEE; visibility:hidden;" /></div>
+  <div style="left:119px; top:404px; width:19px; height:20px;"><img src="ros1pe1-q.png" style="left:-118px; top:-306px; color:#8F55BB;" /><img id="h2m" src="ros1pe1-q.png" style="left:-118px; top:-306px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:63px; top:332px; width:71px; height:71px;"><img src="ros1pe1-q.png" style="left:0px; top:0px; color:#211E6B;" /><img id="h3b" src="ros1pe1-q.png" style="left:0px; top:0px; color:#4226D5; visibility:hidden;" /></div>
+  <div style="left:71px; top:341px; width:54px; height:54px;"><img src="ros1pe1-q.png" style="left:0px; top:-192px; color:#3C22C1;" /><img id="h3c" src="ros1pe1-q.png" style="left:0px; top:-192px; color:#8C79EC; visibility:hidden;" /></div>
+  <div style="left:76px; top:371px; width:19px; height:19px;"><img src="ros1pe1-q.png" style="left:-138px; top:-325px; color:#AC56A7;" /><img id="h3m" src="ros1pe1-q.png" style="left:-138px; top:-325px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:31px; top:296px; width:73px; height:65px;"><img src="ros1pe1-q.png" style="left:0px; top:-71px; color:#1D1E6B;" /><img id="h4b" src="ros1pe1-q.png" style="left:0px; top:-71px; color:#6F26D1; visibility:hidden;" /></div>
+  <div style="left:38px; top:304px; width:58px; height:49px;"><img src="ros1pe1-q.png" style="left:-108px; top:-216px; color:#6522BD;" /><img id="h4c" src="ros1pe1-q.png" style="left:-108px; top:-216px; color:#A979E9; visibility:hidden;" /></div>
+  <div style="left:42px; top:328px; width:20px; height:19px;"><img src="ros1pe1-q.png" style="left:-138px; top:-306px; color:#CB5883;" /><img id="h4m" src="ros1pe1-q.png" style="left:-138px; top:-306px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:10px; top:255px; width:74px; height:56px;"><img src="ros1pe1-q.png" style="left:0px; top:-136px; color:#201B6A;" /><img id="h5b" src="ros1pe1-q.png" style="left:0px; top:-136px; color:#9C26CC; visibility:hidden;" /></div>
+  <div style="left:18px; top:263px; width:58px; height:41px;"><img src="ros1pe1-q.png" style="left:-208px; top:-258px; color:#8D22B8;" /><img id="h5c" src="ros1pe1-q.png" style="left:-208px; top:-258px; color:#C779E6; visibility:hidden;" /></div>
+  <div style="left:22px; top:278px; width:19px; height:19px;"><img src="ros1pe1-q.png" style="left:-98px; top:-326px; color:#CF7161;" /><img id="h5m" src="ros1pe1-q.png" style="left:-98px; top:-326px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:3px; top:207px; width:70px; height:52px;"><img src="ros1pe1-q.png" style="left:-200px; top:-148px; color:#231868;" /><img id="h6b" src="ros1pe1-q.png" style="left:-200px; top:-148px; color:#CF2990; visibility:hidden;" /></div>
+  <div style="left:11px; top:214px; width:56px; height:38px;"><img src="ros1pe1-q.png" style="left:-42px; top:-306px; color:#BB2582;" /><img id="h6c" src="ros1pe1-q.png" style="left:-42px; top:-306px; color:#E87BBE; visibility:hidden;" /></div>
+  <div style="left:14px; top:223px; width:20px; height:20px;"><img src="ros1pe1-q.png" style="left:-98px; top:-306px; color:#D1854D;" /><img id="h6m" src="ros1pe1-q.png" style="left:-98px; top:-306px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:10px; top:155px; width:74px; height:56px;"><img src="ros1pe1-q.png" style="left:-74px; top:-138px; color:#2E1767;" /><img id="h7b" src="ros1pe1-q.png" style="left:-74px; top:-138px; color:#EB3F55; visibility:hidden;" /></div>
+  <div style="left:18px; top:162px; width:58px; height:41px;"><img src="ros1pe1-q.png" style="left:-108px; top:-265px; color:#D5394D;" /><img id="h7c" src="ros1pe1-q.png" style="left:-108px; top:-265px; color:#FA8A98; visibility:hidden;" /></div>
+  <div style="left:22px; top:169px; width:19px; height:19px;"><img src="ros1pe1-q.png" style="left:-118px; top:-326px; color:#D19349;" /><img id="h7m" src="ros1pe1-q.png" style="left:-118px; top:-326px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:31px; top:105px; width:73px; height:65px;"><img src="ros1pe1-q.png" style="left:-74px; top:-73px; color:#431764;" /><img id="h8b" src="ros1pe1-q.png" style="left:-74px; top:-73px; color:#F2681C; visibility:hidden;" /></div>
+  <div style="left:38px; top:113px; width:58px; height:49px;"><img src="ros1pe1-q.png" style="left:0px; top:-248px; color:#DB5E19;" /><img id="h8c" src="ros1pe1-q.png" style="left:0px; top:-248px; color:#FFA573; visibility:hidden;" /></div>
+  <div style="left:42px; top:119px; width:20px; height:19px;"><img src="ros1pe1-q.png" style="left:-158px; top:-316px; color:#D19E48;" /><img id="h8m" src="ros1pe1-q.png" style="left:-158px; top:-316px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:63px; top:63px; width:71px; height:71px;"><img src="ros1pe1-q.png" style="left:-72px; top:0px; color:#591855;" /><img id="h9b" src="ros1pe1-q.png" style="left:-72px; top:0px; color:#F28015; visibility:hidden;" /></div>
+  <div style="left:71px; top:71px; width:54px; height:54px;"><img src="ros1pe1-q.png" style="left:-54px; top:-194px; color:#DB7413;" /><img id="h9c" src="ros1pe1-q.png" style="left:-54px; top:-194px; color:#FFB46E; visibility:hidden;" /></div>
+  <div style="left:76px; top:76px; width:19px; height:19px;"><img src="ros1pe1-q.png" style="left:-158px; top:-335px; color:#D1A74B;" /><img id="h9m" src="ros1pe1-q.png" style="left:-158px; top:-335px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:105px; top:31px; width:65px; height:73px;"><img src="ros1pe1-q.png" style="left:-148px; top:-73px; color:#70193A;" /><img id="h10b" src="ros1pe1-q.png" style="left:-148px; top:-73px; color:#F2980E; visibility:hidden;" /></div>
+  <div style="left:113px; top:38px; width:49px; height:58px;"><img src="ros1pe1-q.png" style="left:-58px; top:-248px; color:#DB890C;" /><img id="h10c" src="ros1pe1-q.png" style="left:-58px; top:-248px; color:#FFC46A; visibility:hidden;" /></div>
+  <div style="left:119px; top:42px; width:19px; height:20px;"><img src="ros1pe1-q.png" style="left:-178px; top:-316px; color:#D1A74B;" /><img id="h10m" src="ros1pe1-q.png" style="left:-178px; top:-316px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:155px; top:10px; width:56px; height:74px;"><img src="ros1pe1-q.png" style="left:-214px; top:-74px; color:#732C20;" /><img id="h11b" src="ros1pe1-q.png" style="left:-214px; top:-74px; color:#F2A613; visibility:hidden;" /></div>
+  <div style="left:162px; top:18px; width:41px; height:58px;"><img src="ros1pe1-q.png" style="left:0px; top:-297px; color:#DB9611;" /><img id="h11c" src="ros1pe1-q.png" style="left:0px; top:-297px; color:#FFCD6D; visibility:hidden;" /></div>
+  <div style="left:169px; top:22px; width:19px; height:19px;"><img src="ros1pe1-q.png" style="left:-178px; top:-336px; color:#D19E48;" /><img id="h11m" src="ros1pe1-q.png" style="left:-178px; top:-336px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:77px; top:77px; width:312px; height:312px;"><img src="ros1grnd-q.png" style="left:0px; top:0px; color:#14449C;" /></div>
+  <div style="left:247px; top:87px; width:39px; height:39px;"><img src="ros1flow-q.png" style="left:0px; top:-552px; color:#0F6350;" /><img id="s0l" src="ros1flow-q.png" style="left:0px; top:-552px; color:#25E0A0; visibility:hidden;" /></div>
+  <div style="left:261px; top:101px; width:11px; height:11px;"><img src="ros1flow-q.png" style="left:-34px; top:-864px; color:#FFD94A;" /></div>
+  <div style="left:244px; top:83px; width:46px; height:46px;"><img src="ros1flow-q.png" style="left:0px; top:0px; color:#4A1030;" /><img id="s0r" src="ros1flow-q.png" style="left:0px; top:0px; color:#E0205A; visibility:hidden;" /></div>
+  <div style="left:309px; top:124px; width:33px; height:33px;"><img src="ros1flow-q.png" style="left:0px; top:-864px; color:#0F6350;" /><img id="s1l" src="ros1flow-q.png" style="left:0px; top:-864px; color:#25E0A0; visibility:hidden;" /></div>
+  <div style="left:320px; top:135px; width:11px; height:11px;"><img src="ros1flow-q.png" style="left:-34px; top:-875px; color:#FFD94A;" /></div>
+  <div style="left:303px; top:117px; width:46px; height:46px;"><img src="ros1flow-q.png" style="left:0px; top:-46px; color:#4A1030;" /><img id="s1r" src="ros1flow-q.png" style="left:0px; top:-46px; color:#E0205A; visibility:hidden;" /></div>
+  <div style="left:340px; top:180px; width:39px; height:39px;"><img src="ros1flow-q.png" style="left:0px; top:-591px; color:#0F6350;" /><img id="s2l" src="ros1flow-q.png" style="left:0px; top:-591px; color:#25E0A0; visibility:hidden;" /></div>
+  <div style="left:354px; top:194px; width:11px; height:11px;"><img src="ros1flow-q.png" style="left:-34px; top:-886px; color:#FFD94A;" /></div>
+  <div style="left:337px; top:176px; width:46px; height:46px;"><img src="ros1flow-q.png" style="left:0px; top:-92px; color:#4A1030;" /><img id="s2r" src="ros1flow-q.png" style="left:0px; top:-92px; color:#E0205A; visibility:hidden;" /></div>
+  <div style="left:340px; top:247px; width:39px; height:39px;"><img src="ros1flow-q.png" style="left:0px; top:-630px; color:#0F6350;" /><img id="s3l" src="ros1flow-q.png" style="left:0px; top:-630px; color:#25E0A0; visibility:hidden;" /></div>
+  <div style="left:354px; top:261px; width:11px; height:11px;"><img src="ros1flow-q.png" style="left:-34px; top:-897px; color:#FFD94A;" /></div>
+  <div style="left:337px; top:244px; width:46px; height:46px;"><img src="ros1flow-q.png" style="left:0px; top:-138px; color:#4A1030;" /><img id="s3r" src="ros1flow-q.png" style="left:0px; top:-138px; color:#E0205A; visibility:hidden;" /></div>
+  <div style="left:309px; top:309px; width:33px; height:33px;"><img src="ros1flow-q.png" style="left:0px; top:-897px; color:#0F6350;" /><img id="s4l" src="ros1flow-q.png" style="left:0px; top:-897px; color:#25E0A0; visibility:hidden;" /></div>
+  <div style="left:320px; top:320px; width:11px; height:11px;"><img src="ros1flow-q.png" style="left:-34px; top:-908px; color:#FFD94A;" /></div>
+  <div style="left:303px; top:303px; width:46px; height:46px;"><img src="ros1flow-q.png" style="left:0px; top:-184px; color:#4A1030;" /><img id="s4r" src="ros1flow-q.png" style="left:0px; top:-184px; color:#E0205A; visibility:hidden;" /></div>
+  <div style="left:247px; top:340px; width:39px; height:39px;"><img src="ros1flow-q.png" style="left:0px; top:-669px; color:#0F6350;" /><img id="s5l" src="ros1flow-q.png" style="left:0px; top:-669px; color:#25E0A0; visibility:hidden;" /></div>
+  <div style="left:261px; top:354px; width:11px; height:11px;"><img src="ros1flow-q.png" style="left:-34px; top:-919px; color:#FFD94A;" /></div>
+  <div style="left:244px; top:337px; width:46px; height:46px;"><img src="ros1flow-q.png" style="left:0px; top:-230px; color:#4A1030;" /><img id="s5r" src="ros1flow-q.png" style="left:0px; top:-230px; color:#E0205A; visibility:hidden;" /></div>
+  <div style="left:180px; top:340px; width:39px; height:39px;"><img src="ros1flow-q.png" style="left:0px; top:-708px; color:#0F6350;" /><img id="s6l" src="ros1flow-q.png" style="left:0px; top:-708px; color:#25E0A0; visibility:hidden;" /></div>
+  <div style="left:194px; top:354px; width:11px; height:11px;"><img src="ros1flow-q.png" style="left:-34px; top:-930px; color:#FFD94A;" /></div>
+  <div style="left:176px; top:337px; width:46px; height:46px;"><img src="ros1flow-q.png" style="left:0px; top:-276px; color:#4A1030;" /><img id="s6r" src="ros1flow-q.png" style="left:0px; top:-276px; color:#E0205A; visibility:hidden;" /></div>
+  <div style="left:124px; top:309px; width:33px; height:33px;"><img src="ros1flow-q.png" style="left:0px; top:-930px; color:#0F6350;" /><img id="s7l" src="ros1flow-q.png" style="left:0px; top:-930px; color:#25E0A0; visibility:hidden;" /></div>
+  <div style="left:135px; top:320px; width:11px; height:11px;"><img src="ros1flow-q.png" style="left:-34px; top:-941px; color:#FFD94A;" /></div>
+  <div style="left:117px; top:303px; width:46px; height:46px;"><img src="ros1flow-q.png" style="left:0px; top:-322px; color:#4A1030;" /><img id="s7r" src="ros1flow-q.png" style="left:0px; top:-322px; color:#E0205A; visibility:hidden;" /></div>
+  <div style="left:87px; top:247px; width:39px; height:39px;"><img src="ros1flow-q.png" style="left:0px; top:-747px; color:#0F6350;" /><img id="s8l" src="ros1flow-q.png" style="left:0px; top:-747px; color:#25E0A0; visibility:hidden;" /></div>
+  <div style="left:101px; top:261px; width:11px; height:11px;"><img src="ros1flow-q.png" style="left:-34px; top:-952px; color:#FFD94A;" /></div>
+  <div style="left:83px; top:244px; width:46px; height:46px;"><img src="ros1flow-q.png" style="left:0px; top:-368px; color:#4A1030;" /><img id="s8r" src="ros1flow-q.png" style="left:0px; top:-368px; color:#E0205A; visibility:hidden;" /></div>
+  <div style="left:87px; top:180px; width:39px; height:39px;"><img src="ros1flow-q.png" style="left:0px; top:-786px; color:#0F6350;" /><img id="s9l" src="ros1flow-q.png" style="left:0px; top:-786px; color:#25E0A0; visibility:hidden;" /></div>
+  <div style="left:101px; top:194px; width:11px; height:11px;"><img src="ros1flow-q.png" style="left:-34px; top:-963px; color:#FFD94A;" /></div>
+  <div style="left:83px; top:176px; width:46px; height:46px;"><img src="ros1flow-q.png" style="left:0px; top:-414px; color:#4A1030;" /><img id="s9r" src="ros1flow-q.png" style="left:0px; top:-414px; color:#E0205A; visibility:hidden;" /></div>
+  <div style="left:124px; top:124px; width:33px; height:33px;"><img src="ros1flow-q.png" style="left:0px; top:-963px; color:#0F6350;" /><img id="s10l" src="ros1flow-q.png" style="left:0px; top:-963px; color:#25E0A0; visibility:hidden;" /></div>
+  <div style="left:135px; top:135px; width:11px; height:11px;"><img src="ros1flow-q.png" style="left:-34px; top:-974px; color:#FFD94A;" /></div>
+  <div style="left:117px; top:117px; width:46px; height:46px;"><img src="ros1flow-q.png" style="left:0px; top:-460px; color:#4A1030;" /><img id="s10r" src="ros1flow-q.png" style="left:0px; top:-460px; color:#E0205A; visibility:hidden;" /></div>
+  <div style="left:180px; top:87px; width:39px; height:39px;"><img src="ros1flow-q.png" style="left:0px; top:-825px; color:#0F6350;" /><img id="s11l" src="ros1flow-q.png" style="left:0px; top:-825px; color:#25E0A0; visibility:hidden;" /></div>
+  <div style="left:194px; top:101px; width:11px; height:11px;"><img src="ros1flow-q.png" style="left:-34px; top:-985px; color:#FFD94A;" /></div>
+  <div style="left:176px; top:83px; width:46px; height:46px;"><img src="ros1flow-q.png" style="left:0px; top:-506px; color:#4A1030;" /><img id="s11r" src="ros1flow-q.png" style="left:0px; top:-506px; color:#E0205A; visibility:hidden;" /></div>
+  <div id="time" style="left:149px; top:197px; width:170px; height:72px;">
+    <div style="left:0px; top:0px; width:40px; height:72px;"><img id="nH" src="ros1num-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:38px; top:0px; width:40px; height:72px;"><img id="nh" src="ros1num-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:90px; top:0px; width:40px; height:72px;"><img id="nM" src="ros1num-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:128px; top:0px; width:40px; height:72px;"><img id="nm" src="ros1num-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:64px; top:0px; width:40px; height:72px;"><img src="ros1num-q.png" style="left:-400px; top:0px; color:#FFC83A;" /></div>
+  </div>
+  <div id="dbox" style="left:185px; top:168px; width:96px; height:27px;">
+    <div style="left:0px; top:0px; width:16px; height:27px;"><img id="d0" src="ros1txt-q.png" style="left:0px; top:0px; color:#FFC83A; visibility:hidden;" /></div>
+    <div style="left:16px; top:0px; width:16px; height:27px;"><img id="d1" src="ros1txt-q.png" style="left:0px; top:0px; color:#FFC83A; visibility:hidden;" /></div>
+    <div style="left:32px; top:0px; width:16px; height:27px;"><img id="d2" src="ros1txt-q.png" style="left:0px; top:0px; color:#FFC83A; visibility:hidden;" /></div>
+    <div style="left:48px; top:0px; width:16px; height:27px;"><img id="d3" src="ros1txt-q.png" style="left:0px; top:0px; color:#FFC83A; visibility:hidden;" /></div>
+    <div style="left:64px; top:0px; width:16px; height:27px;"><img id="d4" src="ros1txt-q.png" style="left:0px; top:0px; color:#FFC83A; visibility:hidden;" /></div>
+    <div style="left:80px; top:0px; width:16px; height:27px;"><img id="d5" src="ros1txt-q.png" style="left:0px; top:0px; color:#FFC83A; visibility:hidden;" /></div>
+  </div>
+  <div id="pbox" style="left:185px; top:274px; width:96px; height:27px;">
+    <div style="left:0px; top:0px; width:16px; height:27px;"><img id="p0" src="ros1txt-q.png" style="left:0px; top:0px; color:#25E0A0; visibility:hidden;" /></div>
+    <div style="left:16px; top:0px; width:16px; height:27px;"><img id="p1" src="ros1txt-q.png" style="left:0px; top:0px; color:#25E0A0; visibility:hidden;" /></div>
+    <div style="left:32px; top:0px; width:16px; height:27px;"><img id="p2" src="ros1txt-q.png" style="left:0px; top:0px; color:#25E0A0; visibility:hidden;" /></div>
+    <div style="left:48px; top:0px; width:16px; height:27px;"><img id="p3" src="ros1txt-q.png" style="left:0px; top:0px; color:#25E0A0; visibility:hidden;" /></div>
+    <div style="left:64px; top:0px; width:16px; height:27px;"><img id="p4" src="ros1txt-q.png" style="left:0px; top:0px; color:#25E0A0; visibility:hidden;" /></div>
+    <div style="left:80px; top:0px; width:16px; height:27px;"><img id="p5" src="ros1txt-q.png" style="left:0px; top:0px; color:#25E0A0; visibility:hidden;" /></div>
+  </div>
+  <div style="left:60px; top:60px; width:346px; height:346px;" onTap="sweep(24);"></div>
+
+  <:statusIcons style="#positionStyle{top:302px;left:218px;}" />
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>

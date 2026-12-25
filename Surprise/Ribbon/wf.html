@@ -1,0 +1,185 @@
+<!-- WATCH FACE : RIBBON
+     Written by face.py: change that, not this file. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    // ---------- shared by the five faces (kit/common.js) ----------
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    var H24 = {SETTING_TIME_24H};
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    function show(id, on) { sty(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function put(id, x, y) {
+      sty(id, 'left', Math.round(x) + 'px');
+      sty(id, 'top', Math.round(y) + 'px');
+    }
+    // cell n of a strip of cells w wide; -1 for none
+    function cell(id, w, n) {
+      if (n >= 0) sty(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    // text s in windows pre0 .. pre(n-1), centred on mid by sliding the line's box
+    var CELL = {};
+    function makeCells(all) {
+      var i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells('0123456789,ADEFHIMNORSTUW');
+    function txt(pre, n, s, mid) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? CELL[s.substr(i, 1)] : null;
+        cell('#' + pre + i, 17, c == null ? -1 : c);
+      }
+      sty('#' + pre + 'box', 'left', Math.round(mid - s.length * 17 / 2) + 'px');
+    }
+    function thousands(n) {
+      var s = '' + n;
+      return n > 999 ? s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3) : s;
+    }
+    // ---------- a short animation: frame(0) .. frame(n), the last one being the face at rest ----------
+    var animT = null, animF = 0, animN = 0, animMs = 0;
+    function animStop() {
+      if (animT != null) clearTimeout(animT);
+      animT = null;
+    }
+    function animEnd() {
+      animStop();
+      animF = animN;
+      frame(animF);
+    }
+    function animTick() {
+      animT = null;
+      animF = animF + 1;
+      frame(animF);
+      if (animF < animN) animT = setTimeout(animTick, animMs);
+    }
+    function animGo(n, ms) {
+      animN = n;
+      animMs = ms;
+      if (typeof setTimeout != 'function' || typeof clearTimeout != 'function') { animF = n; frame(n); return; }
+      animStop();
+      animF = 0;
+      frame(0);
+      animT = setTimeout(animTick, ms);
+    }
+    // ---------- readings ----------
+    // H 0 to 23, M; HD, hd, MD, md the digits to show, HD -1 when there is none (9:41 in 12-hour time)
+    var H = -1, M = -1, HD = -1, hd = 0, MD = 0, md = 0, dateKey = '', DAY = '', DD = '', MON = '';
+    function onTime(t) {
+      var s, h, w;
+      if (!t) return;
+      s = formatValue(t, 'time HHmm');
+      h = +s.substr(0, 2);
+      M = +s.substr(2, 2);
+      H = h;
+      if (!H24) h = (h % 12) || 12;
+      HD = Math.floor(h / 10);
+      if (HD == 0 && !H24) HD = -1;
+      hd = h % 10;
+      MD = Math.floor(M / 10);
+      md = M % 10;
+      w = formatValue(t, 'time ddd');
+      DD = '' + +formatValue(t, 'time dd');
+      DAY = DAYS[w] || '';
+      MON = MONTHS[+formatValue(t, 'time MM') - 1];
+      setTime();
+      if (dateKey != DAY + DD + MON) {
+        dateKey = DAY + DD + MON;
+        setDate();
+      }
+    }
+    var STEPS = -1;
+    function onSteps(v) {
+      var n = Math.floor(+((v && v.value != null) ? v.value : v));
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      if (n == STEPS) return;
+      STEPS = n;
+      setSteps();
+    }
+    // ---------- this face ----------
+
+    // a digit is four stripes, one window each, that move together; they come in one after another
+    var IDS = ['H', 'h', 'M', 'm'], now = [-1, -1, -1, -1], from = [0, 0, 0, 0], woke = 1;
+    function stripe(i, k, n) { cell('#n' + IDS[i] + (k || ''), 158, n); }
+    function frame(n) {
+      var i, k;
+      for (i = 0; i < 4; i++) for (k = 0; k < 4; k++) stripe(i, k, k == 3 || n > from[i] + 5 - k ? now[i] : -1);
+    }
+    // the outer stripe is there at once, so that the time can be read from the first moment
+    function unroll() {
+      from = [-3, -2, -1, 0];
+      animGo(6, 70);
+    }
+    function setTime() {
+      var d = [HD, hd, MD, md], i, c = 0;
+      for (i = 3; i >= 0; i--) {
+        // a new digit unrolls; the others stay as they are
+        from[i] = d[i] == now[i] ? -9 : -3;
+        now[i] = d[i];
+      }
+      // 9:41 has one digit less: the hour goes to the middle
+      sty('#bh', 'left', (HD < 0 ? 154 : 236) + 'px');
+      if (woke) unroll();
+      else animGo(4, 70);
+      woke = 0;
+    }
+    // the date and the steps in one line, centred together
+    function line() {
+      var d = DAY + ' ' + DD, p = thousands(STEPS < 0 ? 0 : STEPS), a = d.length, b = p.length, x = 233 - (a + b) * 17 / 2 - 11;
+      txt('d', 6, d, x + a * 17 / 2);
+      txt('p', 6, p, x + 22 + (a + b / 2) * 17);
+    }
+    function setDate() { line(); }
+    function setSteps() { if (H >= 0) line(); }
+
+  "
+  onActivate="
+
+    // time first, so that a failing request can't blank it
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    if (STEPS < 0) onSteps(0);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  "
+  onDeactivate="
+    animEnd();
+    var i, k;
+    woke = 1;
+    for (i = 0; i < 4; i++) for (k = 0; k < 4; k++) stripe(i, k, -1);
+  ">
+
+  <import src="#c-helper" />
+
+  <div id="bH" style="left:72px; top:61px; width:158px; height:157px;"><img id="nH" src="rib1s0-q.png" style="left:0px; top:0px; color:#FFD9A0; visibility:hidden;" /><img id="nH1" src="rib1s1-q.png" style="left:0px; top:0px; color:#FFB400; visibility:hidden;" /><img id="nH2" src="rib1s2-q.png" style="left:0px; top:0px; color:#FF6A13; visibility:hidden;" /><img id="nH3" src="rib1s3-q.png" style="left:0px; top:0px; color:#E0263C; visibility:hidden;" /></div>
+  <div id="bh" style="left:236px; top:61px; width:158px; height:157px;"><img id="nh" src="rib1s0-q.png" style="left:0px; top:0px; color:#FFD9A0; visibility:hidden;" /><img id="nh1" src="rib1s1-q.png" style="left:0px; top:0px; color:#FFB400; visibility:hidden;" /><img id="nh2" src="rib1s2-q.png" style="left:0px; top:0px; color:#FF6A13; visibility:hidden;" /><img id="nh3" src="rib1s3-q.png" style="left:0px; top:0px; color:#E0263C; visibility:hidden;" /></div>
+  <div id="bM" style="left:72px; top:248px; width:158px; height:157px;"><img id="nM" src="rib1s0-q.png" style="left:0px; top:0px; color:#D6F5E3; visibility:hidden;" /><img id="nM1" src="rib1s1-q.png" style="left:0px; top:0px; color:#2FD6B5; visibility:hidden;" /><img id="nM2" src="rib1s2-q.png" style="left:0px; top:0px; color:#1E8FEA; visibility:hidden;" /><img id="nM3" src="rib1s3-q.png" style="left:0px; top:0px; color:#5A48E0; visibility:hidden;" /></div>
+  <div id="bm" style="left:236px; top:248px; width:158px; height:157px;"><img id="nm" src="rib1s0-q.png" style="left:0px; top:0px; color:#D6F5E3; visibility:hidden;" /><img id="nm1" src="rib1s1-q.png" style="left:0px; top:0px; color:#2FD6B5; visibility:hidden;" /><img id="nm2" src="rib1s2-q.png" style="left:0px; top:0px; color:#1E8FEA; visibility:hidden;" /><img id="nm3" src="rib1s3-q.png" style="left:0px; top:0px; color:#5A48E0; visibility:hidden;" /></div>
+  <div id="dbox" style="left:119px; top:222px; width:102px; height:27px;">
+    <div style="left:0px; top:0px; width:17px; height:27px;"><img id="d0" src="rib1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:17px; top:0px; width:17px; height:27px;"><img id="d1" src="rib1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:34px; top:0px; width:17px; height:27px;"><img id="d2" src="rib1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:51px; top:0px; width:17px; height:27px;"><img id="d3" src="rib1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:68px; top:0px; width:17px; height:27px;"><img id="d4" src="rib1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:85px; top:0px; width:17px; height:27px;"><img id="d5" src="rib1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+  </div>
+  <div id="pbox" style="left:245px; top:222px; width:102px; height:27px;">
+    <div style="left:0px; top:0px; width:17px; height:27px;"><img id="p0" src="rib1txt-q.png" style="left:0px; top:0px; color:#FFB400; visibility:hidden;" /></div>
+    <div style="left:17px; top:0px; width:17px; height:27px;"><img id="p1" src="rib1txt-q.png" style="left:0px; top:0px; color:#FFB400; visibility:hidden;" /></div>
+    <div style="left:34px; top:0px; width:17px; height:27px;"><img id="p2" src="rib1txt-q.png" style="left:0px; top:0px; color:#FFB400; visibility:hidden;" /></div>
+    <div style="left:51px; top:0px; width:17px; height:27px;"><img id="p3" src="rib1txt-q.png" style="left:0px; top:0px; color:#FFB400; visibility:hidden;" /></div>
+    <div style="left:68px; top:0px; width:17px; height:27px;"><img id="p4" src="rib1txt-q.png" style="left:0px; top:0px; color:#FFB400; visibility:hidden;" /></div>
+    <div style="left:85px; top:0px; width:17px; height:27px;"><img id="p5" src="rib1txt-q.png" style="left:0px; top:0px; color:#FFB400; visibility:hidden;" /></div>
+  </div>
+  <div style="left:60px; top:60px; width:346px; height:346px;" onTap="unroll();"></div>
+
+  <:statusIcons style="#positionStyle{top:4px;left:218px;}" />
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>

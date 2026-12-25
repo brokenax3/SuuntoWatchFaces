@@ -1,9 +1,27 @@
-# Five surprise watch faces (Suunto Race S)
+# Surprise watch faces (Suunto Race S)
 
-Five faces that have nothing in common but their pen, for the Suunto Race S (466 × 466 AMOLED, display id `q`).
+Faces that have little in common, for the Suunto Race S (466 × 466 AMOLED, display id `q`).
 Each has its own folder and its own id, so none replaces another. A sync with the Suunto phone app may remove them.
 
 *The pictures are mock-ups from each built face in a simulated watch, not photos.*
+
+The second round, of 26 Dec 2026 (Malaysian time), with Out loud kept from the first:
+
+| Face | Id | The idea |
+| --- | --- | --- |
+| **Road trip** | `zwroad01` | A drive with the dog. Every 2,000 steps lead to a new place: city, farm, desert, coast, mountains and, from 10,000, the moon. Each is drawn by day (8 to 17), at dawn and dusk, and by night (20 to 5). The steps are the number plate. A tap drives past all six places |
+| **Planets** | `zwplan01` | The eight planets where they really are today, seen from above the sun's north pole, with the moon on its side of the earth and the time in the sun. A flare lights up for every 500 steps. A tap plays the past year |
+| **Ribbon** | `zwribn01` | Digits folded from two striped ribbons, warm for the hours and cool for the minutes |
+| **Rose window** | `zwrose01` | Stained glass with a petal for every hour, noon at the top, in the colours of the day's light. The hour's petal is lit, and a flower opens for every 1,000 steps, up to 12 |
+| **Out loud** | `zwword01` | The time as you would say it: see below |
+
+![Road trip](RoadTrip/mockup/sample.png)
+![The six places](RoadTrip/mockup/places.png)
+![Planets](Planets/mockup/sample.png)
+![Ribbon](Ribbon/mockup/sample.png)
+![Rose window](RoseWindow/mockup/sample.png)
+
+The first round, of 25 Dec 2026:
 
 | Face | Id | The idea |
 | --- | --- | --- |
@@ -31,6 +49,10 @@ The background is pure black. Highest values from `kit/check.js`, at 12,000 step
 
 | Face | Light awake, of an all-white screen | Always-on | Pixels on, awake and always-on |
 | --- | --- | --- | --- |
+| Road trip | 16.4 % on the moon at 12,000 steps, about 23 % in the mountains by day | 0.89 % | 65 and 2.2 % |
+| Planets | 7.9 % | 0.34 % | 25 and 1.7 % |
+| Ribbon | 16.0 % | 0.53 % | 40 and 2.2 % |
+| Rose window | 13.4 % | 0.59 % | 63 and 2.7 % |
 | Dandelion | 5.7 % | 0.53 % | 17 and 2.9 % |
 | Two wheels | 5.9 % | 0.51 % | 14 and 2.9 % |
 | Threadwork | 7.0 % | 0.61 % | 19 and 1.9 % |
@@ -48,7 +70,7 @@ repository (or its path in `FACE_COMPILER`).
 | In `kit/` | What it does |
 | --- | --- |
 | `ink.py` | The pen: lettering and lines as strokes that can be bent, with the four levels of `alpha2bit` |
-| `kit.py`, `common.js`, `asleep.js`, `main.js` | Images, windows and screens, and the script that all five share |
+| `kit.py`, `common.js`, `asleep.js`, `main.js` | Images, windows and screens, and the script that all faces here share |
 | `styles.js` | Runs a face once, so that the picker shows it at 10:09 |
 | `build.sh <editor>/extension <face folder>` | Builds the `.wfa` with Suunto's own converter |
 | `check.js <face folder> ...` | Reads the built face at every minute of a day, 24- and 12-hour, awake and always-on, and on every date of a year, and compares it with what it should say. Also: no image name shared with another face |
@@ -59,15 +81,17 @@ Points learned on the way, besides [docs/crashes-and-pitfalls.md](../docs/crashe
 - An image name takes at most 10 characters before `.png`, `-q` included. Build output says so, and no `.wfa` is written.
 - Every image starts with the face's tag and a number (`dnd1`): change the number whenever an image changes, because the
   watch can show another face's image of the same name.
-- Colour images (`c64`) with only a few colours came out of the converter with row marks that the face compiler can't read and no
-  face known to work has. So all images here are `alpha2bit`.
+- In colour images (`c64`) the converter stores a row that comes back further down only once, with a mark that the face compiler
+  can't read and no face known to work has. Road trip's pictures therefore have no row twice: `scene.py` changes a square at
+  the rim where it has to. All other images are `alpha2bit`.
 
 ## Not yet tried on the watch
 
-Built on 25 Dec 2026 and tested without a watch. When you first install one, look for:
+Built on 25 and 26 Dec 2026 and tested without a watch. When you first install one, look for:
 
-1. **Speed:** how smooth the animations are. Two wheels moves the most at once.
-2. **Size:** Out loud (499 KB) and Threadwork (436 KB) are the largest files so far. The largest known to work is about 280 KB.
+1. **Speed:** how smooth the animations are. Two wheels and Planets move the most at once.
+2. **Size:** Out loud (499 KB) and Threadwork (436 KB) are the largest files so far. The largest known to work is about 280 KB. Road trip (316 KB) and Ribbon (298 KB) are a little over it.
+   Road trip's colour pictures are also taller (252 px) than any that has run on the watch.
 3. **Positions:** the pictures inside an image are placed by the screen file, not by the script. A face with wrong or repeated
    pieces would mean the watch ignores that.
 4. **Always-on:** whether the thin lines are bright enough.

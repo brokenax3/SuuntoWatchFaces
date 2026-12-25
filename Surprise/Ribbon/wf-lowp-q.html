@@ -1,0 +1,50 @@
+<!-- WATCH FACE ALWAYS-ON : RIBBON
+     Written by face.py: change that, not this file. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    var H24 = {SETTING_TIME_24H};
+    var H = 0, M = 0;
+    function show(id, on) { setStyle(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function cell(id, w, n) {
+      if (n >= 0) setStyle(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    function onTime(t) {
+      var s = formatValue(t, 'time HHmm'), h = +s.substr(0, 2);
+      H = h;
+      M = +s.substr(2, 2);
+      if (!H24) h = (h % 12) || 12;
+      cell('#aH', 72, h < 10 && !H24 ? -1 : Math.floor(h / 10));
+      cell('#ah', 72, h % 10);
+      cell('#aM', 72, Math.floor(M / 10));
+      cell('#am', 72, M % 10);
+      more();
+    }
+    // a new spot each minute, so that no pixel stays lit
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round(16 * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round(16 * Math.sin(angle)) + 'px');
+    }
+
+    function more() { setStyle('#ch', 'left', (!H24 && H % 12 < 10 && H % 12 ? 197 : 235) + 'px'); }
+
+  "
+  onActivate="
+    $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
+      if (!v) return;
+      onTime(v);
+      move();
+    });
+  ">
+
+  <import src="#c-helper-lowp" />
+
+  <div id="aodcontent" style="width:100%;height:100%;">
+    <div id="cH" style="left:159px; top:111px; width:72px; height:118px;"><img id="aH" src="rib1aod-q.png" style="left:0px; top:0px; color:#D88A2A; visibility:hidden;" /></div>
+    <div id="ch" style="left:235px; top:111px; width:72px; height:118px;"><img id="ah" src="rib1aod-q.png" style="left:0px; top:0px; color:#D88A2A; visibility:hidden;" /></div>
+    <div id="cM" style="left:159px; top:237px; width:72px; height:118px;"><img id="aM" src="rib1aod-q.png" style="left:0px; top:0px; color:#4FB3C9; visibility:hidden;" /></div>
+    <div id="cm" style="left:235px; top:237px; width:72px; height:118px;"><img id="am" src="rib1aod-q.png" style="left:0px; top:0px; color:#4FB3C9; visibility:hidden;" /></div>
+    <:statusIcons aod="true" style="#positionStyle{top:400px;left:218px;}" />
+  </div>
+</uiView>

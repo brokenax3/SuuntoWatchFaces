@@ -1,0 +1,295 @@
+<!-- WATCH FACE : PLANETS
+     Written by face.py: change that, not this file. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    // ---------- shared by the five faces (kit/common.js) ----------
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    var H24 = {SETTING_TIME_24H};
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    function show(id, on) { sty(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function put(id, x, y) {
+      sty(id, 'left', Math.round(x) + 'px');
+      sty(id, 'top', Math.round(y) + 'px');
+    }
+    // cell n of a strip of cells w wide; -1 for none
+    function cell(id, w, n) {
+      if (n >= 0) sty(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    // text s in windows pre0 .. pre(n-1), centred on mid by sliding the line's box
+    var CELL = {};
+    function makeCells(all) {
+      var i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells('0123456789,ADEFHIMNORSTUW');
+    function txt(pre, n, s, mid) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? CELL[s.substr(i, 1)] : null;
+        cell('#' + pre + i, 15, c == null ? -1 : c);
+      }
+      sty('#' + pre + 'box', 'left', Math.round(mid - s.length * 15 / 2) + 'px');
+    }
+    function thousands(n) {
+      var s = '' + n;
+      return n > 999 ? s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3) : s;
+    }
+    // ---------- a short animation: frame(0) .. frame(n), the last one being the face at rest ----------
+    var animT = null, animF = 0, animN = 0, animMs = 0;
+    function animStop() {
+      if (animT != null) clearTimeout(animT);
+      animT = null;
+    }
+    function animEnd() {
+      animStop();
+      animF = animN;
+      frame(animF);
+    }
+    function animTick() {
+      animT = null;
+      animF = animF + 1;
+      frame(animF);
+      if (animF < animN) animT = setTimeout(animTick, animMs);
+    }
+    function animGo(n, ms) {
+      animN = n;
+      animMs = ms;
+      if (typeof setTimeout != 'function' || typeof clearTimeout != 'function') { animF = n; frame(n); return; }
+      animStop();
+      animF = 0;
+      frame(0);
+      animT = setTimeout(animTick, ms);
+    }
+    // ---------- readings ----------
+    // H 0 to 23, M; HD, hd, MD, md the digits to show, HD -1 when there is none (9:41 in 12-hour time)
+    var H = -1, M = -1, HD = -1, hd = 0, MD = 0, md = 0, dateKey = '', DAY = '', DD = '', MON = '';
+    function onTime(t) {
+      var s, h, w;
+      if (!t) return;
+      s = formatValue(t, 'time HHmm');
+      h = +s.substr(0, 2);
+      M = +s.substr(2, 2);
+      H = h;
+      if (!H24) h = (h % 12) || 12;
+      HD = Math.floor(h / 10);
+      if (HD == 0 && !H24) HD = -1;
+      hd = h % 10;
+      MD = Math.floor(M / 10);
+      md = M % 10;
+      w = formatValue(t, 'time ddd');
+      DD = '' + +formatValue(t, 'time dd');
+      DAY = DAYS[w] || '';
+      MON = MONTHS[+formatValue(t, 'time MM') - 1];
+      setTime();
+      if (dateKey != DAY + DD + MON) {
+        dateKey = DAY + DD + MON;
+        setDate();
+      }
+    }
+    var STEPS = -1;
+    function onSteps(v) {
+      var n = Math.floor(+((v && v.value != null) ? v.value : v));
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      if (n == STEPS) return;
+      STEPS = n;
+      setSteps();
+    }
+    // ---------- this face ----------
+
+    // days since 1 January 2000, a Saturday
+    function days(y, m, d) {
+      if (m < 3) { y = y - 1; m = m + 12; }
+      return Math.floor(365.25 * y) - Math.floor(y / 100) + Math.floor(y / 400) + Math.floor(30.6 * (m + 1)) + d - 730548;
+    }
+    // The year comes from the clock's own number (seconds or milliseconds since 1970) if that date falls on the watch's
+    // weekday, and is otherwise the first from 2026 on in which it does. As in the World map face.
+    var WEEK = { Sat: 0, Sun: 1, Mon: 2, Tue: 3, Wed: 4, Thu: 5, Fri: 6 };
+    function dayNumber(t) {
+      var w = WEEK[formatValue(t, 'time ddd')], m = +formatValue(t, 'time MM'), d = +formatValue(t, 'time dd'), x = +t, y, i, c;
+      if (x > 100000000000) x = x / 1000;
+      if (w != null && x > 1700000000 && x < 4000000000) {
+        y = 1970 + Math.floor(x / 31556952);
+        for (i = 0; i < 3; i++) {
+          c = i == 2 ? y - 1 : y + i;
+          if (days(c, m, d) % 7 == w) return days(c, m, d);
+        }
+      }
+      for (y = 2026; y < 2037; y++) if (w == null || days(y, m, d) % 7 == w) return days(y, m, d);
+      return days(2026, m, d);
+    }
+    // Where planet i is as seen from the sun, in degrees along the ecliptic: mean orbits for 1800 to 2050 (JPL), good to
+    // a fraction of a degree. One row each: longitude on 1 January 2000 at noon, degrees a day, perihelion, eccentricity
+    var ORB = [252.25, 4.09233445, 77.46, 0.20564, 181.98, 1.60213034, 131.6, 0.00678, 100.46, 0.98560912, 102.94, 0.01671,
+               355.45, 0.52403304, 336.06, 0.0934, 34.4, 0.08308676, 14.73, 0.04839, 49.95, 0.0334701, 92.6, 0.05386,
+               313.24, 0.01173129, 170.95, 0.04726, 304.88, 0.00598106, 44.96, 0.00859];
+    var RAD = Math.PI / 180, RINGS = [114, 129, 147, 164, 184, 190, 204, 216];
+    function longitude(i, day) {
+      var k = i * 4, p = ORB[k + 2], e = ORB[k + 3], a = ((ORB[k] + ORB[k + 1] * day - p) % 360) * RAD;
+      // the equation of the centre, to the third power of e
+      return p + (a + (2 * e - e * e * e / 4) * Math.sin(a) + 1.25 * e * e * Math.sin(2 * a) + 13 / 12 * e * e * e * Math.sin(3 * a)) / RAD;
+    }
+
+    var DAY0 = 0, clock = null, sun = [], woke = 1;
+    // anticlockwise, as seen from above the earth's north pole
+    function setPlanets(day, last) {
+      var i, a, x, y, ex = 0, ey = 0;
+      for (i = 0; i < 8; i++) {
+        a = longitude(i, day) * RAD;
+        x = 233 + RINGS[i] * Math.cos(a);
+        y = 233 - RINGS[i] * Math.sin(a);
+        if (i == 2) { ex = x; ey = y; }
+        put('#w' + i, x - 36, y - 36);
+        a = Math.round(-a / RAD * 16 / 360) % 16;
+        sty('#z' + i, 'left', (-56 * (a < 0 ? a + 16 : a)) + 'px');
+      }
+      // the moon, on its side of the earth: between the two at new moon
+      a = (134.963 + 13.06499295 * day) * RAD;
+      x = (297.85 + 12.19074912 * day) * RAD;
+      a = (218.316 + 13.17639648 * day + 6.289 * Math.sin(a) + 1.274 * Math.sin(2 * x - a) + 0.658 * Math.sin(2 * x)) * RAD;
+      put('#w8', ex + 20 * Math.cos(a) - 6, ey - 20 * Math.sin(a) - 6);
+    }
+    // the days before today that a wake and a tap play back
+    var BACK = [60, 44, 31, 21, 13, 7, 3, 1, 0], back = BACK.length;
+    function frame(n) {
+      if (n >= animN) setPlanets(DAY0);
+      else if (animN < 10) setPlanets(DAY0 - BACK[n]);
+      else setPlanets(DAY0 - 365 * (1 - n / animN));
+    }
+    function year() { animGo(36, 70); }
+    function setTime() {
+      cell('#nH', 39, HD);
+      cell('#nh', 39, hd);
+      cell('#nM', 39, MD);
+      cell('#nm', 39, md);
+      // 9:41 has one digit less: slide the time to keep it in the middle
+      sty('#time', 'left', (150 - (HD < 0 ? 18 : 0)) + 'px');
+      if (woke && DAY0) animGo(8, 70);
+      woke = 0;
+    }
+    function setDate() {
+      txt('d', 6, DAY + ' ' + DD, 233);
+      $.get('/Dev/Time/LocalTime/Min', function(t) {
+        if (!t) return;
+        DAY0 = dayNumber(t);
+        animGo(8, 70);
+      });
+    }
+    function setSteps() {
+      var i;
+      txt('p', 6, thousands(STEPS), 233);
+      for (i = 0; i < 20; i++) show('#s' + i, STEPS >= 500 * (i + 1));
+    }
+
+  "
+  onActivate="
+
+    // time first, so that a failing request can't blank it
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    if (STEPS < 0) onSteps(0);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  "
+  onDeactivate="
+    animEnd();
+    woke = 1;
+    // nothing of the old time is left for the next wake
+    show('#nH', 0); show('#nh', 0); show('#nM', 0); show('#nm', 0);
+  ">
+
+  <import src="#c-helper" />
+
+  <div style="left:12px; top:12px; width:442px; height:442px;"><img src="pla1orb-q.png" style="left:0px; top:0px; color:#4A5E8C;" /></div>
+  <div style="left:125px; top:125px; width:216px; height:216px;"><img src="pla1rest-q.png" style="left:0px; top:0px; color:#5E2C12;" /></div>
+  <div style="left:238px; top:133px; width:19px; height:8px;"><img id="s0" src="pla1flar-q.png" style="left:0px; top:-19px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:267px; top:139px; width:18px; height:14px;"><img id="s1" src="pla1flar-q.png" style="left:-124px; top:0px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:293px; top:159px; width:14px; height:14px;"><img id="s2" src="pla1flar-q.png" style="left:-124px; top:-14px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:313px; top:181px; width:14px; height:18px;"><img id="s3" src="pla1flar-q.png" style="left:-40px; top:0px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:325px; top:209px; width:8px; height:19px;"><img id="s4" src="pla1flar-q.png" style="left:-24px; top:0px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:325px; top:238px; width:12px; height:19px;"><img id="s5" src="pla1flar-q.png" style="left:0px; top:0px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:313px; top:267px; width:11px; height:18px;"><img id="s6" src="pla1flar-q.png" style="left:-68px; top:0px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:293px; top:293px; width:15px; height:15px;"><img id="s7" src="pla1flar-q.png" style="left:-92px; top:0px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:267px; top:313px; width:18px; height:11px;"><img id="s8" src="pla1flar-q.png" style="left:-40px; top:-18px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:238px; top:325px; width:19px; height:12px;"><img id="s9" src="pla1flar-q.png" style="left:-152px; top:-14px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:209px; top:325px; width:19px; height:8px;"><img id="s10" src="pla1flar-q.png" style="left:-20px; top:-19px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:181px; top:313px; width:18px; height:14px;"><img id="s11" src="pla1flar-q.png" style="left:-142px; top:0px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:159px; top:293px; width:14px; height:14px;"><img id="s12" src="pla1flar-q.png" style="left:-138px; top:-14px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:139px; top:267px; width:14px; height:18px;"><img id="s13" src="pla1flar-q.png" style="left:-54px; top:0px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:133px; top:238px; width:8px; height:19px;"><img id="s14" src="pla1flar-q.png" style="left:-32px; top:0px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:129px; top:209px; width:12px; height:19px;"><img id="s15" src="pla1flar-q.png" style="left:-12px; top:0px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:142px; top:181px; width:11px; height:18px;"><img id="s16" src="pla1flar-q.png" style="left:-80px; top:0px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:158px; top:158px; width:15px; height:15px;"><img id="s17" src="pla1flar-q.png" style="left:-108px; top:0px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:181px; top:142px; width:18px; height:11px;"><img id="s18" src="pla1flar-q.png" style="left:-58px; top:-18px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:209px; top:129px; width:19px; height:12px;"><img id="s19" src="pla1flar-q.png" style="left:-92px; top:-15px; color:#FFC21A; visibility:hidden;" /></div>
+  <div style="left:141px; top:141px; width:184px; height:184px;"><img src="pla1sun-q.png" style="left:0px; top:0px; color:#FF9A14;" /><img src="pla1sun-q.png" style="left:0px; top:-184px; color:#FFC21A;" /></div>
+  <div id="w7" style="left:197px; top:197px; width:72px; height:72px;">
+    <div style="left:22px; top:22px; width:28px; height:28px;"><img src="pla1body-q.png" style="left:-112px; top:-56px; color:#5A6BFF;" /><img src="pla1body-q.png" style="left:-112px; top:-84px; color:#A9C2FF;" /></div>
+    <div style="left:8px; top:8px; width:56px; height:56px;"><img id="z7" src="pla1shad-q.png" style="left:0px; top:-392px; color:#010101;" /></div>
+  </div>
+  <div id="w6" style="left:197px; top:197px; width:72px; height:72px;">
+    <div style="left:21px; top:21px; width:30px; height:30px;"><img src="pla1body-q.png" style="left:0px; top:-98px; color:#8FF0E6;" /><img src="pla1body-q.png" style="left:-30px; top:-98px; color:#4CC4CF;" /></div>
+    <div style="left:8px; top:8px; width:56px; height:56px;"><img id="z6" src="pla1shad-q.png" style="left:0px; top:-336px; color:#010101;" /></div>
+  </div>
+  <div id="w5" style="left:197px; top:197px; width:72px; height:72px;">
+    <div style="left:16px; top:16px; width:40px; height:40px;"><img src="pla1body-q.png" style="left:-72px; top:-54px; color:#F4C95D;" /><img src="pla1body-q.png" style="left:-72px; top:-94px; color:#C98A2E;" /></div>
+    <div style="left:8px; top:8px; width:56px; height:56px;"><img id="z5" src="pla1shad-q.png" style="left:0px; top:-280px; color:#010101;" /></div>
+    <div style="left:0px; top:14px; width:72px; height:44px;"><img src="pla1body-q.png" style="left:0px; top:-54px; color:#FFE9B8;" /></div>
+  </div>
+  <div id="w4" style="left:197px; top:197px; width:72px; height:72px;">
+    <div style="left:9px; top:9px; width:54px; height:54px;"><img src="pla1body-q.png" style="left:0px; top:0px; color:#F7D9B0;" /><img src="pla1body-q.png" style="left:-54px; top:0px; color:#D9743A;" /></div>
+    <div style="left:8px; top:8px; width:56px; height:56px;"><img id="z4" src="pla1shad-q.png" style="left:0px; top:-224px; color:#010101;" /></div>
+  </div>
+  <div id="w3" style="left:197px; top:197px; width:72px; height:72px;">
+    <div style="left:25px; top:25px; width:22px; height:22px;"><img src="pla1body-q.png" style="left:-24px; top:-128px; color:#FF5A36;" /><img src="pla1body-q.png" style="left:-46px; top:-128px; color:#B32E1C;" /></div>
+    <div style="left:8px; top:8px; width:56px; height:56px;"><img id="z3" src="pla1shad-q.png" style="left:0px; top:-168px; color:#010101;" /></div>
+  </div>
+  <div id="w2" style="left:197px; top:197px; width:72px; height:72px;">
+    <div style="left:22px; top:22px; width:28px; height:28px;"><img src="pla1body-q.png" style="left:-112px; top:0px; color:#2F8BFF;" /><img src="pla1body-q.png" style="left:-112px; top:-28px; color:#4FD66A;" /></div>
+    <div style="left:8px; top:8px; width:56px; height:56px;"><img id="z2" src="pla1shad-q.png" style="left:0px; top:-112px; color:#010101;" /></div>
+  </div>
+  <div id="w1" style="left:197px; top:197px; width:72px; height:72px;">
+    <div style="left:24px; top:24px; width:24px; height:24px;"><img src="pla1body-q.png" style="left:-112px; top:-112px; color:#FFE08A;" /><img src="pla1body-q.png" style="left:0px; top:-128px; color:#F2A93B;" /></div>
+    <div style="left:8px; top:8px; width:56px; height:56px;"><img id="z1" src="pla1shad-q.png" style="left:0px; top:-56px; color:#010101;" /></div>
+  </div>
+  <div id="w0" style="left:197px; top:197px; width:72px; height:72px;">
+    <div style="left:28px; top:28px; width:16px; height:16px;"><img src="pla1body-q.png" style="left:-68px; top:-134px; color:#C9B8A6;" /><img src="pla1body-q.png" style="left:-84px; top:-134px; color:#8E7A68;" /></div>
+    <div style="left:8px; top:8px; width:56px; height:56px;"><img id="z0" src="pla1shad-q.png" style="left:0px; top:0px; color:#010101;" /></div>
+  </div>
+  <div id="w8" style="left:227px; top:227px; width:12px; height:12px;"><img src="pla1moon-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div id="time" style="left:150px; top:199px; width:170px; height:68px;">
+    <div style="left:1px; top:0px; width:39px; height:68px;"><img id="nH" src="pla1num-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+    <div style="left:38px; top:0px; width:39px; height:68px;"><img id="nh" src="pla1num-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+    <div style="left:89px; top:0px; width:39px; height:68px;"><img id="nM" src="pla1num-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+    <div style="left:126px; top:0px; width:39px; height:68px;"><img id="nm" src="pla1num-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+    <div style="left:63px; top:0px; width:39px; height:68px;"><img src="pla1num-q.png" style="left:-390px; top:0px; color:#010101;" /></div>
+  </div>
+  <div id="dbox" style="left:188px; top:172px; width:90px; height:26px;">
+    <div style="left:0px; top:0px; width:15px; height:26px;"><img id="d0" src="pla1txt-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+    <div style="left:15px; top:0px; width:15px; height:26px;"><img id="d1" src="pla1txt-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+    <div style="left:30px; top:0px; width:15px; height:26px;"><img id="d2" src="pla1txt-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+    <div style="left:45px; top:0px; width:15px; height:26px;"><img id="d3" src="pla1txt-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+    <div style="left:60px; top:0px; width:15px; height:26px;"><img id="d4" src="pla1txt-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+    <div style="left:75px; top:0px; width:15px; height:26px;"><img id="d5" src="pla1txt-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+  </div>
+  <div id="pbox" style="left:188px; top:270px; width:90px; height:26px;">
+    <div style="left:0px; top:0px; width:15px; height:26px;"><img id="p0" src="pla1txt-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+    <div style="left:15px; top:0px; width:15px; height:26px;"><img id="p1" src="pla1txt-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+    <div style="left:30px; top:0px; width:15px; height:26px;"><img id="p2" src="pla1txt-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+    <div style="left:45px; top:0px; width:15px; height:26px;"><img id="p3" src="pla1txt-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+    <div style="left:60px; top:0px; width:15px; height:26px;"><img id="p4" src="pla1txt-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+    <div style="left:75px; top:0px; width:15px; height:26px;"><img id="p5" src="pla1txt-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+  </div>
+  <div style="left:60px; top:60px; width:346px; height:346px;" onTap="year();"></div>
+
+  <:statusIcons style="#positionStyle{top:308px;left:218px;}" />
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>

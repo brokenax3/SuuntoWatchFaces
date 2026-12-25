@@ -17,6 +17,20 @@ function said(h, m) {                                       // written apart fro
   if (m < 20) return [hour, TEENS[m - 13], 'TEEN'];
   return [hour, TENS[Math.floor(m / 10) - 2], m % 10 ? W1[m % 10] : 'SHARP'];
 }
+// Where the planets are, worked out apart from the face: Kepler's equation solved, with the orbits' tilt (JPL's mean elements)
+function sky(day) {
+  const T = day / 36525, r = Math.PI / 180;
+  return [[7.00498, .20563593, 252.2503235, 149472.67411175, 77.45779628, 48.33076593], [3.39467605, .00677672, 181.9790995, 58517.81538729, 131.60246718, 76.67984255],
+    [0, .01671123, 100.46457166, 35999.37244981, 102.93768193, 0], [1.84969142, .0933941, -4.55343205, 19140.30268499, -23.94362959, 49.55953891],
+    [1.30439695, .04838624, 34.39644051, 3034.74612775, 14.72847983, 100.47390909], [2.48599187, .05386179, 49.95424423, 1222.49362201, 92.59887831, 113.66242448],
+    [.77263783, .04725744, 313.23810451, 428.48202785, 170.9542763, 74.01692503], [1.77004347, .00859048, -55.12002969, 218.45945325, 44.96476227, 131.78422574]].map(([I, e, L, dL, w, node]) => {
+    const M = (L + dL * T - w) * r;
+    let E = M;
+    for (let k = 0; k < 50; k++) E = M + e * Math.sin(E);
+    const u = 2 * Math.atan(Math.sqrt((1 + e) / (1 - e)) * Math.tan(E / 2)) + (w - node) * r;
+    return node * r + Math.atan2(Math.sin(u) * Math.cos(I * r), Math.cos(u));
+  });
+}
 // The watch can show another face's image of the same name, so no other folder or branch here may use one of ours
 const repo = path.join(__dirname, '../..'), git = (...a) => require('child_process').execFileSync('git', ['-C', repo, ...a], { encoding: 'utf8', maxBuffer: 1e8 }).split('\n').filter(Boolean);
 const taken = new Map();
@@ -63,6 +77,18 @@ for (const folder of process.argv.slice(2)) {
         const count = (pre, to) => { let c = 0; for (let i = 0; i < to; i++) c += seen(s, pre + i); return c; };
         if (name === 'Dandelion' && !mode) ok(count('s', 60) === 60 - m, `${when}: ${count('s', 60)} seeds`);
         if (name === 'Threadwork' && !mode) for (let f = 1; f < 13; f++) ok(count(`f${f}x`, 9) === (f === (h % 12 || 12) ? 9 : 0), `${when}: ${count(`f${f}x`, 9)} pieces of flower ${f}`);
+        if (name === 'Ribbon' && !mode) for (const [i, d] of [...'HhMm'].entries()) for (const k of ['', 1, 2, 3]) ok(read(s, 0, [`n${d}`]) === want[i] && (want[i] === ' ' ? !seen(s, `n${d}${k}`) : style(s, `n${d}${k}`).left === style(s, `n${d}`).left && seen(s, `n${d}${k}`)), `${when}: stripe ${k} of ${d} is another digit`);
+        if (name === 'RoseWindow') for (let q = 0; q < 24; q++) for (const p of mode ? [''] : ['b', 'c', 'm']) ok(seen(s, `h${q}${p}`) === (q === h), `${when}: petal ${q}${p} is ${q === h ? 'dark' : 'lit'}`);
+        if (name === 'RoadTrip' && !mode) {
+          const l = h < 5 || h >= 20 ? 2 : h < 8 || h >= 17 ? 1 : 0;
+          for (const d of 'HhMm') ok(style(s, `n${d}s`).left === style(s, `n${d}`).left && seen(s, `n${d}s`) === seen(s, `n${d}`), `${when}: the halves of ${d} differ`);
+          for (let q = 0; q < 6; q++) {
+            ok(seen(s, 'v' + q) === (q === 0), `${when}: view ${q}`);
+            for (const n of [0, 1]) ok(seen(s, `g${n}${q}`) === (q === 0 && n === (l === 2 ? 1 : 0)), `${when}: land ${n}${q}`);
+          }
+          ok(style(s, 'v0').top === `${-84 * l}px` || (!l && /^-?0px$/.test(style(s, 'v0').top)), `${when}: light ${style(s, 'v0').top}, not ${l}`);
+          ok(seen(s, 'q00') && !seen(s, 'q10'), `${when}: the dog has two faces`);
+        }
         if (name === 'TwoWheels' && !mode) for (const [i, d] of [[0, 2], [1, 1], [2, -1], [3, -2]]) {
           const two = (side) => read(s, 0, []) + [0, 1].map((j) => (seen(s, `n${side}${i}${j}`) ? String(((-parseInt(style(s, `n${side}${i}${j}`).left, 10) - base[side + i]) / 40)) : ' ')).join('');
           const base = JSON.parse(/NX = (\{[^}]*\})/.exec(html[0])[1].replace(/'/g, '"')); for (const q of 'lr') base[q].forEach((x, z) => { base[q + z] = x; });
@@ -81,8 +107,25 @@ for (const folder of process.argv.slice(2)) {
     const M = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ')[day.getUTCMonth()];
     const got = name === 'TwoWheels' ? `${text(s, 0, 'd', 3)} ${text(s, 0, 'e', 6)}` : text(s, 0, 'd', 6);
     ok(got === (name === 'TwoWheels' ? `${D} ${N} ${M}` : `${D} ${N}`), `day ${d}: reads ${got}`);
-    ok(text(s, 0, 'p', 6) === Math.min(steps, 99999).toLocaleString('en-US'), `${steps} steps: reads ${text(s, 0, 'p', 6)}`);
+    if (name === 'RoadTrip') {
+      let plate = '';
+      for (let i = 0; i < 5; i++) if (seen(s, 'p' + i)) plate += -parseInt(style(s, 'p' + i).left, 10) / 16;
+      ok(plate === String(Math.min(steps, 99999)), `${steps} steps: the plate says ${plate}`);
+      ok(seen(s, 'v' + Math.min(5, Math.floor(steps / 2000))), `${steps} steps: another place`);
+    } else ok(text(s, 0, 'p', 6) === Math.min(steps, 99999).toLocaleString('en-US'), `${steps} steps: reads ${text(s, 0, 'p', 6)}`);
     if (name === 'Dandelion') { let c = 0; for (let i = 0; i < 10; i++) c += seen(s, 'gp' + i); ok(c === Math.min(10, Math.floor(steps / 1000)), `${steps} steps: ${c} flowers`); }
+    if (name === 'RoseWindow') { let c = 0; for (let i = 0; i < 12; i++) c += seen(s, `s${i}l`) && seen(s, `s${i}r`); ok(c === Math.min(12, Math.floor(steps / 1000)), `${steps} steps: ${c} flowers`); }
+    if (name === 'Planets') {
+      let c = 0;
+      for (let i = 0; i < 20; i++) c += seen(s, 's' + i);
+      ok(c === Math.min(20, Math.floor(steps / 500)), `${steps} steps: ${c} flares`);
+      const orbit = JSON.parse(/RINGS = (\[[^\]]*\])/.exec(html[0])[1]);
+      sky(day / 864e5 - 10957.5 + .5).forEach((a, i) => {
+        const x = parseInt(style(s, 'w' + i).left, 10) + 36 - 233, y = 233 - parseInt(style(s, 'w' + i).top, 10) - 36;
+        const off = Math.hypot(x - orbit[i] * Math.cos(a), y - orbit[i] * Math.sin(a));
+        ok(off < 3, `day ${d}: planet ${i} is ${off.toFixed(1)} px from where it should be`);
+      });
+    }
     n++;
   }
   // light: share of the light of an all-white screen, and pixels on
