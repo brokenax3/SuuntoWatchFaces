@@ -31,7 +31,8 @@ every 1,000 m brings a new sea creature, down to the sea floor at 10,000.
 | 9,000 | Amphipod | seen in the Challenger Deep, about 11,000 m ([Phys.org](https://phys.org/news/2013-02-vibrant-marine-life-extreme-ocean.pdf)) |
 | 10,000 | Sea cucumber | seen in the Challenger Deep, about 11,000 m (same report) |
 
-Watch face id and app id `zwdeep01` (its own id, so it doesn't replace another face; see [Phone sync](#phone-sync)).
+Watch face id and app id `zwxa3h01`, the official Race 2 face's, so it **replaces whatever is installed under that id**:
+Race 2, Dot Matrix or Fallout Pip-Boy (see [Phone sync](#phone-sync)).
 
 ## Files
 
@@ -41,7 +42,7 @@ Watch face id and app id `zwdeep01` (its own id, so it doesn't replace another f
 | `main.js` | Chooses the view: `wf`, `wf-lowp-q` (always-on) or `wf-preview-q` (face picker) |
 | `wf.html`, `wf-lowp-q.html`, `wf-preview-q.html` | The three views, written by `mockup/build-wf.py`: don't edit them |
 | `en.json` | Name and description |
-| `zwdeep01-q-en.wfa` | The built face, ready to send to the watch |
+| `zwxa3h01-q-en.wfa` | The built face, ready to send to the watch |
 | `*-q.png` | The images, listed at the top of `mockup/make-images.py` |
 | `mockup/creatures.py` | The creatures, their order and names. Change one here |
 | `mockup/pixels.py` | The font, the time digits and the drawing tools |
@@ -83,14 +84,18 @@ look for:
 
 ## Building and installing
 
-As DotMatrix (see `../DotMatrix/README.md` and `../docs/enabling-watch-faces.md`), with app id `zwdeep01`, so the
+As DotMatrix (see `../DotMatrix/README.md` and `../docs/enabling-watch-faces.md`), with app id `zwxa3h01`, so the
 file gets the name Face Sender looks for:
 
 ```
---appID zwdeep01 --input <this folder> --output <build folder>
+--appID zwxa3h01 --input <this folder> --output <build folder>
 ```
 
 ### Phone sync
 
-With its own id the face doesn't replace another one, but the Suunto phone app removes a side-loaded face with its own
-id on the next sync. To keep it through syncs, build it under an official face id as DotMatrix explains.
+The Suunto phone app removes side-loaded faces with their own id on the next sync. Built under the official Race 2 id,
+as Dot Matrix is, the face should stay (see `../DotMatrix/README.md`); that hasn't been tried with this face yet. Only one
+face can hold the id at a time. The official Race 2 bundle is in `../Race2/zwxa3h01.wfa`.
+
+**Remove the face installed under this id from the watch before sending this one:** installing over it doesn't refresh it
+in place. Face Sender does that itself.
