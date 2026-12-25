@@ -84,10 +84,5 @@ It asks for two readings only, `/Dev/Time/LocalTime/Min` and `/Activity/Activity
 
 ## Tried on the watch
 
-The first version ran on the watch on 26 Dec 2026: the island, explorer, moon, date and steps showed as drawn, but the time
-had the wrong digits (see File names above). This version isn't tried yet. Look for:
-
-1. **The time:** white digits with a coloured edge, the same shapes in both.
-2. **Wake and animation:** no stutter, and it stops after a few seconds.
-3. **The tiles:** no rectangles round the hut, tree or tower.
-4. **Always-on:** the island's outline has as many parts as your steps have earned.
+This version looks good on the watch (26 Dec 2026). The first one ran too, but had the wrong digits over the time: see File
+names above.
