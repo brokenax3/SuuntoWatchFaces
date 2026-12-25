@@ -1,0 +1,214 @@
+<!-- WATCH FACE : DROP
+     The time built from falling blocks, for the Race S (466 x 466). Written by mockup/build-wf.py from
+     mockup/template-wf.html: change those, not this file.
+
+       middle   hours over minutes. Each digit is three pieces that drop in one after the other: the last digit on a
+                wake, the digits that change when the minute does, all four on a tap
+       left     weekday and day of the month
+       right    steps, and ten squares: one for each 1,000 steps
+
+     A digit is three images (pa, pb, pc: its first, second and third piece) in one window. Sliding them sideways picks
+     the digit, sliding them down drops the pieces; the window cuts off what is still above it. All images are white
+     alpha2bit with a colour given here. See mockup/make-images.py.
+
+     Rules from docs/crashes-and-pitfalls.md: exact px positions, every offset set from JavaScript, plain JS only (no
+     regex, bitwise operators or toString), setStyle only when a value changes (sty), no full-screen image or fill. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var IDS = ['#H', '#h', '#M', '#m'];
+    var PC = ['a', 'b', 'c'];
+
+    // cell of each character in drp2txt-q.png
+    var CELL = {};
+    function makeCells() {
+      var all = '0123456789,ADEFHIMNORSTUW', i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells();
+
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    // text s in windows pre0 .. pre(n-1), the unused ones hidden, centred on mid by sliding the line's box
+    function txt(pre, n, s, mid) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? CELL[s.substr(i, 1)] : null;
+        if (c == null) {
+          sty('#' + pre + i, 'visibility', 'HIDDEN');
+        } else {
+          sty('#' + pre + i, 'left', (-18 * c) + 'px');
+          sty('#' + pre + i, 'visibility', 'VISIBLE');
+        }
+      }
+      sty('#' + pre + 'box', 'left', (mid - Math.round((s.length * 18 - 3) / 2)) + 'px');
+    }
+
+    // ---------- THE FALL ----------
+    // how far above its place a piece is, frame by frame. One piece starts 4 frames after the one before it
+    var FALL = [-140, -124, -101, -71, -35, 0];
+    var LATER = 4, GAP = 45;   // ms between frames
+    var DIG = [-1, -1, -1, -1];             // digits shown, -1 for none yet
+    var falling = [0, 0, 0, 0];                // which of the four are falling
+    var fallFrame = 0, fallTimer = null;
+    var LAST = LATER * 2 + FALL.length;     // the frame in which everything is in place
+    function fallPlace(f) {
+      var i, p, k;
+      for (i = 0; i < 4; i++) {
+        if (!falling[i]) continue;
+        for (p = 0; p < 3; p++) {
+          k = f - LATER * p;
+          sty(IDS[i] + PC[p], 'top', (k < 0 ? -150 : k < FALL.length ? FALL[k] : 0) + 'px');
+        }
+      }
+    }
+    // everything in place at once
+    function fallRest() {
+      if (fallTimer != null) clearTimeout(fallTimer);
+      fallTimer = null;
+      fallPlace(LAST);
+      falling = [0, 0, 0, 0];
+    }
+    function fallNext() {
+      fallTimer = null;
+      fallFrame = fallFrame + 1;
+      if (fallFrame >= LAST) { fallRest(); return; }
+      fallPlace(fallFrame);
+      fallTimer = setTimeout(fallNext, GAP);
+    }
+    // without a timer the pieces are simply there
+    function fallStart() {
+      if (typeof setTimeout != 'function' || typeof clearTimeout != 'function') { fallRest(); return; }
+      if (fallTimer != null) clearTimeout(fallTimer);
+      fallFrame = 0;
+      fallPlace(0);
+      fallTimer = setTimeout(fallNext, GAP);
+    }
+    function fallTap() {
+      if (DIG[3] < 0) return;
+      falling = [1, 1, 1, 1];
+      fallStart();
+    }
+
+    // ---------- TIME ----------
+    var woke = 0;
+    function setTime(t) {
+      var hhmm = formatValue(t, 'time HHmm'), H = +hhmm.substr(0, 2), d, i, p, any = 0;
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      d = [Math.floor(H / 10), H % 10, +hhmm.substr(2, 1), +hhmm.substr(3, 1)];
+      if (d[0] == 0 && !{SETTING_TIME_24H}) d[0] = 10;   // 9:41 has no first digit
+      for (i = 0; i < 4; i++) if (d[i] != DIG[i]) any = 1;
+      if (!any && !woke) return;
+      fallRest();
+      for (i = 0; i < 4; i++) {
+        // on a wake only the last digit falls, so the rest of the time can be read at once
+        falling[i] = (woke ? i == 3 : d[i] != DIG[i]) ? 1 : 0;
+        DIG[i] = d[i];
+        for (p = 0; p < 3; p++) {
+          if (d[i] < 10) sty(IDS[i] + PC[p], 'left', (-90 * d[i]) + 'px');
+          if (!falling[i]) sty(IDS[i] + PC[p], 'top', '0px');
+        }
+      }
+      woke = 0;
+      fallStart();
+      for (i = 0; i < 4; i++)
+        for (p = 0; p < 3; p++) sty(IDS[i] + PC[p], 'visibility', d[i] < 10 ? 'VISIBLE' : 'HIDDEN');
+    }
+
+    // ---------- DATE ----------
+    var dateKey = '';
+    function setDate(t) {
+      var w = formatValue(t, 'time ddd'), dd = formatValue(t, 'time dd');
+      if (w + dd == dateKey) return;
+      dateKey = w + dd;
+      txt('w', 3, DAYS[w] || '', 65);
+      txt('d', 2, '' + +dd, 65);
+    }
+    function onTime(t) {
+      if (!t) return;
+      setTime(t);
+      setDate(t);
+    }
+
+    // ---------- STEPS ----------
+    var STEPS = -1;
+    function onSteps(v) {
+      var n = Math.floor(+((v && v.value != null) ? v.value : v)), s, i;
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      if (n == STEPS) return;
+      STEPS = n;
+      s = '' + n;
+      if (n > 999) s = s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3);
+      txt('s', 6, s, 398);
+      for (i = 0; i < 10; i++) sty('#q' + i, 'visibility', n >= 1000 * (i + 1) ? 'VISIBLE' : 'HIDDEN');
+    }
+  "
+  onActivate="
+    woke = 1;
+    // time and date first, so a failing request can't blank them
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    if (STEPS < 0) onSteps(0);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  "
+  onDeactivate="
+    // stop the fall, and hide the time so the next wake doesn't flash the old one
+    fallRest();
+    var i, p;
+    for (i = 0; i < 4; i++) for (p = 0; p < 3; p++) sty(IDS[i] + PC[p], 'visibility', 'HIDDEN');
+  ">
+
+  <!-- import helper scripts and onActivate/onDeactivate -->
+  <import src="#c-helper" />
+
+  <!-- TIME: three pieces to a digit -->
+  <div style="left:131px; top:68px; width:90px; height:150px;"><img id="Ha" src="drp2pa-q.png" style="left:0px; top:0px; color:#E06C50; visibility:hidden;" /><img id="Hb" src="drp2pb-q.png" style="left:0px; top:0px; color:#CC5A7E; visibility:hidden;" /><img id="Hc" src="drp2pc-q.png" style="left:0px; top:0px; color:#DE9C48; visibility:hidden;" /></div>
+  <div style="left:245px; top:68px; width:90px; height:150px;"><img id="ha" src="drp2pa-q.png" style="left:0px; top:0px; color:#CC5A7E; visibility:hidden;" /><img id="hb" src="drp2pb-q.png" style="left:0px; top:0px; color:#DE9C48; visibility:hidden;" /><img id="hc" src="drp2pc-q.png" style="left:0px; top:0px; color:#E06C50; visibility:hidden;" /></div>
+  <div style="left:131px; top:248px; width:90px; height:150px;"><img id="Ma" src="drp2pa-q.png" style="left:0px; top:0px; color:#7686E8; visibility:hidden;" /><img id="Mb" src="drp2pb-q.png" style="left:0px; top:0px; color:#50A8CC; visibility:hidden;" /><img id="Mc" src="drp2pc-q.png" style="left:0px; top:0px; color:#46BE98; visibility:hidden;" /></div>
+  <div style="left:245px; top:248px; width:90px; height:150px;"><img id="ma" src="drp2pa-q.png" style="left:0px; top:0px; color:#46BE98; visibility:hidden;" /><img id="mb" src="drp2pb-q.png" style="left:0px; top:0px; color:#7686E8; visibility:hidden;" /><img id="mc" src="drp2pc-q.png" style="left:0px; top:0px; color:#50A8CC; visibility:hidden;" /></div>
+
+  <!-- DATE, STEPS -->
+  <div id="wbox" style="left:39px; top:212px; width:54px; height:21px;">
+    <div style="left:0px; top:0px; width:18px; height:21px;"><img id="w0" src="drp2txt-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
+    <div style="left:18px; top:0px; width:18px; height:21px;"><img id="w1" src="drp2txt-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
+    <div style="left:36px; top:0px; width:18px; height:21px;"><img id="w2" src="drp2txt-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
+  </div>
+  <div id="dbox" style="left:49px; top:240px; width:36px; height:21px;">
+    <div style="left:0px; top:0px; width:18px; height:21px;"><img id="d0" src="drp2txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
+    <div style="left:18px; top:0px; width:18px; height:21px;"><img id="d1" src="drp2txt-q.png" style="left:0px; top:0px; color:#8A8C98; visibility:hidden;" /></div>
+  </div>
+  <div id="sbox" style="left:346px; top:212px; width:108px; height:21px;">
+    <div style="left:0px; top:0px; width:18px; height:21px;"><img id="s0" src="drp2txt-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
+    <div style="left:18px; top:0px; width:18px; height:21px;"><img id="s1" src="drp2txt-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
+    <div style="left:36px; top:0px; width:18px; height:21px;"><img id="s2" src="drp2txt-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:18px; height:21px;"><img id="s3" src="drp2txt-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
+    <div style="left:72px; top:0px; width:18px; height:21px;"><img id="s4" src="drp2txt-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
+    <div style="left:90px; top:0px; width:18px; height:21px;"><img id="s5" src="drp2txt-q.png" style="left:0px; top:0px; color:#F4F4F6; visibility:hidden;" /></div>
+  </div>
+  <div style="left:364px; top:257px; width:12px; height:12px;"><img src="drp2sq-q.png" style="left:0px; top:0px; color:#3E3E48;" /><img id="q0" src="drp2sq-q.png" style="left:0px; top:0px; color:#E06C50; visibility:hidden;" /></div>
+  <div style="left:378px; top:257px; width:12px; height:12px;"><img src="drp2sq-q.png" style="left:0px; top:0px; color:#3E3E48;" /><img id="q1" src="drp2sq-q.png" style="left:0px; top:0px; color:#DE9C48; visibility:hidden;" /></div>
+  <div style="left:392px; top:257px; width:12px; height:12px;"><img src="drp2sq-q.png" style="left:0px; top:0px; color:#3E3E48;" /><img id="q2" src="drp2sq-q.png" style="left:0px; top:0px; color:#CC5A7E; visibility:hidden;" /></div>
+  <div style="left:406px; top:257px; width:12px; height:12px;"><img src="drp2sq-q.png" style="left:0px; top:0px; color:#3E3E48;" /><img id="q3" src="drp2sq-q.png" style="left:0px; top:0px; color:#E06C50; visibility:hidden;" /></div>
+  <div style="left:420px; top:257px; width:12px; height:12px;"><img src="drp2sq-q.png" style="left:0px; top:0px; color:#3E3E48;" /><img id="q4" src="drp2sq-q.png" style="left:0px; top:0px; color:#DE9C48; visibility:hidden;" /></div>
+  <div style="left:364px; top:243px; width:12px; height:12px;"><img src="drp2sq-q.png" style="left:0px; top:0px; color:#3E3E48;" /><img id="q5" src="drp2sq-q.png" style="left:0px; top:0px; color:#50A8CC; visibility:hidden;" /></div>
+  <div style="left:378px; top:243px; width:12px; height:12px;"><img src="drp2sq-q.png" style="left:0px; top:0px; color:#3E3E48;" /><img id="q6" src="drp2sq-q.png" style="left:0px; top:0px; color:#46BE98; visibility:hidden;" /></div>
+  <div style="left:392px; top:243px; width:12px; height:12px;"><img src="drp2sq-q.png" style="left:0px; top:0px; color:#3E3E48;" /><img id="q7" src="drp2sq-q.png" style="left:0px; top:0px; color:#7686E8; visibility:hidden;" /></div>
+  <div style="left:406px; top:243px; width:12px; height:12px;"><img src="drp2sq-q.png" style="left:0px; top:0px; color:#3E3E48;" /><img id="q8" src="drp2sq-q.png" style="left:0px; top:0px; color:#50A8CC; visibility:hidden;" /></div>
+  <div style="left:420px; top:243px; width:12px; height:12px;"><img src="drp2sq-q.png" style="left:0px; top:0px; color:#3E3E48;" /><img id="q9" src="drp2sq-q.png" style="left:0px; top:0px; color:#46BE98; visibility:hidden;" /></div>
+
+  <!-- a tap on the time drops all of it again -->
+  <div style="left:131px; top:68px; width:204px; height:330px;" onTap="fallTap();"></div>
+
+  <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+  <:statusIcons style="#positionStyle{top:20px;left:218px;}" />
+
+  <!-- CIRCULAR SCREEN MASK -->
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>

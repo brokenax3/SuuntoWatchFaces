@@ -1,0 +1,77 @@
+{
+  "name": "{{dial_name}}",
+  "version": "1.0",
+  "author": "Me",
+  "description": "{{dial_description}}",
+  "type": "watchface",
+  "usage": "watchface",
+  "watchface": {
+    "id": "zwbowl01",
+    "buildTarget": [
+      {
+        "variant": "Porvoo",
+        "isDefault": false
+      },
+      {
+        "variant": "Tianjin",
+        "isDefault": false
+      },
+      {
+        "variant": "Ulsan",
+        "isDefault": true
+      },
+      {
+        "variant": "Wismar",
+        "isDefault": false
+      }
+    ]
+  },
+  "modificationTime": 1798217380,
+  "template": [
+    {
+      "name": "wf.html",
+      "displays": [
+        "q"
+      ]
+    },
+    {
+      "name": "wf-lowp-q.html",
+      "displays": [
+        "q"
+      ]
+    },
+    {
+      "name": "wf-preview-q.html",
+      "displays": [
+        "q"
+      ]
+    }
+  ],
+  "image": [
+    {
+      "name": "bwl2pcs-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "bwl2big-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "bwl2aod-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "bwl2txt-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "bwl2bar-q.png",
+      "type": "alpha2bit"
+    }
+  ],
+  "complications": [],
+  "capabilityRequirements": [
+    "feat_zappwf_v5"
+  ],
+  "defaultTheme": "blue"
+}

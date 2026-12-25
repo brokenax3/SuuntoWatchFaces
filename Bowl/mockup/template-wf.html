@@ -1,0 +1,193 @@
+<!-- WATCH FACE : BOWL
+     Your steps pile up as falling blocks in the bowl of the round screen, for the Race S (466 x 466). Written by
+     mockup/build-wf.py from mockup/template-wf.html: change those, not this file.
+
+       top      date, time, steps
+       bottom   the pile: a piece for each 250 steps, 40 pieces for 10,000. The newest three are bright. The newest drops
+                in on a wake and whenever it's earned; a tap on the pile drops the newest three again
+
+     A piece is a window on bwl2pcs-q.png, which holds every shape twice: dark with a light top, and bright. The window of a
+     falling piece is moved. All images are white alpha2bit with a colour given here. See mockup/make-images.py.
+
+     Rules from docs/crashes-and-pitfalls.md: exact px positions, every offset set from JavaScript, plain JS only (no
+     regex, bitwise operators or toString), setStyle only when a value changes (sty), no full-screen image or fill,
+     unused windows hidden. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+    // cell of each character in bwl2txt-q.png
+    var CELL = {};
+    function makeCells() {
+      var all = '[[CHARS]]', i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells();
+
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    // text s in windows pre0 .. pre(n-1), the unused ones hidden, centred by sliding the line's box
+    function txt(pre, n, s) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? CELL[s.substr(i, 1)] : null;
+        if (c == null) {
+          sty('#' + pre + i, 'visibility', 'HIDDEN');
+        } else {
+          sty('#' + pre + i, 'left', (-[[TW]] * c) + 'px');
+          sty('#' + pre + i, 'visibility', 'VISIBLE');
+        }
+      }
+      sty('#' + pre + 'box', 'left', ([[MID]] - Math.round((s.length * [[TW]] - 3) / 2)) + 'px');
+    }
+
+    // ---------- TIME ----------
+    function dig(id, n) {
+      sty(id, 'left', (-[[BW]] * n) + 'px');
+      sty(id, 'visibility', 'VISIBLE');
+    }
+    function setTime(t) {
+      var hhmm = formatValue(t, 'time HHmm'), H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      // 9:41 has one digit less: slide the time half a digit to keep it centred
+      if (H < 10 && !{SETTING_TIME_24H}) sty('#tH', 'visibility', 'HIDDEN');
+      else dig('#tH', Math.floor(H / 10));
+      sty('#tbox', 'left', (H < 10 && !{SETTING_TIME_24H} ? [[TIME_X1]] : [[TIME_X]]) + 'px');
+      dig('#th', H % 10);
+      dig('#tM', +hhmm.substr(2, 1));
+      dig('#tm', +hhmm.substr(3, 1));
+    }
+
+    // ---------- DATE: FRI 25 DEC ----------
+    var dateKey = '';
+    function setDate(t) {
+      var w = formatValue(t, 'time ddd'), dd = formatValue(t, 'time dd'), mm = formatValue(t, 'time MM');
+      if (w + dd + mm == dateKey) return;
+      dateKey = w + dd + mm;
+      txt('d', 10, (DAYS[w] || '   ') + ' ' + dd + ' ' + MON[+mm - 1]);
+    }
+    function onTime(t) {
+      if (!t) return;
+      setTime(t);
+      setDate(t);
+    }
+
+    // ---------- THE PILE ----------
+    var SHAPE = [[SHAPE]];   // cell of each piece in bwl2pcs-q.png
+    var TOP = [[TOP]];       // where each piece rests, px from the top of the screen
+    // how much of the way down is left, frame by frame. A piece starts [[LATER]] frames after the one before it
+    var FALL = [[FALL]];
+    var LATER = [[LATER]], GAP = [[GAP]];   // ms between frames
+    var pile = -1;                          // pieces shown, -1 for not known yet
+    var fallFrom = 0, fallTo = 0;           // the pieces falling: from this one up to, not including, that one
+    var fallFrame = 0, fallTimer = null;
+    function fallLast() { return LATER * (fallTo - fallFrom - 1) + FALL.length; }
+    function fallPlace(f) {
+      var i, k;
+      for (i = fallFrom; i < fallTo; i++) {
+        k = f - LATER * (i - fallFrom);
+        sty('#b' + i, 'top', (k >= FALL.length ? TOP[i] : TOP[i] - Math.round((TOP[i] - [[FROM]]) * (k < 0 ? 1 : FALL[k]))) + 'px');
+        sty('#i' + i, 'visibility', k < 0 ? 'HIDDEN' : 'VISIBLE');
+      }
+    }
+    // everything in place at once
+    function fallRest() {
+      if (fallTimer != null) clearTimeout(fallTimer);
+      fallTimer = null;
+      fallPlace(fallLast());
+      fallFrom = fallTo = 0;
+    }
+    function fallNext() {
+      fallTimer = null;
+      fallFrame = fallFrame + 1;
+      if (fallFrame >= fallLast()) { fallRest(); return; }
+      fallPlace(fallFrame);
+      fallTimer = setTimeout(fallNext, GAP);
+    }
+    // drop the newest n pieces; without a timer they are simply there
+    function fallStart(n) {
+      fallRest();
+      if (pile < 1) return;
+      fallTo = pile;
+      fallFrom = n > pile ? 0 : pile - n;
+      if (typeof setTimeout != 'function' || typeof clearTimeout != 'function') { fallRest(); return; }
+      fallFrame = 0;
+      fallPlace(0);
+      fallTimer = setTimeout(fallNext, GAP);
+    }
+    // n pieces: the older ones dark, the newest three bright, the rest hidden
+    function setPile(n) {
+      var i, was = pile;
+      if (n == was) return;
+      fallRest();
+      pile = n;
+      for (i = 0; i < [[PIECES]]; i++) {
+        if (i >= n) {
+          if (i < was) sty('#i' + i, 'visibility', 'HIDDEN');
+          continue;
+        }
+        sty('#i' + i, 'left', (-[[CELL]] * SHAPE[i]) + 'px');
+        sty('#i' + i, 'top', (i >= n - 3 ? -[[CELL]] : 0) + 'px');
+        sty('#b' + i, 'top', TOP[i] + 'px');
+        // a newly earned piece waits for its fall
+        if (i < was || was < 0 || i < n - 3) sty('#i' + i, 'visibility', 'VISIBLE');
+      }
+      if (was >= 0 && n > was) fallStart(n - was > 3 ? 3 : n - was);
+    }
+
+    // ---------- STEPS ----------
+    var STEPS = -1, woke = 0;
+    function onSteps(v) {
+      var n, s;
+      if (v == null) return;                // no answer: keep what's there
+      n = Math.floor(+(v.value != null ? v.value : v));
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      if (n != STEPS) {
+        STEPS = n;
+        s = '' + n;
+        if (n > 999) s = s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3);
+        txt('s', 6, s);
+        n = Math.floor(n / [[EACH]]);
+        setPile(n > [[PIECES]] ? [[PIECES]] : n);
+      }
+      if (woke && fallTimer == null) fallStart(1);
+      woke = 0;
+    }
+  "
+  onActivate="
+    // time and date first, so a failing request can't blank them
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    if (STEPS < 0) onSteps(0);
+    woke = 1;
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  "
+  onDeactivate="
+    // stop the fall, and hide the time so the next wake doesn't flash the old one
+    fallRest();
+    sty('#tH', 'visibility', 'HIDDEN');
+    sty('#th', 'visibility', 'HIDDEN');
+    sty('#tM', 'visibility', 'HIDDEN');
+    sty('#tm', 'visibility', 'HIDDEN');
+  ">
+
+  <!-- import helper scripts and onActivate/onDeactivate -->
+  <import src="#c-helper" />
+[[WINDOWS]]
+  <!-- a tap on the pile drops the newest three pieces again -->
+  <div style="left:[[TAPX]]px; top:[[PY]]px; width:[[TAPW]]px; height:[[TAPH]]px;" onTap="fallStart(3);"></div>
+
+  <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+  <:statusIcons style="#positionStyle{top:30px;left:218px;}" />
+
+  <!-- CIRCULAR SCREEN MASK -->
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>
