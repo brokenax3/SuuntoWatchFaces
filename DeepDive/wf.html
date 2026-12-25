@@ -1,0 +1,266 @@
+<!-- WATCH FACE : DEEP DIVE
+     A pixel-art dive for the Race S (466 x 466). Written by mockup/build-wf.py from mockup/template-wf.html: change
+     those, not this file. Everything sits on a grid of 3 x 3 px 'big pixels'.
+
+       top      the creature of your depth. Each step is one metre down, and each 1,000 m has its own: turtle,
+                jellyfish, anglerfish, gulper eel, tripodfish, sea pig, octopus, shrimp, snailfish, amphipod, and a
+                sea cucumber on the sea floor from 10,000
+       left     the depth scale, 0 to 10,000 m: a mark every 200 m, a long one every 1,000 m, lit down to the pointer
+       bottom   time, date, depth in metres (= steps), the creature's name
+
+     Images: see mockup/make-images.py. Only the creatures are colour (c64); the rest are white alpha2bit.
+
+     Rules from docs/crashes-and-pitfalls.md: exact px positions, every offset set from JavaScript, plain JS only (no
+     regex, bitwise operators or toString), setStyle only when a value changes (sty), no full-screen image or fill,
+     unused windows hidden. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    var now = 0;
+    var started = 0;
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    var NAME = ['TURTLE', 'JELLYFISH', 'ANGLERFISH', 'GULPER EEL', 'TRIPODFISH', 'SEA PIG', 'OCTOPUS', 'SHRIMP', 'SNAILFISH', 'AMPHIPOD', 'SEA CUCUMBER'];
+
+    // cell of each character in txt-q.png
+    var CELL = {};
+    function makeCells() {
+      var all = '0123456789ABCDEFGHIJKLMNOPRSTUVWY ,', i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells();
+
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    // text s in windows pre0 .. pre(n-1), the unused ones hidden, centred by sliding the line's box
+    function txt(pre, n, s) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? s.substr(i, 1) : ' ';
+        if (c == ' ' || CELL[c] == null) {
+          sty('#' + pre + i, 'visibility', 'HIDDEN');
+        } else {
+          sty('#' + pre + i, 'left', (-18 * CELL[c]) + 'px');
+          sty('#' + pre + i, 'visibility', 'VISIBLE');
+        }
+      }
+      sty('#' + pre + 'box', 'left', (231 - 3 * Math.round((s.length * 18 - 3) / 6)) + 'px');
+    }
+
+    // ---------- TIME: each digit in white over the theme colour (id + s) ----------
+    function dig(id, n) {
+      sty(id, 'left', (-48 * n) + 'px');
+      sty(id + 's', 'left', (-48 * n) + 'px');
+      sty(id, 'visibility', 'VISIBLE');
+      sty(id + 's', 'visibility', 'VISIBLE');
+    }
+    function setTime() {
+      var hhmm = formatValue(now, 'time HHmm'), H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      // 9:41 has one digit less: slide the time half a digit to keep it centred
+      dig('#tH', H < 10 && !{SETTING_TIME_24H} ? 10 : Math.floor(H / 10));
+      sty('#tbox', 'left', (H < 10 && !{SETTING_TIME_24H} ? 90 : 117) + 'px');
+      dig('#th', H % 10);
+      dig('#tM', +hhmm.substr(2, 1));
+      dig('#tm', +hhmm.substr(3, 1));
+    }
+
+    // ---------- DATE: FRI 25 DEC ----------
+    var dateKey = '';
+    function setDate() {
+      var w = formatValue(now, 'time ddd'), dd = formatValue(now, 'time dd'), mm = formatValue(now, 'time MM');
+      var key = w + dd + mm;
+      if (key == dateKey) return;
+      dateKey = key;
+      txt('d', 10, (DAYS[w] || w.substr(0, 3)) + ' ' + dd + ' ' + MON[+mm - 1]);
+    }
+
+    // ---------- DEPTH: one step is one metre ----------
+    // left end, in big pixels, of the scale's mark on row r (0-100, one row is 100 m)
+    function markX(r) {
+      var y = 26 + r - 77;
+      return 77 - Math.floor(Math.sqrt(5329 - y * y));
+    }
+    var DEEP = -1, kind = -1, row = -1;
+    function setKind(k) {
+      var i, im = Math.floor(k / 2);
+      if (k == kind) return;
+      kind = k;
+      sty('#cre' + im, 'left', (-240 * (k % 2)) + 'px');
+      for (i = 0; i < 6; i++) sty('#cre' + i, 'visibility', i == im ? 'VISIBLE' : 'HIDDEN');
+      txt('n', 12, NAME[k]);
+    }
+    function setRow(r) {
+      var k = Math.floor(r / 10), i, q;
+      if (r == row) return;
+      row = r;
+      sty('#ptr', 'left', (3 * (markX(r) + 11)) + 'px');
+      sty('#ptr', 'top', (3 * (26 + r - 4)) + 'px');
+      // whole thousands are lit a piece at a time, the current one mark by mark
+      for (i = 0; i < 10; i++) sty('#q' + i, 'visibility', i < k ? 'VISIBLE' : 'HIDDEN');
+      for (i = 0; i < 5; i++) {
+        q = k * 10 + i * 2;
+        if (q <= r) {
+          sty('#k' + i, 'left', (3 * markX(q)) + 'px');
+          sty('#k' + i, 'top', (3 * (26 + q)) + 'px');
+        }
+        sty('#ki' + i, 'visibility', q <= r ? 'VISIBLE' : 'HIDDEN');
+      }
+    }
+    function onSteps(v) {
+      var n = Math.floor(+((v && v.value != null) ? v.value : v)), s;
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      if (n == DEEP) return;
+      DEEP = n;
+      s = '' + n;
+      if (s.length > 3) s = s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3);
+      txt('s', 8, s + ' M');
+      setKind(n >= 10000 ? 10 : Math.floor(n / 1000));
+      setRow(n >= 10000 ? 100 : Math.floor(n / 100));
+    }
+
+    function onTime(t) {
+      if (!t) return;
+      now = t;
+      setTime();
+      setDate();
+    }
+  "
+  onActivate="
+    if (!started) {
+      started = 1;
+      sty('#tcs', 'left', '-528px'); sty('#tc', 'left', '-528px'); sty('#q1', 'top', '-30px');
+      sty('#q2', 'top', '-60px'); sty('#q3', 'top', '-90px'); sty('#q4', 'top', '-120px');
+      sty('#q5', 'top', '-150px'); sty('#q6', 'top', '-180px'); sty('#q7', 'top', '-210px');
+      sty('#q8', 'top', '-240px'); sty('#q9', 'top', '-270px'); sty('#ki0', 'left', '-30px');
+      sty('#ki1', 'left', '-60px'); sty('#ki2', 'left', '-60px'); sty('#ki3', 'left', '-60px');
+      sty('#ki4', 'left', '-60px'); sty('#pt', 'left', '-90px');
+    }
+    // time and date first, so a failing request can't blank them
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    if (DEEP < 0) onSteps(0);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  "
+  onDeactivate="
+    // so the next wake doesn't flash the old time
+    setStyle('#tH, #th, #tM, #tm, #tHs, #ths, #tMs, #tms', 'visibility', 'HIDDEN');
+    ST['#tH visibility'] = ST['#th visibility'] = ST['#tM visibility'] = ST['#tm visibility'] = '';
+    ST['#tHs visibility'] = ST['#ths visibility'] = ST['#tMs visibility'] = ST['#tms visibility'] = '';
+  ">
+
+  <!-- import helper scripts and onActivate/onDeactivate -->
+  <import src="#c-helper" />
+
+  <!-- SPECKS drifting in the dark -->
+  <div style="left:147px; top:51px; width:3px; height:3px;"><img id="g0" src="bit-q.png" style="left:0px; color:#2C4A5E;" /></div>
+  <div style="left:174px; top:39px; width:3px; height:3px;"><img id="g1" src="bit-q.png" style="left:0px; color:#4A4A54;" /></div>
+  <div style="left:291px; top:33px; width:3px; height:3px;"><img id="g2" src="bit-q.png" style="left:0px; color:#5A7A8C;" /></div>
+  <div style="left:318px; top:51px; width:3px; height:3px;"><img id="g3" src="bit-q.png" style="left:0px; color:#2C4A5E;" /></div>
+  <div style="left:351px; top:57px; width:3px; height:3px;"><img id="g4" src="bit-q.png" style="left:0px; color:#4A4A54;" /></div>
+  <div style="left:378px; top:78px; width:3px; height:3px;"><img id="g5" src="bit-q.png" style="left:0px; color:#5A7A8C;" /></div>
+  <div style="left:393px; top:111px; width:3px; height:3px;"><img id="g6" src="bit-q.png" style="left:0px; color:#4A4A54;" /></div>
+  <div style="left:417px; top:132px; width:3px; height:3px;"><img id="g7" src="bit-q.png" style="left:0px; color:#5A7A8C;" /></div>
+  <div style="left:384px; top:144px; width:3px; height:3px;"><img id="g8" src="bit-q.png" style="left:0px; color:#2C4A5E;" /></div>
+  <div style="left:435px; top:174px; width:3px; height:3px;"><img id="g9" src="bit-q.png" style="left:0px; color:#2C4A5E;" /></div>
+  <div style="left:402px; top:189px; width:3px; height:3px;"><img id="g10" src="bit-q.png" style="left:0px; color:#5A7A8C;" /></div>
+  <div style="left:438px; top:222px; width:3px; height:3px;"><img id="g11" src="bit-q.png" style="left:0px; color:#4A4A54;" /></div>
+  <div style="left:381px; top:213px; width:3px; height:3px;"><img id="g12" src="bit-q.png" style="left:0px; color:#4A4A54;" /></div>
+  <div style="left:408px; top:246px; width:3px; height:3px;"><img id="g13" src="bit-q.png" style="left:0px; color:#2C4A5E;" /></div>
+  <div style="left:429px; top:288px; width:3px; height:3px;"><img id="g14" src="bit-q.png" style="left:0px; color:#5A7A8C;" /></div>
+  <div style="left:372px; top:297px; width:3px; height:3px;"><img id="g15" src="bit-q.png" style="left:0px; color:#4A4A54;" /></div>
+  <div style="left:402px; top:324px; width:3px; height:3px;"><img id="g16" src="bit-q.png" style="left:0px; color:#2C4A5E;" /></div>
+  <div style="left:375px; top:354px; width:3px; height:3px;"><img id="g17" src="bit-q.png" style="left:0px; color:#5A7A8C;" /></div>
+  <div style="left:366px; top:393px; width:3px; height:3px;"><img id="g18" src="bit-q.png" style="left:0px; color:#4A4A54;" /></div>
+  <div style="left:180px; top:423px; width:3px; height:3px;"><img id="g19" src="bit-q.png" style="left:0px; color:#2C4A5E;" /></div>
+  <div style="left:219px; top:438px; width:3px; height:3px;"><img id="g20" src="bit-q.png" style="left:0px; color:#5A7A8C;" /></div>
+  <div style="left:276px; top:429px; width:3px; height:3px;"><img id="g21" src="bit-q.png" style="left:0px; color:#4A4A54;" /></div>
+  <div style="left:309px; top:417px; width:3px; height:3px;"><img id="g22" src="bit-q.png" style="left:0px; color:#2C4A5E;" /></div>
+  <div style="left:99px; top:276px; width:3px; height:3px;"><img id="g23" src="bit-q.png" style="left:0px; color:#2C4A5E;" /></div>
+
+  <!-- CREATURE: two to an image, one shown -->
+  <div style="left:126px; top:60px; width:240px; height:159px;"><img id="cre0" src="cre0-q.png" style="left:0px; visibility:hidden;" /><img id="cre1" src="cre1-q.png" style="left:0px; visibility:hidden;" /><img id="cre2" src="cre2-q.png" style="left:0px; visibility:hidden;" /><img id="cre3" src="cre3-q.png" style="left:0px; visibility:hidden;" /><img id="cre4" src="cre4-q.png" style="left:0px; visibility:hidden;" /><img id="cre5" src="cre5-q.png" style="left:0px; visibility:hidden;" /></div>
+
+  <!-- DEPTH SCALE: dim, the lit thousands over it, the marks of the current thousand, the pointer -->
+  <div style="left:12px; top:78px; width:90px; height:303px;"><img id="scl" src="scl-q.png" style="left:0px; color:#4A4A54;" /></div>
+  <div style="left:12px; top:78px; width:90px; height:27px;"><img id="q0" class="t-color" src="scl-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:12px; top:108px; width:90px; height:27px;"><img id="q1" class="t-color" src="scl-q.png" style="left:0px; top:-30px; visibility:hidden;" /></div>
+  <div style="left:12px; top:138px; width:90px; height:27px;"><img id="q2" class="t-color" src="scl-q.png" style="left:0px; top:-60px; visibility:hidden;" /></div>
+  <div style="left:12px; top:168px; width:90px; height:27px;"><img id="q3" class="t-color" src="scl-q.png" style="left:0px; top:-90px; visibility:hidden;" /></div>
+  <div style="left:12px; top:198px; width:90px; height:27px;"><img id="q4" class="t-color" src="scl-q.png" style="left:0px; top:-120px; visibility:hidden;" /></div>
+  <div style="left:12px; top:228px; width:90px; height:27px;"><img id="q5" class="t-color" src="scl-q.png" style="left:0px; top:-150px; visibility:hidden;" /></div>
+  <div style="left:12px; top:258px; width:90px; height:27px;"><img id="q6" class="t-color" src="scl-q.png" style="left:0px; top:-180px; visibility:hidden;" /></div>
+  <div style="left:12px; top:288px; width:90px; height:27px;"><img id="q7" class="t-color" src="scl-q.png" style="left:0px; top:-210px; visibility:hidden;" /></div>
+  <div style="left:12px; top:318px; width:90px; height:27px;"><img id="q8" class="t-color" src="scl-q.png" style="left:0px; top:-240px; visibility:hidden;" /></div>
+  <div style="left:12px; top:348px; width:90px; height:27px;"><img id="q9" class="t-color" src="scl-q.png" style="left:0px; top:-270px; visibility:hidden;" /></div>
+  <div id="k0" style="left:0px; top:0px; width:30px; height:3px;"><img id="ki0" class="t-color" src="bit-q.png" style="left:-30px; visibility:hidden;" /></div>
+  <div id="k1" style="left:0px; top:0px; width:30px; height:3px;"><img id="ki1" class="t-color" src="bit-q.png" style="left:-60px; visibility:hidden;" /></div>
+  <div id="k2" style="left:0px; top:0px; width:30px; height:3px;"><img id="ki2" class="t-color" src="bit-q.png" style="left:-60px; visibility:hidden;" /></div>
+  <div id="k3" style="left:0px; top:0px; width:30px; height:3px;"><img id="ki3" class="t-color" src="bit-q.png" style="left:-60px; visibility:hidden;" /></div>
+  <div id="k4" style="left:0px; top:0px; width:30px; height:3px;"><img id="ki4" class="t-color" src="bit-q.png" style="left:-60px; visibility:hidden;" /></div>
+  <div id="ptr" style="left:0px; top:0px; width:15px; height:27px;"><img id="pt" src="bit-q.png" style="left:-90px; color:#FFE27A;" /></div>
+
+  <!-- TIME: the theme colour, then the white over it, which lets it through towards the foot -->
+  <div id="tbox" style="left:117px; top:234px; width:231px; height:75px;">
+    <div style="left:0px; top:0px; width:48px; height:75px;"><img id="tHs" class="t-color" src="bigs-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:48px; height:75px;"><img id="ths" class="t-color" src="bigs-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:129px; top:0px; width:48px; height:75px;"><img id="tMs" class="t-color" src="bigs-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:183px; top:0px; width:48px; height:75px;"><img id="tms" class="t-color" src="bigs-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:108px; top:0px; width:15px; height:75px;"><img id="tcs" class="t-color" src="bigs-q.png" style="left:-528px;" /></div>
+    <div style="left:0px; top:0px; width:48px; height:75px;"><img id="tH" class="t-base" src="big-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:48px; height:75px;"><img id="th" class="t-base" src="big-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:129px; top:0px; width:48px; height:75px;"><img id="tM" class="t-base" src="big-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:183px; top:0px; width:48px; height:75px;"><img id="tm" class="t-base" src="big-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:108px; top:0px; width:15px; height:75px;"><img id="tc" class="t-base" src="big-q.png" style="left:-528px;" /></div>
+  </div>
+
+  <!-- DATE, DEPTH, NAME -->
+  <div id="dbox" style="left:141px; top:321px; width:180px; height:21px;">
+    <div style="left:0px; top:0px; width:18px; height:21px;"><img id="d0" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:18px; top:0px; width:18px; height:21px;"><img id="d1" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:36px; top:0px; width:18px; height:21px;"><img id="d2" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:18px; height:21px;"><img id="d3" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:72px; top:0px; width:18px; height:21px;"><img id="d4" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:90px; top:0px; width:18px; height:21px;"><img id="d5" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:108px; top:0px; width:18px; height:21px;"><img id="d6" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:126px; top:0px; width:18px; height:21px;"><img id="d7" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:144px; top:0px; width:18px; height:21px;"><img id="d8" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:162px; top:0px; width:18px; height:21px;"><img id="d9" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+  </div>
+  <div id="sbox" style="left:159px; top:354px; width:144px; height:21px;">
+    <div style="left:0px; top:0px; width:18px; height:21px;"><img id="s0" class="t-color" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:18px; top:0px; width:18px; height:21px;"><img id="s1" class="t-color" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:36px; top:0px; width:18px; height:21px;"><img id="s2" class="t-color" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:18px; height:21px;"><img id="s3" class="t-color" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:72px; top:0px; width:18px; height:21px;"><img id="s4" class="t-color" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:90px; top:0px; width:18px; height:21px;"><img id="s5" class="t-color" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:108px; top:0px; width:18px; height:21px;"><img id="s6" class="t-color" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:126px; top:0px; width:18px; height:21px;"><img id="s7" class="t-color" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+  </div>
+  <div id="nbox" style="left:123px; top:387px; width:216px; height:21px;">
+    <div style="left:0px; top:0px; width:18px; height:21px;"><img id="n0" class="t-base" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:18px; top:0px; width:18px; height:21px;"><img id="n1" class="t-base" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:36px; top:0px; width:18px; height:21px;"><img id="n2" class="t-base" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:18px; height:21px;"><img id="n3" class="t-base" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:72px; top:0px; width:18px; height:21px;"><img id="n4" class="t-base" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:90px; top:0px; width:18px; height:21px;"><img id="n5" class="t-base" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:108px; top:0px; width:18px; height:21px;"><img id="n6" class="t-base" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:126px; top:0px; width:18px; height:21px;"><img id="n7" class="t-base" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:144px; top:0px; width:18px; height:21px;"><img id="n8" class="t-base" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:162px; top:0px; width:18px; height:21px;"><img id="n9" class="t-base" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:180px; top:0px; width:18px; height:21px;"><img id="n10" class="t-base" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:198px; top:0px; width:18px; height:21px;"><img id="n11" class="t-base" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+  </div>
+
+  <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+  <:statusIcons style="#positionStyle{top:20px;left:218px;}" />
+
+  <!-- CIRCULAR SCREEN MASK -->
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>

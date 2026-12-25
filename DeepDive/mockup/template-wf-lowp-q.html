@@ -1,0 +1,63 @@
+<!-- WATCH FACE LOW POWER / ALWAYS-ON : DEEP DIVE
+     Written by mockup/build-wf.py from mockup/template-wf-lowp-q.html: change those, not this file.
+     The time as outlined pixel digits and the outline of the creature of your depth, in the theme colour. Built like
+     the Binary face's always-on view: strips slid from the script once a minute, with everything moved at the same time
+     ([[AOD_MOVE]] px from the middle in a random direction) so no pixel stays lit.
+     The steps are asked for after the time, so if the watch doesn't answer in this view only the outline is missing. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    var shown = 0;
+    var kind = -1;
+    function setTime(t) {
+      var hhmm = formatValue(t, 'time HHmm'), H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      setStyle('#tH', 'left', (-[[BW]] * (H < 10 && !{SETTING_TIME_24H} ? 10 : Math.floor(H / 10))) + 'px');
+      setStyle('#th', 'left', (-[[BW]] * (H % 10)) + 'px');
+      setStyle('#tM', 'left', (-[[BW]] * +hhmm.substr(2, 1)) + 'px');
+      setStyle('#tm', 'left', (-[[BW]] * +hhmm.substr(3, 1)) + 'px');
+      if (!shown) {
+        shown = 1;
+        setStyle('#tc', 'left', '[[COLON]]px');
+        setStyle('#tH, #th, #tM, #tm', 'visibility', 'VISIBLE');
+      }
+    }
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round([[AOD_MOVE]] * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round([[AOD_MOVE]] * Math.sin(angle)) + 'px');
+    }
+    function onSteps(v) {
+      var n, k, a, b;
+      if (v == null) return;
+      n = Math.floor(+(v.value != null ? v.value : v));
+      if (!(n > 0)) n = 0;
+      k = n >= 10000 ? 10 : Math.floor(n / 1000);
+      if (k == kind) return;
+      kind = k;
+      a = k < 6 ? '#out0' : '#out1';
+      b = k < 6 ? '#out1' : '#out0';
+      k = k % 6;
+      setStyle(a, 'left', (-[[CW]] * (k % 2)) + 'px');
+      setStyle(a, 'top', (-[[CH]] * Math.floor(k / 2)) + 'px');
+      setStyle(b, 'visibility', 'HIDDEN');
+      setStyle(a, 'visibility', 'VISIBLE');
+    }
+  "
+  onActivate="
+    $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
+      if (!v) return;
+      setTime(v);
+      move();
+    });
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  ">
+
+  <!-- import shared wf helper scripts -->
+  <import src="#c-helper-lowp" />
+
+  <div id="aodcontent" style="width:100%;height:100%;">
+[[AOD]]
+    <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+    <:statusIcons aod="true" style="#positionStyle{top:418px;left:218px;}" />
+  </div>
+</uiView>
