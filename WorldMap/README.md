@@ -36,7 +36,7 @@ Nothing about the place is stored in the face or in this folder.
 | `wf.html`, `wf-lowp-q.html`, `wf-preview-q.html` | The three views, written by `mockup/build-wf.py`: don't edit them |
 | `en.json` | Name and description |
 | `zwwmap01-q-en.wfa` | The built face, ready to send to the watch |
-| `wm1*-q.png` | The images, listed at the top of `mockup/make-images.py`. Their names start with a tag of this face's own, because the watch can show another face's image of the same name; take the next number when an image changes |
+| `wm2*-q.png` | The images, listed at the top of `mockup/make-images.py`. Their names start with a tag of this face's own, because the watch can show another face's image of the same name; take the next number when an image changes |
 | `mockup/map.txt` | The map as text, 6° to a dot. Add or remove land here |
 | `mockup/make-map.py` | Writes `map.txt` from Natural Earth's outlines, only needed for another size |
 | `mockup/pixels.py` | The line font, icons, time digits and moon |
@@ -58,6 +58,9 @@ python make-samples.py
 Image strips in small clipping windows, as in the other faces: no canvas, no full-screen image or fill, no animation. Each
 line of the crosshair is a window as long as the map, moved one way while the line inside slides the other way.
 
+On this branch the map is 49 small windows, one for each stretch of land in a row of dots, so the sea isn't drawn. See
+`../OPTIMISED.md`.
+
 | Path | Used for | Asked for |
 | --- | --- | --- |
 | `/Dev/Time/LocalTime/Min` | Time, date, moon | each wake and minute |
@@ -76,7 +79,7 @@ The moon phase is worked out from the date and is right to about a degree. South
 
 ## Not yet tried on the watch
 
-Built on 25 Dec 2026 and checked with `mockup/check-face.py`, but not yet run on the watch. When you first install it, look for:
+This version was built on 25 Dec 2026 with the face compiler and checked with `mockup/check-face.py`, but not yet run on the watch. When you first install it, look for:
 
 1. **The crosshair.** The other faces here don't read the position. The paths are in Suunto's documentation, and a public sports
    app reads them on a Race S, but nobody has shown them working in a watch face. If they don't, there is no crosshair.
@@ -85,11 +88,7 @@ Built on 25 Dec 2026 and checked with `mockup/check-face.py`, but not yet run on
 
 ## Building and installing
 
-As DotMatrix (see `../DotMatrix/README.md` and `../docs/enabling-watch-faces.md`), with app id `zwwmap01`:
-
-```
---appID zwwmap01 --input <this folder> --output <build folder>
-```
+See "Building" in `../OPTIMISED.md`, with `--fast`. For Suunto's editor the app id is `zwwmap01`.
 
 With its own id it doesn't replace another face, but the Suunto phone app removes such a face on the next sync. To keep it,
 build it under an official face's id, or let Face Sender put it in the place of an installed face.

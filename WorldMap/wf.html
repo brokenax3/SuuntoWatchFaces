@@ -387,7 +387,60 @@
   onActivate="
     if (!started) {
       started = 1;
-      sty('#is', 'left', '0px'); sty('#ih', 'left', '-33px'); sty('#ir', 'left', '-66px'); sty('#tc', 'left', '-847px');
+      sty('#m0', 'left', '-67px'); sty('#m0', 'top', '-1px');
+      sty('#m1', 'left', '-271px'); sty('#m1', 'top', '-1px');
+      sty('#m2', 'left', '-19px'); sty('#m2', 'top', '-7px');
+      sty('#m3', 'left', '-205px'); sty('#m3', 'top', '-7px');
+      sty('#m4', 'left', '-1px'); sty('#m4', 'top', '-13px');
+      sty('#m5', 'left', '-13px'); sty('#m5', 'top', '-19px');
+      sty('#m6', 'left', '-187px'); sty('#m6', 'top', '-19px');
+      sty('#m7', 'left', '-49px'); sty('#m7', 'top', '-25px');
+      sty('#m8', 'left', '-169px'); sty('#m8', 'top', '-25px');
+      sty('#m9', 'left', '-55px'); sty('#m9', 'top', '-31px');
+      sty('#m10', 'left', '-175px'); sty('#m10', 'top', '-31px');
+      sty('#m11', 'left', '-55px'); sty('#m11', 'top', '-37px');
+      sty('#m12', 'left', '-169px'); sty('#m12', 'top', '-37px');
+      sty('#m13', 'left', '-55px'); sty('#m13', 'top', '-43px');
+      sty('#m14', 'left', '-169px'); sty('#m14', 'top', '-43px');
+      sty('#m15', 'left', '-61px'); sty('#m15', 'top', '-49px');
+      sty('#m16', 'left', '-169px'); sty('#m16', 'top', '-49px');
+      sty('#m17', 'left', '-73px'); sty('#m17', 'top', '-55px');
+      sty('#m18', 'left', '-163px'); sty('#m18', 'top', '-55px');
+      sty('#m19', 'left', '-79px'); sty('#m19', 'top', '-61px');
+      sty('#m20', 'left', '-163px'); sty('#m20', 'top', '-61px');
+      sty('#m21', 'left', '-91px'); sty('#m21', 'top', '-67px');
+      sty('#m22', 'left', '-163px'); sty('#m22', 'top', '-67px');
+      sty('#m23', 'left', '-103px'); sty('#m23', 'top', '-73px');
+      sty('#m24', 'left', '-169px'); sty('#m24', 'top', '-73px');
+      sty('#m25', 'left', '-277px'); sty('#m25', 'top', '-73px');
+      sty('#m26', 'left', '-97px'); sty('#m26', 'top', '-79px');
+      sty('#m27', 'left', '-187px'); sty('#m27', 'top', '-79px');
+      sty('#m28', 'left', '-277px'); sty('#m28', 'top', '-79px');
+      sty('#m29', 'left', '-97px'); sty('#m29', 'top', '-85px');
+      sty('#m30', 'left', '-193px'); sty('#m30', 'top', '-85px');
+      sty('#m31', 'left', '-283px'); sty('#m31', 'top', '-85px');
+      sty('#m32', 'left', '-103px'); sty('#m32', 'top', '-91px');
+      sty('#m33', 'left', '-193px'); sty('#m33', 'top', '-91px');
+      sty('#m34', 'left', '-313px'); sty('#m34', 'top', '-91px');
+      sty('#m35', 'left', '-109px'); sty('#m35', 'top', '-97px');
+      sty('#m36', 'left', '-193px'); sty('#m36', 'top', '-97px');
+      sty('#m37', 'left', '-301px'); sty('#m37', 'top', '-97px');
+      sty('#m38', 'left', '-109px'); sty('#m38', 'top', '-103px');
+      sty('#m39', 'left', '-193px'); sty('#m39', 'top', '-103px');
+      sty('#m40', 'left', '-295px'); sty('#m40', 'top', '-103px');
+      sty('#m41', 'left', '-109px'); sty('#m41', 'top', '-109px');
+      sty('#m42', 'left', '-199px'); sty('#m42', 'top', '-109px');
+      sty('#m43', 'left', '-295px'); sty('#m43', 'top', '-109px');
+      sty('#m44', 'left', '-109px'); sty('#m44', 'top', '-115px');
+      sty('#m45', 'left', '-319px'); sty('#m45', 'top', '-115px');
+      sty('#m46', 'left', '-103px'); sty('#m46', 'top', '-121px');
+      sty('#m47', 'left', '-349px'); sty('#m47', 'top', '-121px');
+      sty('#m48', 'left', '-103px'); sty('#m48', 'top', '-127px');
+      sty('#m49', 'left', '-109px'); sty('#m49', 'top', '-133px');
+      sty('#is', 'left', '0px');
+      sty('#ih', 'left', '-33px');
+      sty('#ir', 'left', '-66px');
+      sty('#tc', 'left', '-847px');
       txt('s', 5, '--'); txt('h', 3, '--'); txt('r', 3, '--'); txt('u', 5, '--:--'); txt('v', 5, '--:--');
       midRow();
     }
@@ -411,79 +464,128 @@
   <import src="#c-helper" />
 
   <!-- WEATHER, MOON: slid by topRow() -->
-  <div id="wibox" style="left:233px; top:36px; width:33px; height:27px;"><img id="wi" class="t-base" src="wm1wx-q.png" style="left:-297px; visibility:hidden;" /></div>
+  <div id="wibox" style="left:233px; top:36px; width:33px; height:27px;"><img id="wi" class="t-base" src="wm2wx-q.png" style="left:-297px; visibility:hidden;" /></div>
   <div id="wbox" style="left:233px; top:36px; width:105px; height:27px;">
-    <div style="left:0px; top:0px; width:21px; height:27px;"><img id="w0" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:21px; top:0px; width:21px; height:27px;"><img id="w1" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:42px; top:0px; width:21px; height:27px;"><img id="w2" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:63px; top:0px; width:21px; height:27px;"><img id="w3" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:84px; top:0px; width:21px; height:27px;"><img id="w4" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:0px; top:0px; width:21px; height:27px;"><img id="w0" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:21px; top:0px; width:21px; height:27px;"><img id="w1" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:42px; top:0px; width:21px; height:27px;"><img id="w2" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:63px; top:0px; width:21px; height:27px;"><img id="w3" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:84px; top:0px; width:21px; height:27px;"><img id="w4" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
   </div>
-  <div id="mobox" style="left:233px; top:36px; width:27px; height:27px;"><img id="mo" class="t-base" src="wm1moon-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div id="mobox" style="left:233px; top:36px; width:27px; height:27px;"><img id="mo" class="t-base" src="wm2moon-q.png" style="left:0px; visibility:hidden;" /></div>
 
-  <!-- MAP, then the crosshair: each line has a window as long as the map, and slides under it -->
-  <div style="left:53px; top:74px; width:360px; height:138px;"><img class="c-lightgrey" src="wm1map-q.png" style="left:0px;" /></div>
-  <div id="hw" style="left:53px; top:74px; width:360px; height:2px;"><img id="hl" class="t-color" src="wm1hor-q.png" style="left:-360px; visibility:hidden;" /></div>
-  <div id="vw" style="left:53px; top:74px; width:2px; height:138px;"><img id="vl" class="t-color" src="wm1ver-q.png" style="left:0px; top:-138px; visibility:hidden;" /></div>
-  <div id="pw" style="left:53px; top:74px; width:10px; height:10px;"><img id="pl" class="t-color" src="wm1spot-q.png" style="left:0px; visibility:hidden;" /></div>
+  <!-- MAP, then the crosshair: each of its lines has a window as long as the map, and slides under it -->
+  <div style="left:120px; top:75px; width:135px; height:3px;"><img id="m0" class="c-lightgrey" src="wm2map-q.png" style="left:-67px; top:-1px;" /></div>
+  <div style="left:324px; top:75px; width:21px; height:3px;"><img id="m1" class="c-lightgrey" src="wm2map-q.png" style="left:-271px; top:-1px;" /></div>
+  <div style="left:72px; top:81px; width:141px; height:3px;"><img id="m2" class="c-lightgrey" src="wm2map-q.png" style="left:-19px; top:-7px;" /></div>
+  <div style="left:258px; top:81px; width:129px; height:3px;"><img id="m3" class="c-lightgrey" src="wm2map-q.png" style="left:-205px; top:-7px;" /></div>
+  <div style="left:54px; top:87px; width:357px; height:3px;"><img id="m4" class="c-lightgrey" src="wm2map-q.png" style="left:-1px; top:-13px;" /></div>
+  <div style="left:66px; top:93px; width:123px; height:3px;"><img id="m5" class="c-lightgrey" src="wm2map-q.png" style="left:-13px; top:-19px;" /></div>
+  <div style="left:240px; top:93px; width:165px; height:3px;"><img id="m6" class="c-lightgrey" src="wm2map-q.png" style="left:-187px; top:-19px;" /></div>
+  <div style="left:102px; top:99px; width:75px; height:3px;"><img id="m7" class="c-lightgrey" src="wm2map-q.png" style="left:-49px; top:-25px;" /></div>
+  <div style="left:222px; top:99px; width:171px; height:3px;"><img id="m8" class="c-lightgrey" src="wm2map-q.png" style="left:-169px; top:-25px;" /></div>
+  <div style="left:108px; top:105px; width:69px; height:3px;"><img id="m9" class="c-lightgrey" src="wm2map-q.png" style="left:-55px; top:-31px;" /></div>
+  <div style="left:228px; top:105px; width:147px; height:3px;"><img id="m10" class="c-lightgrey" src="wm2map-q.png" style="left:-175px; top:-31px;" /></div>
+  <div style="left:108px; top:111px; width:57px; height:3px;"><img id="m11" class="c-lightgrey" src="wm2map-q.png" style="left:-55px; top:-37px;" /></div>
+  <div style="left:222px; top:111px; width:153px; height:3px;"><img id="m12" class="c-lightgrey" src="wm2map-q.png" style="left:-169px; top:-37px;" /></div>
+  <div style="left:108px; top:117px; width:51px; height:3px;"><img id="m13" class="c-lightgrey" src="wm2map-q.png" style="left:-55px; top:-43px;" /></div>
+  <div style="left:222px; top:117px; width:153px; height:3px;"><img id="m14" class="c-lightgrey" src="wm2map-q.png" style="left:-169px; top:-43px;" /></div>
+  <div style="left:114px; top:123px; width:39px; height:3px;"><img id="m15" class="c-lightgrey" src="wm2map-q.png" style="left:-61px; top:-49px;" /></div>
+  <div style="left:222px; top:123px; width:135px; height:3px;"><img id="m16" class="c-lightgrey" src="wm2map-q.png" style="left:-169px; top:-49px;" /></div>
+  <div style="left:126px; top:129px; width:27px; height:3px;"><img id="m17" class="c-lightgrey" src="wm2map-q.png" style="left:-73px; top:-55px;" /></div>
+  <div style="left:216px; top:129px; width:135px; height:3px;"><img id="m18" class="c-lightgrey" src="wm2map-q.png" style="left:-163px; top:-55px;" /></div>
+  <div style="left:132px; top:135px; width:15px; height:3px;"><img id="m19" class="c-lightgrey" src="wm2map-q.png" style="left:-79px; top:-61px;" /></div>
+  <div style="left:216px; top:135px; width:123px; height:3px;"><img id="m20" class="c-lightgrey" src="wm2map-q.png" style="left:-163px; top:-61px;" /></div>
+  <div style="left:144px; top:141px; width:21px; height:3px;"><img id="m21" class="c-lightgrey" src="wm2map-q.png" style="left:-91px; top:-67px;" /></div>
+  <div style="left:216px; top:141px; width:141px; height:3px;"><img id="m22" class="c-lightgrey" src="wm2map-q.png" style="left:-163px; top:-67px;" /></div>
+  <div style="left:156px; top:147px; width:21px; height:3px;"><img id="m23" class="c-lightgrey" src="wm2map-q.png" style="left:-103px; top:-73px;" /></div>
+  <div style="left:222px; top:147px; width:57px; height:3px;"><img id="m24" class="c-lightgrey" src="wm2map-q.png" style="left:-169px; top:-73px;" /></div>
+  <div style="left:330px; top:147px; width:21px; height:3px;"><img id="m25" class="c-lightgrey" src="wm2map-q.png" style="left:-277px; top:-73px;" /></div>
+  <div style="left:150px; top:153px; width:33px; height:3px;"><img id="m26" class="c-lightgrey" src="wm2map-q.png" style="left:-97px; top:-79px;" /></div>
+  <div style="left:240px; top:153px; width:39px; height:3px;"><img id="m27" class="c-lightgrey" src="wm2map-q.png" style="left:-187px; top:-79px;" /></div>
+  <div style="left:330px; top:153px; width:21px; height:3px;"><img id="m28" class="c-lightgrey" src="wm2map-q.png" style="left:-277px; top:-79px;" /></div>
+  <div style="left:150px; top:159px; width:45px; height:3px;"><img id="m29" class="c-lightgrey" src="wm2map-q.png" style="left:-97px; top:-85px;" /></div>
+  <div style="left:246px; top:159px; width:27px; height:3px;"><img id="m30" class="c-lightgrey" src="wm2map-q.png" style="left:-193px; top:-85px;" /></div>
+  <div style="left:336px; top:159px; width:45px; height:3px;"><img id="m31" class="c-lightgrey" src="wm2map-q.png" style="left:-283px; top:-85px;" /></div>
+  <div style="left:156px; top:165px; width:39px; height:3px;"><img id="m32" class="c-lightgrey" src="wm2map-q.png" style="left:-103px; top:-91px;" /></div>
+  <div style="left:246px; top:165px; width:27px; height:3px;"><img id="m33" class="c-lightgrey" src="wm2map-q.png" style="left:-193px; top:-91px;" /></div>
+  <div style="left:366px; top:165px; width:3px; height:3px;"><img id="m34" class="c-lightgrey" src="wm2map-q.png" style="left:-313px; top:-91px;" /></div>
+  <div style="left:162px; top:171px; width:33px; height:3px;"><img id="m35" class="c-lightgrey" src="wm2map-q.png" style="left:-109px; top:-97px;" /></div>
+  <div style="left:246px; top:171px; width:33px; height:3px;"><img id="m36" class="c-lightgrey" src="wm2map-q.png" style="left:-193px; top:-97px;" /></div>
+  <div style="left:354px; top:171px; width:27px; height:3px;"><img id="m37" class="c-lightgrey" src="wm2map-q.png" style="left:-301px; top:-97px;" /></div>
+  <div style="left:162px; top:177px; width:27px; height:3px;"><img id="m38" class="c-lightgrey" src="wm2map-q.png" style="left:-109px; top:-103px;" /></div>
+  <div style="left:246px; top:177px; width:33px; height:3px;"><img id="m39" class="c-lightgrey" src="wm2map-q.png" style="left:-193px; top:-103px;" /></div>
+  <div style="left:348px; top:177px; width:39px; height:3px;"><img id="m40" class="c-lightgrey" src="wm2map-q.png" style="left:-295px; top:-103px;" /></div>
+  <div style="left:162px; top:183px; width:21px; height:3px;"><img id="m41" class="c-lightgrey" src="wm2map-q.png" style="left:-109px; top:-109px;" /></div>
+  <div style="left:252px; top:183px; width:9px; height:3px;"><img id="m42" class="c-lightgrey" src="wm2map-q.png" style="left:-199px; top:-109px;" /></div>
+  <div style="left:348px; top:183px; width:39px; height:3px;"><img id="m43" class="c-lightgrey" src="wm2map-q.png" style="left:-295px; top:-109px;" /></div>
+  <div style="left:162px; top:189px; width:15px; height:3px;"><img id="m44" class="c-lightgrey" src="wm2map-q.png" style="left:-109px; top:-115px;" /></div>
+  <div style="left:372px; top:189px; width:9px; height:3px;"><img id="m45" class="c-lightgrey" src="wm2map-q.png" style="left:-319px; top:-115px;" /></div>
+  <div style="left:156px; top:195px; width:15px; height:3px;"><img id="m46" class="c-lightgrey" src="wm2map-q.png" style="left:-103px; top:-121px;" /></div>
+  <div style="left:402px; top:195px; width:3px; height:3px;"><img id="m47" class="c-lightgrey" src="wm2map-q.png" style="left:-349px; top:-121px;" /></div>
+  <div style="left:156px; top:201px; width:9px; height:3px;"><img id="m48" class="c-lightgrey" src="wm2map-q.png" style="left:-103px; top:-127px;" /></div>
+  <div style="left:162px; top:207px; width:3px; height:3px;"><img id="m49" class="c-lightgrey" src="wm2map-q.png" style="left:-109px; top:-133px;" /></div>
+  <div id="hw" style="left:53px; top:74px; width:360px; height:2px;"><img id="hl" class="t-color" src="wm2hor-q.png" style="left:-360px; visibility:hidden;" /></div>
+  <div id="vw" style="left:53px; top:74px; width:2px; height:138px;"><img id="vl" class="t-color" src="wm2ver-q.png" style="left:0px; top:-138px; visibility:hidden;" /></div>
+  <div id="pw" style="left:53px; top:74px; width:10px; height:10px;"><img id="pl" class="t-color" src="wm2spot-q.png" style="left:0px; visibility:hidden;" /></div>
 
   <!-- STEPS, HEART RATE, BODY RESOURCES: slid by midRow() -->
   <div id="sbox" style="left:40px; top:219px; width:144px; height:27px;">
-    <div style="left:0px; top:0px; width:33px; height:27px;"><img id="is" class="t-color" src="wm1ico-q.png" style="left:0px;" /></div>
-    <div style="left:39px; top:0px; width:21px; height:27px;"><img id="s0" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:60px; top:0px; width:21px; height:27px;"><img id="s1" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:81px; top:0px; width:21px; height:27px;"><img id="s2" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:102px; top:0px; width:21px; height:27px;"><img id="s3" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:123px; top:0px; width:21px; height:27px;"><img id="s4" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:0px; top:0px; width:33px; height:27px;"><img id="is" class="t-color" src="wm2ico-q.png" style="left:0px;" /></div>
+    <div style="left:39px; top:0px; width:21px; height:27px;"><img id="s0" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:60px; top:0px; width:21px; height:27px;"><img id="s1" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:81px; top:0px; width:21px; height:27px;"><img id="s2" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:102px; top:0px; width:21px; height:27px;"><img id="s3" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:123px; top:0px; width:21px; height:27px;"><img id="s4" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
   </div>
   <div id="hbox" style="left:170px; top:219px; width:102px; height:27px;">
-    <div style="left:0px; top:0px; width:33px; height:27px;"><img id="ih" class="t-color" src="wm1ico-q.png" style="left:-33px;" /></div>
-    <div style="left:39px; top:0px; width:21px; height:27px;"><img id="h0" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:60px; top:0px; width:21px; height:27px;"><img id="h1" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:81px; top:0px; width:21px; height:27px;"><img id="h2" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:0px; top:0px; width:33px; height:27px;"><img id="ih" class="t-color" src="wm2ico-q.png" style="left:-33px;" /></div>
+    <div style="left:39px; top:0px; width:21px; height:27px;"><img id="h0" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:60px; top:0px; width:21px; height:27px;"><img id="h1" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:81px; top:0px; width:21px; height:27px;"><img id="h2" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
   </div>
   <div id="rbox" style="left:300px; top:219px; width:102px; height:27px;">
-    <div style="left:0px; top:0px; width:33px; height:27px;"><img id="ir" class="t-color" src="wm1ico-q.png" style="left:-66px;" /></div>
-    <div style="left:39px; top:0px; width:21px; height:27px;"><img id="r0" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:60px; top:0px; width:21px; height:27px;"><img id="r1" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:81px; top:0px; width:21px; height:27px;"><img id="r2" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:0px; top:0px; width:33px; height:27px;"><img id="ir" class="t-color" src="wm2ico-q.png" style="left:-66px;" /></div>
+    <div style="left:39px; top:0px; width:21px; height:27px;"><img id="r0" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:60px; top:0px; width:21px; height:27px;"><img id="r1" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:81px; top:0px; width:21px; height:27px;"><img id="r2" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
   </div>
 
   <!-- TIME between its gauges -->
-  <div style="left:53px; top:257px; width:77px; height:91px;"><img id="tH" class="t-base" src="wm1big-q.png" style="left:-770px; visibility:hidden;" /></div>
-  <div style="left:138px; top:257px; width:77px; height:91px;"><img id="th" class="t-base" src="wm1big-q.png" style="left:-770px; visibility:hidden;" /></div>
-  <div style="left:254px; top:257px; width:77px; height:91px;"><img id="tM" class="t-base" src="wm1big-q.png" style="left:-770px; visibility:hidden;" /></div>
-  <div style="left:339px; top:257px; width:77px; height:91px;"><img id="tm" class="t-base" src="wm1big-q.png" style="left:-770px; visibility:hidden;" /></div>
-  <div style="left:224px; top:257px; width:19px; height:91px;"><img id="tc" class="t-base" src="wm1big-q.png" style="left:-847px;" /></div>
-  <div style="left:36px; top:257px; width:5px; height:91px;"><img id="gb" class="t-color" src="wm1bar-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:425px; top:257px; width:5px; height:91px;"><img id="gr" class="t-color" src="wm1bar-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:53px; top:257px; width:77px; height:91px;"><img id="tH" class="t-base" src="wm2big-q.png" style="left:-770px; visibility:hidden;" /></div>
+  <div style="left:138px; top:257px; width:77px; height:91px;"><img id="th" class="t-base" src="wm2big-q.png" style="left:-770px; visibility:hidden;" /></div>
+  <div style="left:254px; top:257px; width:77px; height:91px;"><img id="tM" class="t-base" src="wm2big-q.png" style="left:-770px; visibility:hidden;" /></div>
+  <div style="left:339px; top:257px; width:77px; height:91px;"><img id="tm" class="t-base" src="wm2big-q.png" style="left:-770px; visibility:hidden;" /></div>
+  <div style="left:224px; top:257px; width:19px; height:91px;"><img id="tc" class="t-base" src="wm2big-q.png" style="left:-847px;" /></div>
+  <div style="left:36px; top:257px; width:5px; height:91px;"><img id="gb" class="t-color" src="wm2bar-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:425px; top:257px; width:5px; height:91px;"><img id="gr" class="t-color" src="wm2bar-q.png" style="left:0px; visibility:hidden;" /></div>
 
   <!-- DATE, SUNRISE, SUNSET -->
   <div id="dbox" style="left:97px; top:358px; width:273px; height:27px;">
-    <div style="left:0px; top:0px; width:21px; height:27px;"><img id="d0" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:21px; top:0px; width:21px; height:27px;"><img id="d1" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:42px; top:0px; width:21px; height:27px;"><img id="d2" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:63px; top:0px; width:21px; height:27px;"><img id="d3" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:84px; top:0px; width:21px; height:27px;"><img id="d4" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:105px; top:0px; width:21px; height:27px;"><img id="d5" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:126px; top:0px; width:21px; height:27px;"><img id="d6" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:147px; top:0px; width:21px; height:27px;"><img id="d7" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:168px; top:0px; width:21px; height:27px;"><img id="d8" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:189px; top:0px; width:21px; height:27px;"><img id="d9" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:210px; top:0px; width:21px; height:27px;"><img id="d10" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:231px; top:0px; width:21px; height:27px;"><img id="d11" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-    <div style="left:252px; top:0px; width:21px; height:27px;"><img id="d12" class="t-base" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:0px; top:0px; width:21px; height:27px;"><img id="d0" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:21px; top:0px; width:21px; height:27px;"><img id="d1" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:42px; top:0px; width:21px; height:27px;"><img id="d2" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:63px; top:0px; width:21px; height:27px;"><img id="d3" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:84px; top:0px; width:21px; height:27px;"><img id="d4" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:105px; top:0px; width:21px; height:27px;"><img id="d5" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:126px; top:0px; width:21px; height:27px;"><img id="d6" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:147px; top:0px; width:21px; height:27px;"><img id="d7" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:168px; top:0px; width:21px; height:27px;"><img id="d8" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:189px; top:0px; width:21px; height:27px;"><img id="d9" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:210px; top:0px; width:21px; height:27px;"><img id="d10" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:231px; top:0px; width:21px; height:27px;"><img id="d11" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+    <div style="left:252px; top:0px; width:21px; height:27px;"><img id="d12" class="t-base" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
   </div>
-  <div style="left:119px; top:394px; width:21px; height:27px;"><img id="u0" class="c-lightgrey" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-  <div style="left:140px; top:394px; width:21px; height:27px;"><img id="u1" class="c-lightgrey" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-  <div style="left:161px; top:394px; width:21px; height:27px;"><img id="u2" class="c-lightgrey" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-  <div style="left:182px; top:394px; width:21px; height:27px;"><img id="u3" class="c-lightgrey" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-  <div style="left:203px; top:394px; width:21px; height:27px;"><img id="u4" class="c-lightgrey" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-  <div style="left:245px; top:394px; width:21px; height:27px;"><img id="v0" class="c-lightgrey" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-  <div style="left:266px; top:394px; width:21px; height:27px;"><img id="v1" class="c-lightgrey" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-  <div style="left:287px; top:394px; width:21px; height:27px;"><img id="v2" class="c-lightgrey" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-  <div style="left:308px; top:394px; width:21px; height:27px;"><img id="v3" class="c-lightgrey" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
-  <div style="left:329px; top:394px; width:21px; height:27px;"><img id="v4" class="c-lightgrey" src="wm1txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:119px; top:394px; width:21px; height:27px;"><img id="u0" class="c-lightgrey" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:140px; top:394px; width:21px; height:27px;"><img id="u1" class="c-lightgrey" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:161px; top:394px; width:21px; height:27px;"><img id="u2" class="c-lightgrey" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:182px; top:394px; width:21px; height:27px;"><img id="u3" class="c-lightgrey" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:203px; top:394px; width:21px; height:27px;"><img id="u4" class="c-lightgrey" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:245px; top:394px; width:21px; height:27px;"><img id="v0" class="c-lightgrey" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:266px; top:394px; width:21px; height:27px;"><img id="v1" class="c-lightgrey" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:287px; top:394px; width:21px; height:27px;"><img id="v2" class="c-lightgrey" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:308px; top:394px; width:21px; height:27px;"><img id="v3" class="c-lightgrey" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
+  <div style="left:329px; top:394px; width:21px; height:27px;"><img id="v4" class="c-lightgrey" src="wm2txt-q.png" style="left:-735px; visibility:hidden;" /></div>
 
   <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
   <:statusIcons style="#positionStyle{top:429px;left:218px;}" />

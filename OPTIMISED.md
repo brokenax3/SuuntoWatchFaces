@@ -10,6 +10,7 @@ the watch can show those.
 | Face | Pixels drawn on a wake | | Style calls, first wake | Later wakes | Always-on, drawn a minute |
 | --- | --- | --- | --- | --- | --- |
 | Constellation | 168,435 to 90,999 | -46% | 299 to 192 | 8, the same | -17% |
+| World map | 103,880 to 58,555 | -44% | 132 to 96 | 4, the same | -42% |
 | Deep dive | 119,889 to 74,763 | -38% | 148 to 87 | 8, the same | -7% |
 | Pip-Boy | 137,026 to 88,087 | -36% | 120 to 87 | 4, the same | the same |
 | Dot Matrix | 84,720 to 64,288 | -24% | 70 to 48 | 15 to 5 | the same |
@@ -45,6 +46,9 @@ already rely on the same thing, so it isn't expected, but an early Dot Matrix bu
   ones, and the stars' windows are as small as the stars. The largest stars come first, so the last windows only hold small
   ones. `dot-q.png` has its stars in the corners of its cells.
 - **Deep dive:** each creature has a window of its own size, and the scale is drawn in pieces, lit or dim, not both.
+- **World map:** the map is 49 small windows, one for each stretch of land in a row of dots, instead of one large one, so the
+  black sea and the gaps between the rows aren't drawn. Its image names differ from the ones on `main` (`wm2`, not `wm1`),
+  because the images in the built file do too.
 - **Dot Matrix:** blank digits and empty bars are hidden, and the placeholders are set on the first wake only.
 - **Pip-Boy, Binary:** blank letters are hidden instead of drawn.
 - **Pip-Boy** is built with `--strips` as well: big pictures, the mascot above all, are cut into strips that fit what they
@@ -73,3 +77,7 @@ node bin/face.js cost <the folder on main> <the folder here> --fast
 
 `build` tests the face and refuses to write one that fails. `cost` gives the counts above. The folders can still be
 built with Suunto's editor, without the cropping.
+
+World map asks for the watch's position, which no face has been seen to get yet. The compiler refuses such readings, so for this
+one `/Fusion/Location/GeoCoordinates.latitude`, `.longitude`, `/Weather/Info.latitude` and `.longitude` were added to the
+readings in `src/check.js` and `src/simulate.js` of a copy of it.

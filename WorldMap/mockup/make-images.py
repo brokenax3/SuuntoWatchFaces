@@ -28,7 +28,7 @@ from pixels import P
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 MAP = open(os.path.join(HERE, 'map.txt')).read().split()
-TAG = 'wm1'
+TAG = 'wm2'
 STEP, DOT = 6, 3                                        # px (and degrees) to a map dot, and the dot's size
 MW, MH, NORTH = 360, STEP * len(MAP), 81                # the map's size in px = degrees, and its north edge
 GAP, LINE, SPOT = 11, 2, 10                             # crosshair: half its gap, line width, the dot

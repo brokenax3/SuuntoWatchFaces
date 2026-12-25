@@ -26,6 +26,7 @@ XG1, XH1, XH2, XC, XM1, XM2, XG2 = 36, 53, 138, 224, 254, 339, 425
 DIGITS = list(zip('HhMm', (XH1, XH2, XM1, XM2)))
 AOD_Y, AOD_MOVE = (466 - BH) // 2, 24
 LAND = 'c-lightgrey'
+OCEAN = 6                                               # empty dots in a row from which on it's cut in two
 
 
 def img(iid, colour, src, left=0, hidden=False, top=0):
@@ -49,18 +50,36 @@ def box(did, x, y, w, h, inner):
     return win(x, y, w, h, '\n' + ''.join('  ' + s + '\n' for s in inner.splitlines()) + '  ', did)
 
 
+def land():
+    """The map as one window per row of dots, 3 px high and only as wide as its land, cut in two at the oceans, so the black
+    between the rows isn't drawn. Returns the windows and what the script sets."""
+    o, first = [], []
+    for r, row in enumerate(art.MAP):
+        at = [c for c, ch in enumerate(row) if ch == '#']
+        runs = [[at[0], at[0]]]
+        for c in at[1:]:
+            if c - runs[-1][1] > OCEAN:
+                runs.append([c, c])
+            runs[-1][1] = c
+        for a, b in runs:
+            x, y, i = a * art.STEP + 1, r * art.STEP + 1, 'm%d' % len(o)
+            o.append(win(MX + x, MY + y, (b - a) * art.STEP + art.DOT, art.DOT, img(i, LAND, 'map-q.png', -x, top=-y)))
+            first.append("sty('#%s', 'left', '%dpx'); sty('#%s', 'top', '%dpx');" % (i, -x, i, -y))
+    return ''.join(o), first
+
+
 def main():
+    rows, first = land()
     o = ['\n  <!-- WEATHER, MOON: slid by topRow() -->\n',
          win(MID, TOP_Y, IW, IH, img('wi', 't-base', 'wx-q.png', -9 * IW, True), 'wibox'),
          box('wbox', MID, TOP_Y, TEMP_N * TW, TH, letters('w', TEMP_N, 0, 0, 't-base')),
          win(MID, TOP_Y, MOON, MOON, img('mo', 't-base', 'moon-q.png', 0, True), 'mobox'),
-         '\n  <!-- MAP, then the crosshair: each line has a window as long as the map, and slides under it -->\n',
-         win(MX, MY, art.MW, art.MH, img('', LAND, 'map-q.png')),
+         '\n  <!-- MAP, then the crosshair: each of its lines has a window as long as the map, and slides under it -->\n',
+         rows,
          win(MX, MY, art.MW, art.LINE, img('hl', 't-color', 'hor-q.png', -art.MW, True), 'hw'),
          win(MX, MY, art.LINE, art.MH, img('vl', 't-color', 'ver-q.png', 0, True, -art.MH), 'vw'),
          win(MX, MY, art.SPOT, art.SPOT, img('pl', 't-color', 'spot-q.png', 0, True), 'pw'),
          '\n  <!-- STEPS, HEART RATE, BODY RESOURCES: slid by midRow() -->\n']
-    first = []
     for k, (pre, n) in enumerate((('s', 5), ('h', 3), ('r', 3))):
         o.append(box(pre + 'box', 40 + 130 * k, MID_Y, IW + 6 + n * TW, TH,
                      win(0, 0, IW, IH, img('i' + pre, 't-color', 'ico-q.png', -IW * k)) +
@@ -87,7 +106,7 @@ def main():
 
     values = dict(CHARS=px.CHARS, TW=TW, BW=BW, IW=IW, MOON=MOON, MID=MID, DATE_N=DATE_N, TEMP_N=TEMP_N, DH=art.DH,
                   PITCH=art.PITCH, MX=MX, MY=MY, MW=art.MW, MH=art.MH, NORTH=art.NORTH, HALF=art.SPOT // 2,
-                  FIRST=' '.join(first), WINDOWS=''.join(o), AOD=''.join(a), COLON=-11 * BW, AOD_MOVE=AOD_MOVE,
+                  FIRST='\n      '.join(first), WINDOWS=''.join(o), AOD=''.join(a), COLON=-11 * BW, AOD_MOVE=AOD_MOVE,
                   PREVIEW=''.join(p))
     for name in ('wf.html', 'wf-lowp-q.html', 'wf-preview-q.html'):
         t = open(os.path.join(HERE, 'template-' + name), encoding='utf8').read()
