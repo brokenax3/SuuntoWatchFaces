@@ -1,0 +1,94 @@
+<!-- WATCH FACE LOW POWER / ALWAYS-ON : BLOCK ISLAND
+     Written by mockup/build-wf.py from mockup/template-wf-lowp-q.html: change those, not this file.
+     The time and the island as dotted outlines in the theme colour, with the lit windows and lamp. Nothing is animated:
+     once a minute everything moves together (24 px from the middle in a random direction) so no pixel stays lit.
+     The steps are asked for after the time, so if the watch doesn't answer in this view only the bare island shows. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    var shown = 0;
+    var stage = -1;
+    var OUT = [['#oland', 0, 99], ['#otree', 1, 99], ['#ohut4', 4, 5], ['#ohut5', 5, 99], ['#ofall', 7, 99], ['#opink', 8, 99], ['#otwr9', 9, 10], ['#otwr10', 10, 99], ['#oman', 0, 99], ['#olit4', 4, 99], ['#olit10', 10, 99]];     // outline, first and last stage (thousands of steps) it shows
+    function setTime(t) {
+      var hhmm = formatValue(t, 'time HHmm'), H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      setStyle('#tH', 'left', (-48 * (H < 10 && !{SETTING_TIME_24H} ? 10 : Math.floor(H / 10))) + 'px');
+      setStyle('#th', 'left', (-48 * (H % 10)) + 'px');
+      setStyle('#tM', 'left', (-48 * +hhmm.substr(2, 1)) + 'px');
+      setStyle('#tm', 'left', (-48 * +hhmm.substr(3, 1)) + 'px');
+      if (!shown) {
+        shown = 1;
+        setStyle('#tc', 'left', '-528px');
+        setStyle('#otree', 'left', '-372px');
+        setStyle('#ohut4', 'left', '-48px');
+        setStyle('#ohut4', 'top', '-148px');
+        setStyle('#ohut5', 'left', '-252px');
+        setStyle('#ofall', 'left', '-324px');
+        setStyle('#opink', 'left', '-120px');
+        setStyle('#opink', 'top', '-148px');
+        setStyle('#otwr9', 'top', '-148px');
+        setStyle('#otwr10', 'left', '-204px');
+        setStyle('#oman', 'left', '-168px');
+        setStyle('#oman', 'top', '-148px');
+        setStyle('#olit4', 'left', '-248px');
+        setStyle('#olit4', 'top', '-148px');
+        setStyle('#olit10', 'left', '-200px');
+        setStyle('#olit10', 'top', '-148px');
+        setStyle('#tH, #th, #tM, #tm', 'visibility', 'VISIBLE');
+        if (stage < 0) setStage(0);
+      }
+    }
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round(24 * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round(24 * Math.sin(angle)) + 'px');
+    }
+    function setStage(k) {
+      var i;
+      if (k == stage) return;
+      stage = k;
+      for (i = 0; i < OUT.length; i++) {
+        setStyle(OUT[i][0], 'visibility', k >= OUT[i][1] && k < OUT[i][2] ? 'VISIBLE' : 'HIDDEN');
+      }
+    }
+    function onSteps(v) {
+      var n;
+      if (v == null) return;
+      n = Math.floor(+(v.value != null ? v.value : v));
+      if (!(n > 0)) n = 0;
+      setStage(n >= 10000 ? 10 : Math.floor(n / 1000));
+    }
+  "
+  onActivate="
+    $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
+      if (!v) return;
+      setTime(v);
+      move();
+    });
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  ">
+
+  <!-- import shared wf helper scripts -->
+  <import src="#c-helper-lowp" />
+
+  <div id="aodcontent" style="width:100%;height:100%;">
+    <div style="left:125px; top:92px; width:204px; height:148px;"><img id="oland" class="t-color" src="isl2out-q.png" style="left:0px; visibility:hidden;" /></div>
+    <div style="left:149px; top:86px; width:72px; height:80px;"><img id="otree" class="t-color" src="isl2out-q.png" style="left:-372px; visibility:hidden;" /></div>
+    <div style="left:233px; top:122px; width:72px; height:62px;"><img id="ohut4" class="t-color" src="isl2out-q.png" style="left:-48px; top:-148px; visibility:hidden;" /></div>
+    <div style="left:233px; top:100px; width:72px; height:84px;"><img id="ohut5" class="t-color" src="isl2out-q.png" style="left:-252px; visibility:hidden;" /></div>
+    <div style="left:269px; top:204px; width:48px; height:80px;"><img id="ofall" class="t-color" src="isl2out-q.png" style="left:-324px; visibility:hidden;" /></div>
+    <div style="left:293px; top:126px; width:48px; height:58px;"><img id="opink" class="t-color" src="isl2out-q.png" style="left:-120px; top:-148px; visibility:hidden;" /></div>
+    <div style="left:209px; top:62px; width:48px; height:78px;"><img id="otwr9" class="t-color" src="isl2out-q.png" style="left:0px; top:-148px; visibility:hidden;" /></div>
+    <div style="left:209px; top:34px; width:48px; height:106px;"><img id="otwr10" class="t-color" src="isl2out-q.png" style="left:-204px; visibility:hidden;" /></div>
+    <div style="left:177px; top:168px; width:32px; height:50px;"><img id="oman" class="t-color" src="isl2out-q.png" style="left:-168px; top:-148px; visibility:hidden;" /></div>
+    <div style="left:245px; top:146px; width:48px; height:18px;"><img id="olit4" src="isl2out-q.png" style="left:-248px; top:-148px; color:#FFC84A; visibility:hidden;" /></div>
+    <div style="left:209px; top:60px; width:48px; height:24px;"><img id="olit10" src="isl2out-q.png" style="left:-200px; top:-148px; color:#FFC84A; visibility:hidden;" /></div>
+    <div style="left:117px; top:294px; width:48px; height:75px;"><img id="tH" class="t-color" src="isl2aod-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:171px; top:294px; width:48px; height:75px;"><img id="th" class="t-color" src="isl2aod-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:246px; top:294px; width:48px; height:75px;"><img id="tM" class="t-color" src="isl2aod-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:300px; top:294px; width:48px; height:75px;"><img id="tm" class="t-color" src="isl2aod-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:225px; top:294px; width:15px; height:75px;"><img id="tc" class="t-color" src="isl2aod-q.png" style="left:-528px;" /></div>
+
+    <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+    <:statusIcons aod="true" style="#positionStyle{top:390px;left:218px;}" />
+  </div>
+</uiView>
