@@ -6,14 +6,16 @@ much can be saved for speed and battery life. `main` keeps the normal versions.
 **None of these has been on the watch yet.** The numbers are counts from a simulated watch. They show how much work a face
 asks for, not how many milliseconds or how much battery that is. Only the watch can show those.
 
-| Face | Pixels drawn on a wake | | Always-on, drawn a minute | What else changed |
-| --- | --- | --- | --- | --- |
-| Constellation | 168,435 to 100,557 | -40% | -15% | |
-| Deep dive | 119,889 to 75,330 | -37% | -6% | 61 more style calls on the first wake |
-| Dot Matrix | 84,720 to 65,152 | -23% | the same | Later wakes make 5 style calls, not 15. 10 more on the first |
-| Pip-Boy | 137,026 to 113,020 | -18% | the same | 4 more style calls on the first wake |
-| Binary | 46,332 to 44,568 | -4% | -14% | 8 more style calls on the first wake |
-| Nuka-Cola | 268,644 to 265,364 | -1% | the same | Later wakes make 8 style calls, not 120 |
+| Face | Pixels drawn on a wake | | Style calls, first wake | Later wakes | Always-on, drawn a minute |
+| --- | --- | --- | --- | --- | --- |
+| Constellation | 168,435 to 90,999 | -46% | 299 to 192 | 8, the same | -17% |
+| Deep dive | 119,889 to 74,763 | -38% | 148 to 87 | 8, the same | -7% |
+| Pip-Boy | 137,026 to 102,371 | -25% | 120 to 67 | 4, the same | the same |
+| Dot Matrix | 84,720 to 64,288 | -24% | 70 to 48 | 15 to 5 | the same |
+| Binary | 46,332 to 44,066 | -5% | 38 to 37 | 1, the same | -14% |
+| Nuka-Cola | 268,644 to 258,564 | -4% | 286 to 120 | 120 to 8 | the same |
+
+A style call is one `setStyle`: one change that the script asks the watch for. The first wake is the one after a face loads.
 
 The light that each face gives off is unchanged, always-on included. On an AMOLED screen that light is most of what a face
 costs in always-on, so don't expect much from this branch there. Less light would need a view that looks different.
@@ -25,12 +27,21 @@ always-on), and every pixel was the same. For Nuka-Cola and Deep dive both sides
 Suunto's editor picks slightly different colours for colour images. The built files here can differ from the ones on `main`
 by those shades.
 
+## What to look for on the watch
+
+The start is in the file now, and the script no longer repeats it. Should the watch ignore part of it, a wrong letter,
+digit or dash would show where a blank belongs, right after the face loads. Pip-Boy's and Nuka-Cola's labels on `main`
+already rely on the same thing, so it isn't expected, but an early Dot Matrix build did once ignore such a position
+(`docs/crashes-and-pitfalls.md`, "A static `left` in the HTML was ignored").
+
 ## What was changed
 
-- **Every face:** built with `--crop`, which leaves out the edges of images that never show anything. That happens in the
-  built file only. The PNGs in the folders are as they were, the mascot's included.
+- **Every face:** built with `--fast`. It leaves out the edges of images that never show anything, fits each window to what
+  it shows itself, and puts the blanks and dashes that a face starts with in the file, so the script needn't set them.
+  That happens in the built file only. The PNGs in the folders are as they were, the mascot's included.
 - **Constellation:** each figure's lines have a window of their own size, the dim lines are no longer drawn under the lit
-  ones, and a background star's window is as small as the star. `dot-q.png` has its stars in the corners of its cells.
+  ones, and the stars' windows are as small as the stars. The largest stars come first, so the last windows only hold small
+  ones. `dot-q.png` has its stars in the corners of its cells.
 - **Deep dive:** each creature has a window of its own size, and the scale is drawn in pieces, lit or dim, not both.
 - **Dot Matrix:** blank digits and empty bars are hidden, and the placeholders are set on the first wake only.
 - **Pip-Boy, Binary:** blank letters are hidden instead of drawn.
@@ -46,8 +57,8 @@ branch to send an optimised face, and `main` to go back.
 These are built with the face compiler, not with Suunto's editor:
 
 ```
-node bin/face.js build ../SuuntoWatchFaces/Constellation --crop --out ../SuuntoWatchFaces/Constellation
-node bin/face.js cost <the folder on main> <the folder here> --crop
+node bin/face.js build ../SuuntoWatchFaces/Constellation --fast --out ../SuuntoWatchFaces/Constellation
+node bin/face.js cost <the folder on main> <the folder here> --fast
 ```
 
 The first tests the face and refuses to write one that fails. The second gives the counts above. The folders can still be

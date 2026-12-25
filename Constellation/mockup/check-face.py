@@ -85,7 +85,7 @@ def look(its, when):
     """Whole cells only, and nothing lit outside the round screen or cut off by its window."""
     for it in its:
         cell = CELL.get(it['src'])
-        if cell and re.fullmatch(r'g\d+', it['id']):      # background stars: a window as big as the star, inside its cell
+        if cell and re.fullmatch(r'g\d+|star[abc]\d+[gw]', it['id']):      # stars: a window as big as the star, inside its cell
             if -it['left'] % (cell * P) + it['win'][2] > cell * P:
                 problems.add('%s: %s shows parts of two cells' % (when, it['id']))
         elif cell and it['win'][2] != 24:      # 24: the colon, cut from the middle of its cell
@@ -141,7 +141,7 @@ for day, want in SIGNS:
         # stars: every one drawn, in place, none lit without steps, all at the target, never fewer with more steps
         glow = [it for it in its if re.fullmatch(r'star[abc]\d+g', it['id'])]
         core = [it for it in its if re.fullmatch(r'star[abc]\d+w', it['id'])]
-        at = sorted((int(i['win'][0] - 93 + 15) // P, int(i['win'][1] - 54 + 15) // P) for i in glow)
+        at = sorted((int(i['win'][0] + i['win'][2] / 2 - 93 - 1.5) // P, int(i['win'][1] + i['win'][3] / 2 - 54 - 1.5) // P) for i in glow)
         if at != sorted(s[:2] for s in stars):
             problems.add(when + ': stars missing or out of place')
         n = len(core)

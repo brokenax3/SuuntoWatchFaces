@@ -67,7 +67,7 @@ def text_row(pre, n, y, colour, extra='', x=None, h=CH):
 def figure_box(links, stars):
     """x, y, width and height in px of what a figure's lines cover, from the image itself"""
     from PIL import Image
-    n = next(i for i, z in enumerate(art.ZODIAC) if art.figure(z)[0] == stars)
+    n = next(i for i, z in enumerate(art.ZODIAC) if sorted(art.figure(z)[0]) == sorted(stars))
     im = Image.open(os.path.join(ROOT, 'fig%d-q.png' % (n // 3))).convert('RGBA').getchannel('A')
     x0, y0, x1, y1 = im.crop((0, FH * (n % 3), FW, FH * (n % 3 + 1))).getbbox()
     return x0, y0, x1 - x0, y1 - y0
@@ -78,7 +78,19 @@ def main():
     pool = [max(sum(s[3] == c for s in f[0]) for f in figs) for c in range(3)]
 
     # ---------- the face ----------
-    # stars of each figure as x, y, size triples, grouped by colour
+    # stars of each figure as x, y, size triples, grouped by colour, the largest first: then the first windows are for
+    # large stars and the last ones only ever hold small ones, and each can be as small as its largest star
+    for stars, _ in figs:
+        # two of one colour whose rays cross stay in the order they had, so they blend as before
+        near = lambda a, b: a[3] == b[3] and max(abs(a[0] - b[0]), abs(a[1] - b[1])) <= a[2] + b[2] + 4
+        rank = [max([s[2]] + [t[2] for t in stars[i + 1:] if near(s, t)]) for i, s in enumerate(stars)]
+        stars[:] = [stars[i] for i in sorted(range(len(stars)), key=lambda i: -rank[i])]
+    GLOW_RIM, CORE_RIM = [9, 6, 3, 0], [15, 12, 9, 9]           # empty px round a star of each size, in star-q.png
+    rims = [[], [], []]
+    for c in range(3):
+        for i in range(pool[c]):
+            size = max(row[i] for row in ([s[2] for s in f[0] if s[3] == c] for f in figs) if i < len(row))
+            rims[c].append((GLOW_RIM[size], CORE_RIM[size]))
     js = []
     for z, (stars, _) in zip(art.ZODIAC, figs):
         js.append('      [%s]' % ', '.join('[%s]' % ','.join('%d,%d,%d' % s[:3] for s in stars if s[3] == c)
@@ -103,8 +115,10 @@ def main():
     for c in range(3):
         for i in range(pool[c]):
             n = 'star' + 'abc'[c] + str(i)
-            o.append(win(FX, FY, SW, SW, img(n + 'g', STARS[c], 'star-q.png', 0, True) +
-                         img(n + 'w', 't-base', 'star-q.png', 0, True), n))
+            g, w = rims[c][i]
+            top = lambda image, rim: image.replace('style="', 'style="top:%dpx; ' % -rim) if rim else image
+            o.append(win(FX, FY, SW - 2 * g, SW - 2 * g, top(img(n + 'g', STARS[c], 'star-q.png', 0, True), g) + '\n  ' +
+                         win(w - g, w - g, SW - 2 * w, SW - 2 * w, top(img(n + 'w', 't-base', 'star-q.png', 0, True), w)) + '  ', n))
     o.append('\n  <!-- NAME, with the zodiac sign in front -->\n')
     o.append(win(FX, NAME_Y - 3, 12 * P + NAME_N * CW, SS, '\n' +
                  '  ' + win(0, 0, SS, SS, img('sign', 't-color', 'sign-q.png', 0, True)) +
@@ -135,7 +149,7 @@ def main():
     first += ["sty('#tc%s', 'left', '%dpx');" % (s, -11 * BW - cut) for s in ('s', '')]
     first_js = '\n      '.join(' '.join(first[i:i + 3]) for i in range(0, len(first), 3))
 
-    values = dict(BOXES=', '.join('[%d,%d,%d]' % b[:3] for b in boxes), FIGS=',\n'.join(js), ENDS=ends, POOL=', '.join(map(str, pool)), CHARS=px.CHARS, FIRST=first_js,
+    values = dict(RIMS=', '.join('[%s]' % ', '.join('[%d,%d]' % r for r in rs) for rs in rims), BOXES=', '.join('[%d,%d,%d]' % b[:3] for b in boxes), FIGS=',\n'.join(js), ENDS=ends, POOL=', '.join(map(str, pool)), CHARS=px.CHARS, FIRST=first_js,
                   WINDOWS=''.join(o), FX=FX, FY=FY, FW=FW, FH=FH, TIME_X=TIME_X, TIME_X1=TIME_X - 27, SW=SW, HALF=SW // 2 - 1, CW=CW, BW=BW, SP=SP, SS=SS, P=P,
                   NAME_N=NAME_N, DATE_N=DATE_N, STEP_N=STEP_N, BODY_N=BODY_N, SIGNGAP=12 * P,
                   BODY_X=BODY_X, AOD_MOVE=AOD_MOVE)

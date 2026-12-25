@@ -125,20 +125,22 @@
       'SAGITTARIUS', 'CAPRICORNUS'];
     // each figure's stars as x, y, size (0-3) on the big-pixel grid: [blue-white ones], [yellow-white], [orange]
     var FIGS = [
-      [[88,32,1,86,31,0,43,14,0,36,12,1,15,30,0,50,39,0,41,9,0], [68,23,3,51,12,2,39,12,0,45,27,1,14,52,1,5,48,0], [27,27,1,20,54,1]],
-      [[27,10,0,5,55,0,28,47,0,77,58,0,71,57,0,88,53,0], [29,15,0,31,5,0,30,21,0,20,32,3,13,43,0,9,54,0,33,46,0,62,48,0,71,50,0,77,48,0,82,54,0], [15,50,0,20,49,0,39,47,0,80,50,0,68,54,0]],
-      [[5,5,1,86,48,2,88,58,1], [], [67,31,3]],
-      [[17,18,2,47,30,0,24,5,3,59,36,1,75,41,0,58,48,1], [51,30,0,49,27,0,47,23,0,76,42,1,71,58,0], [43,28,3]],
-      [[25,5,3,33,33,1,61,48,3,34,48,1], [18,15,3,43,37,1,56,58,1], [75,30,0,70,31,2,56,24,2,39,10,0,24,19,1]],
+      [[88,32,1,36,12,1,86,31,0,43,14,0,15,30,0,50,39,0,41,9,0], [68,23,3,51,12,2,45,27,1,14,52,1,39,12,0,5,48,0], [27,27,1,20,54,1]],
+      [[27,10,0,5,55,0,28,47,0,77,58,0,71,57,0,88,53,0], [20,32,3,29,15,0,31,5,0,30,21,0,13,43,0,9,54,0,33,46,0,62,48,0,71,50,0,77,48,0,82,54,0], [15,50,0,20,49,0,39,47,0,80,50,0,68,54,0]],
+      [[86,48,2,5,5,1,88,58,1], [], [67,31,3]],
+      [[24,5,3,17,18,2,59,36,1,58,48,1,47,30,0,75,41,0], [76,42,1,51,30,0,49,27,0,47,23,0,71,58,0], [43,28,3]],
+      [[25,5,3,61,48,3,33,33,1,34,48,1], [18,15,3,43,37,1,56,58,1], [75,30,0,70,31,2,56,24,2,24,19,1,39,10,0]],
       [[32,51,0,43,25,0], [42,34,1,41,5,1], [61,58,3]],
-      [[74,52,3,75,38,1,29,27,2,5,42,3,29,41,1,68,19,1], [88,17,2], [66,29,3,83,11,1]],
-      [[73,33,1,63,34,2,50,42,0,42,52,3,7,42,1,38,32,1,25,28,0,5,28,1], [86,28,1,19,43,1,53,11,2], [88,19,1,56,25,1]],
-      [[61,23,2,45,5,3,32,58,1], [33,19,1], [52,46,1,33,54,0]],
-      [[72,20,2,72,12,2,70,5,2,61,17,1,53,23,1,45,45,2,23,49,1,26,44,3], [37,58,1,26,58,3,21,52,1], [56,19,3,46,37,2,44,55,1]],
-      [[61,40,3,68,15,0,39,58,0,39,51,0,46,31,1,53,26,0,24,42,0,32,22,0,37,21,0,49,24,2,43,14,1,38,8,0,38,5,0], [61,23,1,28,54,0,24,25,0,41,22,0,69,33,1,45,16,0,40,10,0], [63,45,0,63,32,1,44,27,0,48,14,0,50,18,0]],
-      [[76,24,0,6,19,3,12,20,1,43,22,1], [87,5,0,84,13,2,60,52,1,25,41,1,28,20,0], [55,58,1]]
+      [[74,52,3,5,42,3,29,27,2,75,38,1,29,41,1,68,19,1], [88,17,2], [66,29,3,83,11,1]],
+      [[42,52,3,63,34,2,73,33,1,7,42,1,38,32,1,5,28,1,50,42,0,25,28,0], [53,11,2,86,28,1,19,43,1], [88,19,1,56,25,1]],
+      [[45,5,3,61,23,2,32,58,1], [33,19,1], [52,46,1,33,54,0]],
+      [[23,49,1,26,44,3,72,20,2,72,12,2,70,5,2,45,45,2,61,17,1,53,23,1], [26,58,3,37,58,1,21,52,1], [56,19,3,46,37,2,44,55,1]],
+      [[61,40,3,46,31,1,53,26,0,49,24,2,43,14,1,68,15,0,39,58,0,39,51,0,24,42,0,32,22,0,37,21,0,38,8,0,38,5,0], [61,23,1,69,33,1,28,54,0,24,25,0,41,22,0,45,16,0,40,10,0], [63,32,1,63,45,0,44,27,0,48,14,0,50,18,0]],
+      [[6,19,3,12,20,1,43,22,1,76,24,0], [84,13,2,60,52,1,25,41,1,87,5,0,28,20,0], [55,58,1]]
     ];
     var ENDS = [[5, 88], [5, 88], [5, 88], [17, 76], [18, 75], [32, 61], [5, 88], [5, 88], [32, 61], [21, 72], [24, 69], [6, 87]];   // x of the first and last star of each figure
+    // the empty edge left out round each star's glow and core, in px
+    var RIM = [[[0,9], [0,9], [3,9], [3,9], [3,9], [3,9], [6,12], [6,12], [9,15], [9,15], [9,15], [9,15], [9,15]], [[0,9], [3,9], [6,12], [6,12], [9,15], [9,15], [9,15], [9,15], [9,15], [9,15], [9,15]], [[0,9], [3,9], [3,9], [6,12], [9,15]]];
     var SLOT = ['stara', 'starb', 'starc'], POOL = [13, 11, 5];
     // what each figure's lines cover: left, top and width in px, from the image
     var BOX = [[21,30,234], [18,21,240], [24,18,240], [63,27,165], [60,21,165], [99,30,75], [30,39,231], [30,45,234], [96,30,84], [69,27,150], [72,18,132], [27,21,234]];
@@ -160,8 +162,8 @@
         for (i = 0; i < POOL[c]; i++) {
           id = '#' + SLOT[c] + i;
           if (i * 3 < s.length) {
-            sty(id, 'left', (93 + 3 * s[i * 3] - 15) + 'px');
-            sty(id, 'top', (54 + 3 * s[i * 3 + 1] - 15) + 'px');
+            sty(id, 'left', (93 + 3 * s[i * 3] - 15 + RIM[c][i][0]) + 'px');
+            sty(id, 'top', (54 + 3 * s[i * 3 + 1] - 15 + RIM[c][i][0]) + 'px');
           } else {
             sty(id + 'g', 'visibility', 'HIDDEN');
             sty(id + 'w', 'visibility', 'HIDDEN');
@@ -216,8 +218,8 @@
         for (i = 0; i * 3 < s.length; i++) {
           id = '#' + SLOT[c] + i;
           on = s[i * 3] <= e;
-          sty(id + 'g', 'left', (-33 * (s[i * 3 + 2] + (on ? 5 : 1))) + 'px');
-          sty(id + 'w', 'left', (-33 * (s[i * 3 + 2] + 9)) + 'px');
+          sty(id + 'g', 'left', (-33 * (s[i * 3 + 2] + (on ? 5 : 1)) - RIM[c][i][0]) + 'px');
+          sty(id + 'w', 'left', (-33 * (s[i * 3 + 2] + 9) - RIM[c][i][1]) + 'px');
           sty(id + 'g', 'visibility', 'VISIBLE');
           sty(id + 'w', 'visibility', on ? 'VISIBLE' : 'HIDDEN');
         }
@@ -403,35 +405,93 @@
 
   <!-- CONSTELLATION STARS: 13 + 11 + 5 blue-white, yellow-white and orange ones, placed by the script; a glow
        and a white core each -->
-  <div id="stara0" style="left:93px; top:54px; width:33px; height:33px;"><img id="stara0g" src="star-q.png" style="left:0px; color:#9CC8FF; visibility:hidden;" /><img id="stara0w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="stara1" style="left:93px; top:54px; width:33px; height:33px;"><img id="stara1g" src="star-q.png" style="left:0px; color:#9CC8FF; visibility:hidden;" /><img id="stara1w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="stara2" style="left:93px; top:54px; width:33px; height:33px;"><img id="stara2g" src="star-q.png" style="left:0px; color:#9CC8FF; visibility:hidden;" /><img id="stara2w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="stara3" style="left:93px; top:54px; width:33px; height:33px;"><img id="stara3g" src="star-q.png" style="left:0px; color:#9CC8FF; visibility:hidden;" /><img id="stara3w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="stara4" style="left:93px; top:54px; width:33px; height:33px;"><img id="stara4g" src="star-q.png" style="left:0px; color:#9CC8FF; visibility:hidden;" /><img id="stara4w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="stara5" style="left:93px; top:54px; width:33px; height:33px;"><img id="stara5g" src="star-q.png" style="left:0px; color:#9CC8FF; visibility:hidden;" /><img id="stara5w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="stara6" style="left:93px; top:54px; width:33px; height:33px;"><img id="stara6g" src="star-q.png" style="left:0px; color:#9CC8FF; visibility:hidden;" /><img id="stara6w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="stara7" style="left:93px; top:54px; width:33px; height:33px;"><img id="stara7g" src="star-q.png" style="left:0px; color:#9CC8FF; visibility:hidden;" /><img id="stara7w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="stara8" style="left:93px; top:54px; width:33px; height:33px;"><img id="stara8g" src="star-q.png" style="left:0px; color:#9CC8FF; visibility:hidden;" /><img id="stara8w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="stara9" style="left:93px; top:54px; width:33px; height:33px;"><img id="stara9g" src="star-q.png" style="left:0px; color:#9CC8FF; visibility:hidden;" /><img id="stara9w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="stara10" style="left:93px; top:54px; width:33px; height:33px;"><img id="stara10g" src="star-q.png" style="left:0px; color:#9CC8FF; visibility:hidden;" /><img id="stara10w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="stara11" style="left:93px; top:54px; width:33px; height:33px;"><img id="stara11g" src="star-q.png" style="left:0px; color:#9CC8FF; visibility:hidden;" /><img id="stara11w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="stara12" style="left:93px; top:54px; width:33px; height:33px;"><img id="stara12g" src="star-q.png" style="left:0px; color:#9CC8FF; visibility:hidden;" /><img id="stara12w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="starb0" style="left:93px; top:54px; width:33px; height:33px;"><img id="starb0g" src="star-q.png" style="left:0px; color:#FFE6A8; visibility:hidden;" /><img id="starb0w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="starb1" style="left:93px; top:54px; width:33px; height:33px;"><img id="starb1g" src="star-q.png" style="left:0px; color:#FFE6A8; visibility:hidden;" /><img id="starb1w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="starb2" style="left:93px; top:54px; width:33px; height:33px;"><img id="starb2g" src="star-q.png" style="left:0px; color:#FFE6A8; visibility:hidden;" /><img id="starb2w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="starb3" style="left:93px; top:54px; width:33px; height:33px;"><img id="starb3g" src="star-q.png" style="left:0px; color:#FFE6A8; visibility:hidden;" /><img id="starb3w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="starb4" style="left:93px; top:54px; width:33px; height:33px;"><img id="starb4g" src="star-q.png" style="left:0px; color:#FFE6A8; visibility:hidden;" /><img id="starb4w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="starb5" style="left:93px; top:54px; width:33px; height:33px;"><img id="starb5g" src="star-q.png" style="left:0px; color:#FFE6A8; visibility:hidden;" /><img id="starb5w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="starb6" style="left:93px; top:54px; width:33px; height:33px;"><img id="starb6g" src="star-q.png" style="left:0px; color:#FFE6A8; visibility:hidden;" /><img id="starb6w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="starb7" style="left:93px; top:54px; width:33px; height:33px;"><img id="starb7g" src="star-q.png" style="left:0px; color:#FFE6A8; visibility:hidden;" /><img id="starb7w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="starb8" style="left:93px; top:54px; width:33px; height:33px;"><img id="starb8g" src="star-q.png" style="left:0px; color:#FFE6A8; visibility:hidden;" /><img id="starb8w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="starb9" style="left:93px; top:54px; width:33px; height:33px;"><img id="starb9g" src="star-q.png" style="left:0px; color:#FFE6A8; visibility:hidden;" /><img id="starb9w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="starb10" style="left:93px; top:54px; width:33px; height:33px;"><img id="starb10g" src="star-q.png" style="left:0px; color:#FFE6A8; visibility:hidden;" /><img id="starb10w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="starc0" style="left:93px; top:54px; width:33px; height:33px;"><img id="starc0g" src="star-q.png" style="left:0px; color:#FF9A52; visibility:hidden;" /><img id="starc0w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="starc1" style="left:93px; top:54px; width:33px; height:33px;"><img id="starc1g" src="star-q.png" style="left:0px; color:#FF9A52; visibility:hidden;" /><img id="starc1w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="starc2" style="left:93px; top:54px; width:33px; height:33px;"><img id="starc2g" src="star-q.png" style="left:0px; color:#FF9A52; visibility:hidden;" /><img id="starc2w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="starc3" style="left:93px; top:54px; width:33px; height:33px;"><img id="starc3g" src="star-q.png" style="left:0px; color:#FF9A52; visibility:hidden;" /><img id="starc3w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div id="starc4" style="left:93px; top:54px; width:33px; height:33px;"><img id="starc4g" src="star-q.png" style="left:0px; color:#FF9A52; visibility:hidden;" /><img id="starc4w" class="t-base" src="star-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div id="stara0" style="left:93px; top:54px; width:33px; height:33px;"><img id="stara0g" src="star-q.png" style="left:0px; color:#9CC8FF; visibility:hidden;" />
+    <div style="left:9px; top:9px; width:15px; height:15px;"><img id="stara0w" class="t-base" src="star-q.png" style="top:-9px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="stara1" style="left:93px; top:54px; width:33px; height:33px;"><img id="stara1g" src="star-q.png" style="left:0px; color:#9CC8FF; visibility:hidden;" />
+    <div style="left:9px; top:9px; width:15px; height:15px;"><img id="stara1w" class="t-base" src="star-q.png" style="top:-9px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="stara2" style="left:93px; top:54px; width:27px; height:27px;"><img id="stara2g" src="star-q.png" style="top:-3px; left:0px; color:#9CC8FF; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:15px; height:15px;"><img id="stara2w" class="t-base" src="star-q.png" style="top:-9px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="stara3" style="left:93px; top:54px; width:27px; height:27px;"><img id="stara3g" src="star-q.png" style="top:-3px; left:0px; color:#9CC8FF; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:15px; height:15px;"><img id="stara3w" class="t-base" src="star-q.png" style="top:-9px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="stara4" style="left:93px; top:54px; width:27px; height:27px;"><img id="stara4g" src="star-q.png" style="top:-3px; left:0px; color:#9CC8FF; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:15px; height:15px;"><img id="stara4w" class="t-base" src="star-q.png" style="top:-9px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="stara5" style="left:93px; top:54px; width:27px; height:27px;"><img id="stara5g" src="star-q.png" style="top:-3px; left:0px; color:#9CC8FF; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:15px; height:15px;"><img id="stara5w" class="t-base" src="star-q.png" style="top:-9px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="stara6" style="left:93px; top:54px; width:21px; height:21px;"><img id="stara6g" src="star-q.png" style="top:-6px; left:0px; color:#9CC8FF; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:9px; height:9px;"><img id="stara6w" class="t-base" src="star-q.png" style="top:-12px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="stara7" style="left:93px; top:54px; width:21px; height:21px;"><img id="stara7g" src="star-q.png" style="top:-6px; left:0px; color:#9CC8FF; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:9px; height:9px;"><img id="stara7w" class="t-base" src="star-q.png" style="top:-12px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="stara8" style="left:93px; top:54px; width:15px; height:15px;"><img id="stara8g" src="star-q.png" style="top:-9px; left:0px; color:#9CC8FF; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:3px; height:3px;"><img id="stara8w" class="t-base" src="star-q.png" style="top:-15px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="stara9" style="left:93px; top:54px; width:15px; height:15px;"><img id="stara9g" src="star-q.png" style="top:-9px; left:0px; color:#9CC8FF; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:3px; height:3px;"><img id="stara9w" class="t-base" src="star-q.png" style="top:-15px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="stara10" style="left:93px; top:54px; width:15px; height:15px;"><img id="stara10g" src="star-q.png" style="top:-9px; left:0px; color:#9CC8FF; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:3px; height:3px;"><img id="stara10w" class="t-base" src="star-q.png" style="top:-15px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="stara11" style="left:93px; top:54px; width:15px; height:15px;"><img id="stara11g" src="star-q.png" style="top:-9px; left:0px; color:#9CC8FF; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:3px; height:3px;"><img id="stara11w" class="t-base" src="star-q.png" style="top:-15px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="stara12" style="left:93px; top:54px; width:15px; height:15px;"><img id="stara12g" src="star-q.png" style="top:-9px; left:0px; color:#9CC8FF; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:3px; height:3px;"><img id="stara12w" class="t-base" src="star-q.png" style="top:-15px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="starb0" style="left:93px; top:54px; width:33px; height:33px;"><img id="starb0g" src="star-q.png" style="left:0px; color:#FFE6A8; visibility:hidden;" />
+    <div style="left:9px; top:9px; width:15px; height:15px;"><img id="starb0w" class="t-base" src="star-q.png" style="top:-9px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="starb1" style="left:93px; top:54px; width:27px; height:27px;"><img id="starb1g" src="star-q.png" style="top:-3px; left:0px; color:#FFE6A8; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:15px; height:15px;"><img id="starb1w" class="t-base" src="star-q.png" style="top:-9px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="starb2" style="left:93px; top:54px; width:21px; height:21px;"><img id="starb2g" src="star-q.png" style="top:-6px; left:0px; color:#FFE6A8; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:9px; height:9px;"><img id="starb2w" class="t-base" src="star-q.png" style="top:-12px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="starb3" style="left:93px; top:54px; width:21px; height:21px;"><img id="starb3g" src="star-q.png" style="top:-6px; left:0px; color:#FFE6A8; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:9px; height:9px;"><img id="starb3w" class="t-base" src="star-q.png" style="top:-12px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="starb4" style="left:93px; top:54px; width:15px; height:15px;"><img id="starb4g" src="star-q.png" style="top:-9px; left:0px; color:#FFE6A8; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:3px; height:3px;"><img id="starb4w" class="t-base" src="star-q.png" style="top:-15px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="starb5" style="left:93px; top:54px; width:15px; height:15px;"><img id="starb5g" src="star-q.png" style="top:-9px; left:0px; color:#FFE6A8; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:3px; height:3px;"><img id="starb5w" class="t-base" src="star-q.png" style="top:-15px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="starb6" style="left:93px; top:54px; width:15px; height:15px;"><img id="starb6g" src="star-q.png" style="top:-9px; left:0px; color:#FFE6A8; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:3px; height:3px;"><img id="starb6w" class="t-base" src="star-q.png" style="top:-15px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="starb7" style="left:93px; top:54px; width:15px; height:15px;"><img id="starb7g" src="star-q.png" style="top:-9px; left:0px; color:#FFE6A8; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:3px; height:3px;"><img id="starb7w" class="t-base" src="star-q.png" style="top:-15px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="starb8" style="left:93px; top:54px; width:15px; height:15px;"><img id="starb8g" src="star-q.png" style="top:-9px; left:0px; color:#FFE6A8; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:3px; height:3px;"><img id="starb8w" class="t-base" src="star-q.png" style="top:-15px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="starb9" style="left:93px; top:54px; width:15px; height:15px;"><img id="starb9g" src="star-q.png" style="top:-9px; left:0px; color:#FFE6A8; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:3px; height:3px;"><img id="starb9w" class="t-base" src="star-q.png" style="top:-15px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="starb10" style="left:93px; top:54px; width:15px; height:15px;"><img id="starb10g" src="star-q.png" style="top:-9px; left:0px; color:#FFE6A8; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:3px; height:3px;"><img id="starb10w" class="t-base" src="star-q.png" style="top:-15px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="starc0" style="left:93px; top:54px; width:33px; height:33px;"><img id="starc0g" src="star-q.png" style="left:0px; color:#FF9A52; visibility:hidden;" />
+    <div style="left:9px; top:9px; width:15px; height:15px;"><img id="starc0w" class="t-base" src="star-q.png" style="top:-9px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="starc1" style="left:93px; top:54px; width:27px; height:27px;"><img id="starc1g" src="star-q.png" style="top:-3px; left:0px; color:#FF9A52; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:15px; height:15px;"><img id="starc1w" class="t-base" src="star-q.png" style="top:-9px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="starc2" style="left:93px; top:54px; width:27px; height:27px;"><img id="starc2g" src="star-q.png" style="top:-3px; left:0px; color:#FF9A52; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:15px; height:15px;"><img id="starc2w" class="t-base" src="star-q.png" style="top:-9px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="starc3" style="left:93px; top:54px; width:21px; height:21px;"><img id="starc3g" src="star-q.png" style="top:-6px; left:0px; color:#FF9A52; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:9px; height:9px;"><img id="starc3w" class="t-base" src="star-q.png" style="top:-12px; left:0px; visibility:hidden;" /></div>
+  </div>
+  <div id="starc4" style="left:93px; top:54px; width:15px; height:15px;"><img id="starc4g" src="star-q.png" style="top:-9px; left:0px; color:#FF9A52; visibility:hidden;" />
+    <div style="left:6px; top:6px; width:3px; height:3px;"><img id="starc4w" class="t-base" src="star-q.png" style="top:-15px; left:0px; visibility:hidden;" /></div>
+  </div>
 
   <!-- NAME, with the zodiac sign in front -->
   <div id="nbox" style="left:93px; top:252px; width:234px; height:27px;">
