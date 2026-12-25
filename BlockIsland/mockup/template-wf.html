@@ -1,0 +1,232 @@
+<!-- WATCH FACE : BLOCK ISLAND
+     A small island built from blocks, for the Race S (466 x 466). Written by mockup/build-wf.py from
+     mockup/template-wf.html: change those, not this file.
+
+       top      the island. Every 1,000 steps adds one thing: tree, flowers, path, hut walls, roof, crops, waterfall,
+                blossom tree, tower, tower lamp. By day (7 to 19) the sun moves over it; at night the moon does, the land
+                is dark, and the windows and the lamp are lit
+       on it    the explorer: about in the morning, fishing from 13, by the campfire at night
+       bottom   time, date, steps
+
+     The explorer and the waterfall move for a few seconds after a wake or a tap, then stand still.
+
+     Images: see mockup/make-images.py. The islands are colour (c64), cut into tiles; the rest are alpha2bit, and the
+     explorer is one window per colour, laid over each other.
+
+     Rules from docs/crashes-and-pitfalls.md: exact px positions, every offset set from JavaScript, plain JS only (no
+     regex, bitwise operators or toString), setStyle only when a value changes (sty), no full-screen image or fill,
+     unused windows hidden. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    var now = 0;
+    var started = 0;
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+    // cell of each character in txt-q.png
+    var CELL = {};
+    function makeCells() {
+      var all = '[[CHARS]]', i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells();
+
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    // text s in windows pre0 .. pre(n-1), the unused ones hidden, centred by sliding the line's box
+    function txt(pre, n, s) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? s.substr(i, 1) : ' ';
+        if (c == ' ' || CELL[c] == null) {
+          sty('#' + pre + i, 'visibility', 'HIDDEN');
+        } else {
+          sty('#' + pre + i, 'left', (-[[TW]] * CELL[c]) + 'px');
+          sty('#' + pre + i, 'visibility', 'VISIBLE');
+        }
+      }
+      sty('#' + pre + 'box', 'left', ([[MID]] - 3 * Math.round((s.length * [[TW]] - 3) / 6)) + 'px');
+    }
+
+    // ---------- TIME: each digit in white over the theme colour (id + s) ----------
+    function dig(id, n) {
+      sty(id, 'left', (-[[BW]] * n) + 'px');
+      sty(id + 's', 'left', (-[[BW]] * n) + 'px');
+      sty(id, 'visibility', 'VISIBLE');
+      sty(id + 's', 'visibility', 'VISIBLE');
+    }
+    function setTime() {
+      var hhmm = formatValue(now, 'time HHmm'), H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      // 9:41 has one digit less: slide the time half a digit to keep it centred
+      dig('#tH', H < 10 && !{SETTING_TIME_24H} ? 10 : Math.floor(H / 10));
+      sty('#tbox', 'left', (H < 10 && !{SETTING_TIME_24H} ? [[TIME_X1]] : [[TIME_X]]) + 'px');
+      dig('#th', H % 10);
+      dig('#tM', +hhmm.substr(2, 1));
+      dig('#tm', +hhmm.substr(3, 1));
+    }
+
+    // ---------- DATE: FRI 25 DEC ----------
+    var dateKey = '';
+    function setDate() {
+      var w = formatValue(now, 'time ddd'), dd = formatValue(now, 'time dd'), mm = formatValue(now, 'time MM');
+      var key = w + dd + mm;
+      if (key == dateKey) return;
+      dateKey = key;
+      txt('d', [[DATE_N]], (DAYS[w] || w.substr(0, 3)) + ' ' + dd + ' ' + MON[+mm - 1]);
+    }
+
+    // ---------- ISLAND ----------
+    // the windows each stage adds, by day and by night; stage = thousands of steps, 0 to 10
+    var ADD = [[[DAYS]],
+               [[NIGHTS]]];
+    var STEPS = -1, stage = -1, night = -1;
+    function setIsland(k, n) {
+      var i, d;
+      if (k == stage && n == night) return;
+      stage = k;
+      night = n;
+      for (d = 0; d < 2; d++) {
+        for (i = 0; i < 11; i++) sty(ADD[d][i], 'visibility', d == n && i <= k ? 'VISIBLE' : 'HIDDEN');
+      }
+      sty('#asky', 'visibility', n ? 'HIDDEN' : 'VISIBLE');
+      sty('#bsky', 'visibility', n ? 'VISIBLE' : 'HIDDEN');
+      setMoving();
+    }
+    // sun from 7 to 19, moon from 19 to 7, on an arc from left to right; the explorer's place follows the hour
+    function setSky() {
+      var hhmm = formatValue(now, 'time HHmm'), m = +hhmm.substr(0, 2) * 60 + +hhmm.substr(2, 2), n, a;
+      n = m >= 420 && m < 1140 ? 0 : 1;
+      a = Math.PI * (1 - ((m + (m < 420 ? 1440 : 0) - (n ? 1140 : 420)) / 720));
+      sty('#skybox', 'left', ([[SKY_X]] + Math.round([[SKY_R]] * Math.cos(a))) + 'px');
+      sty('#skybox', 'top', ([[SKY_Y]] - Math.round([[SKY_R]] * Math.sin(a))) + 'px');
+      setMan(n ? 2 : m < 780 ? 0 : 1);
+      setIsland(stage < 0 ? 0 : stage, n);
+    }
+
+    // ---------- MOVING PARTS: the explorer and, from 7,000 steps, the waterfall ----------
+    var MAN = [[MAN]];
+    var MAN_W = [[MAN_W]];     // width of a frame
+    var man = -1, animFrame = 0;
+    function setMan(k) {
+      var i;
+      if (k == man) return;
+      man = k;
+      for (i = 0; i < 3; i++) sty(MAN[i], 'visibility', i == k ? 'VISIBLE' : 'HIDDEN');
+      setMoving();
+    }
+    function setMoving() {
+      var d, i;
+      if (man >= 0) sty(MAN[man], 'left', (-MAN_W[man] * animFrame) + 'px');
+      if (night < 0) return;
+      for (d = 0; d < 2; d++) {
+        for (i = 0; i < 3; i++) {
+          sty((d ? '#bf' : '#af') + i, 'visibility', d == night && stage >= 7 && i == animFrame ? 'VISIBLE' : 'HIDDEN');
+        }
+      }
+    }
+    // The timer is chosen as in the Pip-Boy face, whose mascot runs on the watch
+    var ANIM_MS = 300, ANIM_PLAY = 12;      // 12 frames, about 3.6 s
+    var animLeft = 0, animTimer = null, animMode = 0;
+    function animPick() {
+      if (animMode) return;
+      if (typeof setInterval == 'function' && typeof clearInterval == 'function') animMode = 1;
+      else if (typeof setTimeout == 'function' && typeof clearTimeout == 'function') animMode = 2;
+      else {
+        animMode = 3;
+        $.subscribe('/Dev/Time/LocalTime', animSecond);
+      }
+    }
+    function animSecond(t) {
+      if (animLeft > 0) animTick();
+    }
+    function animTick() {
+      if (animMode == 2) animTimer = null;
+      if (animLeft <= 0) {
+        animStop();
+        return;
+      }
+      animLeft = animLeft - 1;
+      animFrame = (animFrame + 1) % 3;
+      setMoving();
+      if (animLeft <= 0) animStop();
+      else if (animMode == 2) animTimer = setTimeout(animTick, ANIM_MS);
+    }
+    function animStop() {
+      animLeft = 0;
+      if (animTimer != null) {
+        if (animMode == 1) clearInterval(animTimer);
+        else if (animMode == 2) clearTimeout(animTimer);
+        animTimer = null;
+      }
+    }
+    function animPlay() {
+      animStop();
+      animPick();
+      animFrame = 0;
+      animLeft = animMode == 3 ? 3 : ANIM_PLAY;
+      if (animMode == 1) animTimer = setInterval(animTick, ANIM_MS);
+      else if (animMode == 2) animTimer = setTimeout(animTick, ANIM_MS);
+      setMoving();
+    }
+
+    // ---------- STEPS ----------
+    function onSteps(v) {
+      var n = Math.floor(+((v && v.value != null) ? v.value : v)), s;
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      if (n == STEPS) return;
+      STEPS = n;
+      s = '' + n;
+      if (s.length > 3) s = s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3);
+      txt('s', [[STEP_N]], s);
+      setIsland(n >= 10000 ? 10 : Math.floor(n / 1000), night < 0 ? 0 : night);
+    }
+
+    function onTime(t) {
+      if (!t) return;
+      now = t;
+      setTime();
+      setDate();
+      setSky();
+    }
+  "
+  onActivate="
+    if (!started) {
+      started = 1;
+      [[FIRST]]
+    }
+    // time and date first, so a failing request can't blank them
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    if (STEPS < 0) onSteps(0);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+    animPlay();
+  "
+  onDeactivate="
+    animStop();
+    animFrame = 0;
+    // so the next wake doesn't flash the old time
+    setStyle('#tH, #th, #tM, #tm, #tHs, #ths, #tMs, #tms', 'visibility', 'HIDDEN');
+    ST['#tH visibility'] = ST['#th visibility'] = ST['#tM visibility'] = ST['#tm visibility'] = '';
+    ST['#tHs visibility'] = ST['#ths visibility'] = ST['#tMs visibility'] = ST['#tms visibility'] = '';
+  ">
+
+  <!-- import helper scripts and onActivate/onDeactivate -->
+  <import src="#c-helper" />
+[[WINDOWS]]
+  <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+  <:statusIcons style="#positionStyle{top:426px;left:218px;}" />
+
+  <!-- TAP the island to play the animation again (an empty div on top, as in the Pip-Boy face) -->
+  <div style="left:103px; top:54px; width:260px; height:230px;" onTap="animPlay();"></div>
+
+  <!-- CIRCULAR SCREEN MASK -->
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>

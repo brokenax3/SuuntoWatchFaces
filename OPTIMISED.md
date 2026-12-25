@@ -13,6 +13,7 @@ the watch can show those.
 | Deep dive | 119,889 to 74,763 | -38% | 148 to 87 | 8, the same | -7% |
 | Pip-Boy | 137,026 to 88,087 | -36% | 120 to 87 | 4, the same | the same |
 | Dot Matrix | 84,720 to 64,288 | -24% | 70 to 48 | 15 to 5 | the same |
+| Block island | 120,176 to 101,220 | -16% | 161 to 62 | 8, the same | -4% |
 | Binary | 46,332 to 44,066 | -5% | 38 to 37 | 1, the same | -14% |
 | Nuka-Cola | 268,644 to 258,564 | -4% | 286 to 120 | 120 to 8 | the same |
 
@@ -54,6 +55,10 @@ already rely on the same thing, so it isn't expected, but an early Dot Matrix bu
   times and body resources are asked for again every ten minutes and on a new day. The time, steps, notifications and heart
   rate still come on every wake. Every value stays on screen until a newer one arrives, and `--` only shows for a reading
   that the watch hasn't given within about 3 seconds, or has answered with none three times in a row.
+- **Block island** is built with `--strips` too. Its animation draws 36% less (243,600 to 154,896 pixels on each wake). Its
+  images have names of their own, because the watch once showed another face's image of the same name, and 50 colours, the
+  most the compiler keeps, against 60 in the normal version. So a few shades differ slightly from the normal version. With
+  the same colours, both looked the same in 3,200 situations.
 - **Nuka-Cola:** the picture strips are put in place on the first wake only, not on each one.
 
 ## Trying one, and going back
@@ -68,6 +73,7 @@ These are built with the face compiler, not with Suunto's editor:
 ```
 node bin/face.js build ../SuuntoWatchFaces/Constellation --fast --out ../SuuntoWatchFaces/Constellation
 node bin/face.js build ../SuuntoWatchFaces/FalloutPipboy --fast --strips --out ../SuuntoWatchFaces/FalloutPipboy
+node bin/face.js build ../SuuntoWatchFaces/BlockIsland --fast --strips --out ../SuuntoWatchFaces/BlockIsland
 node bin/face.js cost <the folder on main> <the folder here> --fast
 ```
 
