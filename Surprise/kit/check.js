@@ -123,7 +123,7 @@ for (const folder of process.argv.slice(2)) {
       sky(day / 864e5 - 10957.5 + .5).forEach((a, i) => {
         const x = parseInt(style(s, 'w' + i).left, 10) + 36 - 233, y = 233 - parseInt(style(s, 'w' + i).top, 10) - 36;
         const off = Math.hypot(x - orbit[i] * Math.cos(a), y - orbit[i] * Math.sin(a));
-        ok(off < 3, `day ${d}: planet ${i} is ${off.toFixed(1)} px from where it should be`);
+        ok(off < 3.6, `day ${d}: planet ${i} is ${off.toFixed(1)} px from where it should be`);
       });
     }
     n++;

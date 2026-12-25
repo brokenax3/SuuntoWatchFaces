@@ -14,10 +14,10 @@
       H = h;
       M = +s.substr(2, 2);
       if (!H24) h = (h % 12) || 12;
-      cell('#aH', 42, h < 10 && !H24 ? -1 : Math.floor(h / 10));
-      cell('#ah', 42, h % 10);
-      cell('#aM', 42, Math.floor(M / 10));
-      cell('#am', 42, M % 10);
+      cell('#aH', 32, h < 10 && !H24 ? -1 : Math.floor(h / 10));
+      cell('#ah', 32, h % 10);
+      cell('#aM', 32, Math.floor(M / 10));
+      cell('#am', 32, M % 10);
       more();
     }
     // a new spot each minute, so that no pixel stays lit
@@ -53,7 +53,7 @@
     var ORB = [252.25, 4.09233445, 77.46, 0.20564, 181.98, 1.60213034, 131.6, 0.00678, 100.46, 0.98560912, 102.94, 0.01671,
                355.45, 0.52403304, 336.06, 0.0934, 34.4, 0.08308676, 14.73, 0.04839, 49.95, 0.0334701, 92.6, 0.05386,
                313.24, 0.01173129, 170.95, 0.04726, 304.88, 0.00598106, 44.96, 0.00859];
-    var RAD = Math.PI / 180, RINGS = [114, 129, 147, 164, 184, 190, 204, 216];
+    var RAD = Math.PI / 180, RINGS = [118, 132, 146, 162, 177, 189, 201, 213];
     function longitude(i, day) {
       var k = i * 4, p = ORB[k + 2], e = ORB[k + 3], a = ((ORB[k] + ORB[k + 1] * day - p) % 360) * RAD;
       // the equation of the centre, to the third power of e
@@ -61,7 +61,7 @@
     }
 
     var key = '';
-    function more() { var s = !H24 && H % 12 < 10 && H % 12 ? -21 : 0; setStyle('#abox', 'left', s + 'px'); setStyle('#colon', 'left', (227 + s) + 'px'); }
+    function more() { setStyle('#abox', 'left', (157 - (!H24 && H % 12 < 10 && H % 12 ? 16 : 0)) + 'px'); }
     function planets(t) {
       var i, a, d;
       if (key == formatValue(t, 'time dd')) return;
@@ -69,8 +69,8 @@
       d = dayNumber(t);
       for (i = 0; i < 8; i++) {
         a = longitude(i, d) * RAD;
-        setStyle('#w' + i, 'left', Math.round(227 + 0.92 * RINGS[i] * Math.cos(a)) + 'px');
-        setStyle('#w' + i, 'top', Math.round(227 - 0.92 * RINGS[i] * Math.sin(a)) + 'px');
+        setStyle('#w' + i, 'left', Math.round(229 + 0.92 * RINGS[i] * Math.cos(a)) + 'px');
+        setStyle('#w' + i, 'top', Math.round(229 - 0.92 * RINGS[i] * Math.sin(a)) + 'px');
       }
     }
 
@@ -87,24 +87,21 @@
   <import src="#c-helper-lowp" />
 
   <div id="aodcontent" style="width:100%;height:100%;">
-    <div id="abox" style="left:0px; top:197px; width:466px; height:72px;">
-      <div style="left:139px; top:0px; width:42px; height:72px;"><img id="aH" src="pla1aod-q.png" style="left:0px; top:0px; color:#D98A2B; visibility:hidden;" /></div>
-      <div style="left:181px; top:0px; width:42px; height:72px;"><img id="ah" src="pla1aod-q.png" style="left:0px; top:0px; color:#D98A2B; visibility:hidden;" /></div>
-      <div style="left:243px; top:0px; width:42px; height:72px;"><img id="aM" src="pla1aod-q.png" style="left:0px; top:0px; color:#D98A2B; visibility:hidden;" /></div>
-      <div style="left:285px; top:0px; width:42px; height:72px;"><img id="am" src="pla1aod-q.png" style="left:0px; top:0px; color:#D98A2B; visibility:hidden;" /></div>
+    <div id="abox" style="left:157px; top:207px; width:152px; height:52px;">
+      <div style="left:0px; top:0px; width:32px; height:52px;"><img id="aH" src="pla2aod-q.png" style="left:0px; top:0px; color:#E0912C; visibility:hidden;" /></div>
+      <div style="left:36px; top:0px; width:32px; height:52px;"><img id="ah" src="pla2aod-q.png" style="left:0px; top:0px; color:#E0912C; visibility:hidden;" /></div>
+      <div style="left:84px; top:0px; width:32px; height:52px;"><img id="aM" src="pla2aod-q.png" style="left:0px; top:0px; color:#E0912C; visibility:hidden;" /></div>
+      <div style="left:120px; top:0px; width:32px; height:52px;"><img id="am" src="pla2aod-q.png" style="left:0px; top:0px; color:#E0912C; visibility:hidden;" /></div>
+      <div style="left:72px; top:0px; width:8px; height:52px;"><img src="pla2aod-q.png" style="left:-320px; top:0px; color:#8A5A1C;" /></div>
     </div>
-    <div id="colon" style="left:227px; top:210px; width:12px; height:46px;">
-      <div style="left:0px; top:0px; width:12px; height:12px;"><img src="pla1moon-q.png" style="left:0px; top:0px; color:#6E4414;" /></div>
-      <div style="left:0px; top:34px; width:12px; height:12px;"><img src="pla1moon-q.png" style="left:0px; top:0px; color:#6E4414;" /></div>
-    </div>
-    <div id="w0" style="left:227px; top:227px; width:12px; height:12px;"><img src="pla1moon-q.png" style="left:0px; top:0px; color:#7A6F64;" /></div>
-    <div id="w1" style="left:227px; top:227px; width:12px; height:12px;"><img src="pla1moon-q.png" style="left:0px; top:0px; color:#A08A50;" /></div>
-    <div id="w2" style="left:227px; top:227px; width:12px; height:12px;"><img src="pla1moon-q.png" style="left:0px; top:0px; color:#2F7FE0;" /></div>
-    <div id="w3" style="left:227px; top:227px; width:12px; height:12px;"><img src="pla1moon-q.png" style="left:0px; top:0px; color:#B5442C;" /></div>
-    <div id="w4" style="left:227px; top:227px; width:12px; height:12px;"><img src="pla1moon-q.png" style="left:0px; top:0px; color:#A98F70;" /></div>
-    <div id="w5" style="left:227px; top:227px; width:12px; height:12px;"><img src="pla1moon-q.png" style="left:0px; top:0px; color:#A3853C;" /></div>
-    <div id="w6" style="left:227px; top:227px; width:12px; height:12px;"><img src="pla1moon-q.png" style="left:0px; top:0px; color:#5E9E98;" /></div>
-    <div id="w7" style="left:227px; top:227px; width:12px; height:12px;"><img src="pla1moon-q.png" style="left:0px; top:0px; color:#4B57C4;" /></div>
+    <div id="w0" style="left:229px; top:229px; width:8px; height:8px;"><img src="pla2moon-q.png" style="left:0px; top:0px; color:#7A6F64;" /></div>
+    <div id="w1" style="left:229px; top:229px; width:8px; height:8px;"><img src="pla2moon-q.png" style="left:0px; top:0px; color:#A08A50;" /></div>
+    <div id="w2" style="left:229px; top:229px; width:8px; height:8px;"><img src="pla2moon-q.png" style="left:0px; top:0px; color:#2F7FE0;" /></div>
+    <div id="w3" style="left:229px; top:229px; width:8px; height:8px;"><img src="pla2moon-q.png" style="left:0px; top:0px; color:#B5442C;" /></div>
+    <div id="w4" style="left:229px; top:229px; width:8px; height:8px;"><img src="pla2moon-q.png" style="left:0px; top:0px; color:#A98F70;" /></div>
+    <div id="w5" style="left:229px; top:229px; width:8px; height:8px;"><img src="pla2moon-q.png" style="left:0px; top:0px; color:#A3853C;" /></div>
+    <div id="w6" style="left:229px; top:229px; width:8px; height:8px;"><img src="pla2moon-q.png" style="left:0px; top:0px; color:#5E9E98;" /></div>
+    <div id="w7" style="left:229px; top:229px; width:8px; height:8px;"><img src="pla2moon-q.png" style="left:0px; top:0px; color:#4B57C4;" /></div>
     <:statusIcons aod="true" style="#positionStyle{top:300px;left:218px;}" />
   </div>
 </uiView>

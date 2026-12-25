@@ -49,43 +49,43 @@
   ],
   "image": [
     {
-      "name": "pla1body-q.png",
+      "name": "pla2body-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "pla1moon-q.png",
+      "name": "pla2moon-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "pla1shad-q.png",
+      "name": "pla2shad-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "pla1sun-q.png",
+      "name": "pla2sun-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "pla1flar-q.png",
+      "name": "pla2flar-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "pla1rest-q.png",
+      "name": "pla2rest-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "pla1orb-q.png",
+      "name": "pla2orb-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "pla1num-q.png",
+      "name": "pla2num-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "pla1txt-q.png",
+      "name": "pla2txt-q.png",
       "type": "alpha2bit"
     },
     {
-      "name": "pla1aod-q.png",
+      "name": "pla2aod-q.png",
       "type": "alpha2bit"
     }
   ],

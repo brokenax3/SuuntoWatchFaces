@@ -10,7 +10,7 @@ The second round, of 26 Dec 2026 (Malaysian time), with Out loud kept from the f
 | Face | Id | The idea |
 | --- | --- | --- |
 | **Road trip** | `zwroad01` | A drive with the dog. Every 2,000 steps lead to a new place: city, farm, desert, coast, mountains and, from 10,000, the moon. Each is drawn by day (8 to 17), at dawn and dusk, and by night (20 to 5). The steps are the number plate. A tap drives past all six places |
-| **Planets** | `zwplan01` | The eight planets where they really are today, seen from above the sun's north pole, with the moon on its side of the earth and the time in the sun. A flare lights up for every 500 steps. A tap plays the past year |
+| **Planets** | `zwplan01` | In 4 px squares like Road trip: the eight planets where they really are today, seen from above the sun's north pole, with the moon on its side of the earth and the time in the sun. A flare lights up for every 500 steps. A tap plays the past year |
 | **Ribbon** | `zwribn01` | Digits folded from two striped ribbons, warm for the hours and cool for the minutes |
 | **Rose window** | `zwrose01` | Stained glass with a petal for every hour, noon at the top, in the colours of the day's light. The hour's petal is lit, and a flower opens for every 1,000 steps, up to 12 |
 | **Out loud** | `zwword01` | The time as you would say it: see below |
@@ -50,7 +50,7 @@ The background is pure black. Highest values from `kit/check.js`, at 12,000 step
 | Face | Light awake, of an all-white screen | Always-on | Pixels on, awake and always-on |
 | --- | --- | --- | --- |
 | Road trip | 16.4 % on the moon at 12,000 steps, about 23 % in the mountains by day | 0.89 % | 65 and 2.2 % |
-| Planets | 7.9 % | 0.34 % | 25 and 1.7 % |
+| Planets | 10.0 % | 0.56 % | 40 and 1.7 % |
 | Ribbon | 16.0 % | 0.53 % | 40 and 2.2 % |
 | Rose window | 13.4 % | 0.59 % | 63 and 2.7 % |
 | Dandelion | 5.7 % | 0.53 % | 17 and 2.9 % |
