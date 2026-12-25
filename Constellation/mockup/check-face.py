@@ -85,7 +85,10 @@ def look(its, when):
     """Whole cells only, and nothing lit outside the round screen or cut off by its window."""
     for it in its:
         cell = CELL.get(it['src'])
-        if cell and it['win'][2] != 24:      # 24: the colon, cut from the middle of its cell
+        if cell and re.fullmatch(r'g\d+', it['id']):      # background stars: a window as big as the star, inside its cell
+            if -it['left'] % (cell * P) + it['win'][2] > cell * P:
+                problems.add('%s: %s shows parts of two cells' % (when, it['id']))
+        elif cell and it['win'][2] != 24:      # 24: the colon, cut from the middle of its cell
             if -it['left'] % (cell * P) or it['win'][2] != cell * P:
                 problems.add('%s: %s shows part of a cell' % (when, it['id']))
         got = draw.lit(it, ROOT)
@@ -131,8 +134,9 @@ for day, want in SIGNS:
             problems.add('%s: the name reads %r' % (when, words(its, 'n')))
         sign = [it for it in its if it['id'] == 'sign']
         lines = [it for it in its if it['id'][0] in 'uv' and it['id'][1:].isdigit()]
-        if [int(-i['left'] // (art.SIGN * P)) for i in sign] != [want] or len(lines) != 2 or \
-                any(int(i['id'][1:]) * 3 + int(-i['top'] // (art.FIG_H * P)) != want for i in lines):
+        if [int(-i['left'] // (art.SIGN * P)) for i in sign] != [want] or len(lines) not in (1, 2) or \
+                any(int(i['id'][1:]) != want or i['src'] != 'fig%d-q.png' % (want // 3) or
+                    int(-i['top'] // (art.FIG_H * P)) != want % 3 for i in lines):
             problems.add(when + ': the wrong sign or lines')
         # stars: every one drawn, in place, none lit without steps, all at the target, never fewer with more steps
         glow = [it for it in its if re.fullmatch(r'star[abc]\d+g', it['id'])]
@@ -147,6 +151,12 @@ for day, want in SIGNS:
         # the lit lines sit exactly on the dim ones
         if len({(i['x'], i['y']) for i in lines}) != 1:
             problems.add(when + ': lit and dim lines are apart')
+        # and together they show the whole figure, with nothing drawn twice
+        shown = [i for i in lines if i['win'][2] > 0]
+        if len(shown) == 2:
+            u, v = sorted(shown, key=lambda i: i['id'])
+            if v['win'][0] + v['win'][2] != u['win'][0]:
+                problems.add(when + ': a gap or an overlap between the lit and the dim lines')
         H, M = int(hm[:2]), hm[3:]
         want_time = ('%02d' % H if h24 == '1' else str(H % 12 or 12)) + M
         for suf in ('', 's'):

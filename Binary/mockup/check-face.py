@@ -97,7 +97,12 @@ def digits(st):
 
 def text(st, pre, n):
     chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ '
-    return ''.join(chars[int(-float(st['#%s%d' % (pre, i)]['left'][:-2])) // windows[pre + '0'][2]] for i in range(n))
+    out = ''
+    for i in range(n):
+        s = st.get('#%s%d' % (pre, i), {})
+        # a blank is a hidden window
+        out += ' ' if s.get('visibility') == 'HIDDEN' else chars[int(-float(s['left'][:-2])) // windows[pre + '0'][2]]
+    return out
 
 
 runs = 0

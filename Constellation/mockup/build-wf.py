@@ -64,6 +64,15 @@ def text_row(pre, n, y, colour, extra='', x=None, h=CH):
     return win(x, y, w, h, '\n' + extra + cells + '  ', pre + 'box')
 
 
+def figure_box(links, stars):
+    """x, y, width and height in px of what a figure's lines cover, from the image itself"""
+    from PIL import Image
+    n = next(i for i, z in enumerate(art.ZODIAC) if art.figure(z)[0] == stars)
+    im = Image.open(os.path.join(ROOT, 'fig%d-q.png' % (n // 3))).convert('RGBA').getchannel('A')
+    x0, y0, x1, y1 = im.crop((0, FH * (n % 3), FW, FH * (n % 3 + 1))).getbbox()
+    return x0, y0, x1 - x0, y1 - y0
+
+
 def main():
     figs = [art.figure(z) for z in art.ZODIAC]
     pool = [max(sum(s[3] == c for s in f[0]) for f in figs) for c in range(3)]
@@ -79,10 +88,16 @@ def main():
     o = []
     o.append('\n  <!-- BACKGROUND STARS -->\n')
     for i, (x, y, s, c) in enumerate(DOTS):
-        o.append(win(x * P - 6, y * P - 6, SD, SD, img('g%d' % i, c, 'dot-q.png', -SD * s)))
-    o.append('\n  <!-- CONSTELLATION LINES: all of them dim, then a sliding window that uncovers the lit ones from the left -->\n')
-    o.append(win(FX, FY, FW, FH, ''.join(img('u%d' % i, LINK_DIM, 'fig%d-q.png' % i, 0, True) for i in range(4))))
-    o.append(win(FX, FY, FW, FH, ''.join(img('v%d' % i, 't-color', 'fig%d-q.png' % i, 0, True) for i in range(4)), 'lit'))
+        # a window only as large as its star; make-images.py puts each star in the corner of its cell
+        n, off = art.SPARK_N[s] * P, (art.SPARK - art.SPARK_N[s]) // 2 * P
+        o.append(win(x * P - 6 + off, y * P - 6 + off, n, n, img('g%d' % i, c, 'dot-q.png', -SD * s)))
+    o.append('\n  <!-- CONSTELLATION LINES: a box around each sign\'s figure, only one in use. In it, a window with the dim\n'
+             '       lines right of the lit edge and one with the lit lines left of it, so no line is drawn twice -->\n')
+    boxes = [figure_box(f[1], f[0]) for f in figs]
+    for n, (x, y, w, h) in enumerate(boxes):
+        o.append(win(FX + x, FY + y, w, h,
+                     '\n  ' + win(0, 0, w, h, img('u%d' % n, LINK_DIM, 'fig%d-q.png' % (n // 3), 0, True), 'dim%d' % n) +
+                     '  ' + win(0, 0, w, h, img('v%d' % n, 't-color', 'fig%d-q.png' % (n // 3), 0, True), 'lit%d' % n) + '  '))
     o.append('\n  <!-- CONSTELLATION STARS: %s blue-white, yellow-white and orange ones, placed by the script; a glow\n'
              '       and a white core each -->\n' % ' + '.join(map(str, pool)))
     for c in range(3):
@@ -120,7 +135,7 @@ def main():
     first += ["sty('#tc%s', 'left', '%dpx');" % (s, -11 * BW - cut) for s in ('s', '')]
     first_js = '\n      '.join(' '.join(first[i:i + 3]) for i in range(0, len(first), 3))
 
-    values = dict(FIGS=',\n'.join(js), ENDS=ends, POOL=', '.join(map(str, pool)), CHARS=px.CHARS, FIRST=first_js,
+    values = dict(BOXES=', '.join('[%d,%d,%d]' % b[:3] for b in boxes), FIGS=',\n'.join(js), ENDS=ends, POOL=', '.join(map(str, pool)), CHARS=px.CHARS, FIRST=first_js,
                   WINDOWS=''.join(o), FX=FX, FY=FY, FW=FW, FH=FH, TIME_X=TIME_X, TIME_X1=TIME_X - 27, SW=SW, HALF=SW // 2 - 1, CW=CW, BW=BW, SP=SP, SS=SS, P=P,
                   NAME_N=NAME_N, DATE_N=DATE_N, STEP_N=STEP_N, BODY_N=BODY_N, SIGNGAP=12 * P,
                   BODY_X=BODY_X, AOD_MOVE=AOD_MOVE)

@@ -69,15 +69,44 @@ def scale(lit=None):
     return ''.join(o)
 
 
+def box(name, area, black=False):
+    """x, y, width and height of what an image holds inside an area of it"""
+    from PIL import Image
+    im = Image.open(os.path.join(ROOT, name)).convert('RGBA').crop(area)
+    im = im.convert('L').point(lambda v: 255 if v else 0) if black else im.getchannel('A')
+    x0, y0, x1, y1 = im.getbbox()
+    return x0, y0, x1 - x0, y1 - y0
+
+
+def creature_box(k):
+    return box('cre%d-q.png' % (k // 2), (CW * (k % 2), 0, CW * (k % 2 + 1), CH), True)
+
+
+def scale_pieces():
+    """each 1,000 m of the scale in a window of its own width, dim and lit one over the other: only one is shown"""
+    o = []
+    for i in range(11):
+        y = 10 * P * i
+        bx, _, w, _ = box('scl-q.png', (0, y, art.SW * P, y + (9 if i < 10 else 1) * P))
+        for iid, colour, hidden in (('e%d' % i, DIM, False), ('q%d' % i, 't-color', True))[:2 if i < 10 else 1]:
+            o.append(win(art.SX * P + bx, art.SY * P + y, w, (9 if i < 10 else 1) * P, img(iid, colour, 'scl-q.png', -bx, hidden, -y)))
+            SCALE.append((iid, -bx, -y))
+    return ''.join(o)
+
+
+SCALE = []
+
+
 def main():
     o = ['\n  <!-- SPECKS drifting in the dark -->\n']
     for i, (x, y, c) in enumerate(SPECKS):
         o.append(win(x * P, y * P, P, P, img('g%d' % i, c, 'bit-q.png', 0)))
-    o.append('\n  <!-- CREATURE: two to an image, one shown -->\n')
-    n = (len(cr.CREATURES) + 1) // 2
-    o.append(win(CX, CY, CW, CH, ''.join(img('cre%d' % i, '', 'cre%d-q.png' % i, 0, True) for i in range(n))))
+    o.append('\n  <!-- CREATURE: a window as large as each one, one shown; two to an image -->\n')
+    crops = [creature_box(k) for k in range(len(cr.CREATURES))]
+    for k, (x, y, w, h) in enumerate(crops):
+        o.append(win(CX + x, CY + y, w, h, img('cre%d' % k, '', 'cre%d-q.png' % (k // 2), -CW * (k % 2) - x, True, -y)))
     o.append('\n  <!-- DEPTH SCALE: dim, the lit thousands over it, the marks of the current thousand, the pointer -->\n')
-    o.append(scale())
+    o.append(scale_pieces())
     for i in range(5):
         o.append(win(0, 0, KW, P, img('ki%d' % i, 't-color', 'bit-q.png', -KW * (1 if i == 0 else 2), True), 'k%d' % i))
     o.append(win(0, 0, 5 * P, KH, img('pt', SAND, 'bit-q.png', -3 * KW), 'ptr'))
@@ -93,7 +122,9 @@ def main():
 
     # offsets that never change: set once from the script, because the watch can ignore the ones in the HTML
     first = ["sty('#tc%s', 'left', '%dpx');" % (s, -11 * BW) for s in ('s', '')]
-    first += ["sty('#q%d', 'top', '%dpx');" % (i, -10 * P * i) for i in range(1, 10)]
+    first += ["sty('#%s', '%s', '%dpx');" % (i, prop, v) for i, x, y in SCALE for prop, v in (('left', x), ('top', y)) if v]
+    first += ["sty('#cre%d', '%s', '%dpx');" % (k, prop, v) for k, (x, y, w, h) in enumerate(crops)
+              for prop, v in (('left', -CW * (k % 2) - x), ('top', -y)) if v]
     first += ["sty('#ki%d', 'left', '%dpx');" % (i, -KW * (1 if i == 0 else 2)) for i in range(5)]
     first += ["sty('#pt', 'left', '%dpx');" % (-3 * KW)]
     first_js = '\n      '.join(' '.join(first[i:i + 3]) for i in range(0, len(first), 3))

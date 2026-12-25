@@ -66,8 +66,8 @@ Image strips in small clipping windows, as in the other faces: no canvas, no ful
 
 - **Creatures** are full-colour `c64` images like Nuka-Cola's, two to an image, 240 × 159 px each, one shown at a time.
 - **Time** is two layers: the digit in the theme colour, and over it the white one, which gets see-through towards the foot.
-- **Scale:** one dim image, ten windows onto the same image in the theme colour for the finished thousands, and five
-  small windows moved into place for the current one.
+- **Scale:** one image seen through ten windows in the theme colour for the finished thousands, dim ones for the rest, and
+  five small windows moved into place for the current one.
 
 It asks for two readings only, `/Dev/Time/LocalTime/Min` and `/Activity/ActivityMonitor/StepsCount`, both used by the
 other faces.

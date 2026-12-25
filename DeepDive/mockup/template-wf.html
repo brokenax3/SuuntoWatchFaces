@@ -87,11 +87,10 @@
     }
     var DEEP = -1, kind = -1, row = -1;
     function setKind(k) {
-      var i, im = Math.floor(k / 2);
       if (k == kind) return;
+      if (kind >= 0) sty('#cre' + kind, 'visibility', 'HIDDEN');
       kind = k;
-      sty('#cre' + im, 'left', (-[[CW]] * (k % 2)) + 'px');
-      for (i = 0; i < 6; i++) sty('#cre' + i, 'visibility', i == im ? 'VISIBLE' : 'HIDDEN');
+      sty('#cre' + k, 'visibility', 'VISIBLE');
       txt('n', [[NAME_N]], NAME[k]);
     }
     function setRow(r) {
@@ -101,7 +100,10 @@
       sty('#ptr', 'left', ([[P]] * (markX(r) + [[PTR_DX]])) + 'px');
       sty('#ptr', 'top', ([[P]] * ([[SY]] + r - 4)) + 'px');
       // whole thousands are lit a piece at a time, the current one mark by mark
-      for (i = 0; i < 10; i++) sty('#q' + i, 'visibility', i < k ? 'VISIBLE' : 'HIDDEN');
+      for (i = 0; i < 10; i++) {
+        sty('#q' + i, 'visibility', i < k ? 'VISIBLE' : 'HIDDEN');
+        sty('#e' + i, 'visibility', i < k ? 'HIDDEN' : 'VISIBLE');
+      }
       for (i = 0; i < 5; i++) {
         q = k * 10 + i * 2;
         if (q <= r) {

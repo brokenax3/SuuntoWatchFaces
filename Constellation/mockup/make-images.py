@@ -23,6 +23,7 @@ FIG_W, FIG_H, FIG_M = 94, 64, 5         # figure window and the margin that keep
 STAR = 11                               # star cell
 POLE = 15                               # pole star cell
 SPARK = 5                               # background star cell
+SPARK_N = [1, 1, 3, 5]                  # how large the star in each cell is
 SIGN = 9                                # zodiac sign cell
 TXT_W, TXT_H = 6, 7                     # 5 x 7 letters, 1 apart
 BIG_W, BIG_H = 18, 24                   # 16 x 24 digits, 2 apart
@@ -168,7 +169,15 @@ def main():
             for x, c in enumerate(r):
                 g.put(n * POLE + x, y, pick(c, x, y))
     g.save('pole-q.png')
-    strip(px.SPARK, SPARK, SPARK, 'dot-q.png', lambda c, x, y: LEVEL[c])
+    # background stars, each in the top left corner of its cell, so its window can be as small as the star
+    g = Grid(SPARK * 4, SPARK)
+    for n, a in enumerate(px.SPARK):
+        off = (SPARK - SPARK_N[n]) // 2
+        for y, r in enumerate(px.rows(a)):
+            for x, c in enumerate(r):
+                if LEVEL[c]:
+                    g.put(n * SPARK + x - off, y - off, LEVEL[c])
+    g.save('dot-q.png')
     strip(px.SIGN, SIGN, SIGN, 'sign-q.png')
     strip([px.FONT[c] for c in px.CHARS], TXT_W, TXT_H, 'txt-q.png')
     # time digits: solid at the top, dithered to two thirds towards the foot; blank and colon last

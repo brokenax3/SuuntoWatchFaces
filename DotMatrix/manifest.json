@@ -20,7 +20,7 @@
     { "name": "wf-lowp-q.html", "displays": ["q"] },
     { "name": "wf-preview-q.html", "displays": ["q"] }
   ],
-  "image": [ { "name": "dig-q.png", "type": "alpha2bit" }, { "name": "col-q.png", "type": "alpha2bit" }, { "name": "bars-q.png", "type": "alpha2bit" }, { "name": "barl-q.png", "type": "alpha2bit" }, { "name": "sm-q.png", "type": "alpha2bit" }, { "name": "xs-q.png", "type": "alpha2bit" }, { "name": "wx-q.png", "type": "alpha2bit" } ],
+  "image": [ { "name": "dig-q.png", "type": "alpha2bit" }, { "name": "col-q.png", "type": "alpha2bit" }, { "name": "bars-q.png", "type": "alpha2bit" }, { "name": "sm-q.png", "type": "alpha2bit" }, { "name": "xs-q.png", "type": "alpha2bit" }, { "name": "wx-q.png", "type": "alpha2bit" } ],
   "complications": [],
   "capabilityRequirements": ["feat_zappwf_v5"],
   "defaultTheme": "orange"

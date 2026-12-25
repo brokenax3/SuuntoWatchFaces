@@ -97,7 +97,7 @@ look for:
 
 1. **The lit lines** should sit exactly on the dim ones. If they're shifted or missing, the watch doesn't move a window
    and its image together as expected.
-2. **Speed.** The face has 166 image windows, about 110 of them shown at a time (the Pip-Boy face has about 155). If
+2. **Speed.** The face has 182 image windows, about 110 of them shown at a time (the Pip-Boy face has about 155). If
    waking feels slow, take out some of the background stars (`DOTS` in `mockup/build-wf.py`) first.
 
 ## Building and installing

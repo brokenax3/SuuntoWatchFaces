@@ -80,8 +80,17 @@
 
     // Write text s into windows pre0 .. pre(n-1) of a font strip with cells w px wide, left-aligned
     function txt(pre, n, s, w) {
-      var i;
-      for (i = 0; i < n; i++) sty('#' + pre + i, 'left', (-w * (i < s.length ? cell(s.substr(i, 1)) : BL)) + 'px');
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? cell(s.substr(i, 1)) : BL;
+        // a blank is hidden instead of drawn
+        if (c == BL) {
+          sty('#' + pre + i, 'visibility', 'HIDDEN');
+        } else {
+          sty('#' + pre + i, 'left', (-w * c) + 'px');
+          if (ST['#' + pre + i + ' visibility'] == 'HIDDEN') sty('#' + pre + i, 'visibility', 'VISIBLE');
+        }
+      }
     }
     function med(pre, n, s) { txt(pre, n, s, 22); }
     function sml(pre, n, s) { txt(pre, n, s, 16); }

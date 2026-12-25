@@ -129,19 +129,21 @@
     ];
     var ENDS = [[[ENDS]]];   // x of the first and last star of each figure
     var SLOT = ['stara', 'starb', 'starc'], POOL = [[[POOL]]];
-    var sign = -1, dateKey = '', edge = -1;
+    // what each figure's lines cover: left, top and width in px, from the image
+    var BOX = [[[BOXES]]];
+    var sign = -1, shownSign = -1, dateKey = '', edge = -1;
 
     // put the figure's stars and lines in place (once a day at most)
     function place(n) {
-      var c, i, s, id, im = Math.floor(n / 3), cell = n % 3;
+      var c, i, s, id;
       sign = n;
-      for (i = 0; i < 4; i++) {
-        sty('#u' + i, 'left', '0px');
-        sty('#u' + i, 'top', (-[[FH]] * cell) + 'px');
-        sty('#v' + i, 'top', (-[[FH]] * cell) + 'px');
-        sty('#u' + i, 'visibility', i == im ? 'VISIBLE' : 'HIDDEN');
-        sty('#v' + i, 'visibility', i == im ? 'VISIBLE' : 'HIDDEN');
+      if (shownSign >= 0) {
+        sty('#u' + shownSign, 'visibility', 'HIDDEN');
+        sty('#v' + shownSign, 'visibility', 'HIDDEN');
       }
+      shownSign = n;
+      sty('#u' + n, 'top', (-[[FH]] * (n % 3) - BOX[n][1]) + 'px');
+      sty('#v' + n, 'top', (-[[FH]] * (n % 3) - BOX[n][1]) + 'px');
       for (c = 0; c < 3; c++) {
         s = FIGS[n][c];
         for (i = 0; i < POOL[c]; i++) {
@@ -179,7 +181,7 @@
     // edge is the last lit column: just before the first star with no steps, on the last star at the target
     var STEPS = 0, GOAL = 0;
     function light() {
-      var p = 0, e, c, i, s, id, w, im, on;
+      var p = 0, e, c, i, s, id, w, on;
       if (sign < 0) return;
       if (GOAL > 0) p = STEPS / GOAL;
       if (p > 1) p = 1;
@@ -187,10 +189,17 @@
       if (e == edge) return;
       edge = e;
       w = [[P]] * (e + 1);
-      // the window of lit lines ends at the edge; its image moves the other way, so the lines stay put
-      im = Math.floor(sign / 3);
-      sty('#lit', 'left', ([[FX]] + w - [[FW]]) + 'px');
-      sty('#v' + im, 'left', ([[FW]] - w) + 'px');
+      // the dim lines' window begins at the edge and the lit lines' ends there; the images move the other way,
+      // so the lines stay put
+      w = w - BOX[sign][0];
+      if (w < 0) w = 0;
+      if (w > BOX[sign][2]) w = BOX[sign][2];
+      sty('#dim' + sign, 'left', w + 'px');
+      sty('#u' + sign, 'left', (-BOX[sign][0] - w) + 'px');
+      sty('#lit' + sign, 'left', (w - BOX[sign][2]) + 'px');
+      sty('#v' + sign, 'left', (BOX[sign][2] - w - BOX[sign][0]) + 'px');
+      sty('#u' + sign, 'visibility', w < BOX[sign][2] ? 'VISIBLE' : 'HIDDEN');
+      sty('#v' + sign, 'visibility', w > 0 ? 'VISIBLE' : 'HIDDEN');
       for (c = 0; c < 3; c++) {
         s = FIGS[sign][c];
         for (i = 0; i * 3 < s.length; i++) {

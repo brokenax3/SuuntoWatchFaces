@@ -45,7 +45,13 @@
       var i, c;
       for (i = 0; i < n; i++) {
         c = i < s.length ? CELL[s.substr(i, 1)] : BLANK;
-        sty('#' + pre + i, 'left', (-[[CW]] * (c == null ? BLANK : c)) + 'px');
+        // a blank is hidden instead of drawn
+        if (c == null || c == BLANK) {
+          sty('#' + pre + i, 'visibility', 'HIDDEN');
+        } else {
+          sty('#' + pre + i, 'left', (-[[CW]] * c) + 'px');
+          if (ST['#' + pre + i + ' visibility'] == 'HIDDEN') sty('#' + pre + i, 'visibility', 'VISIBLE');
+        }
       }
     }
     function raw(v) {

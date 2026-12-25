@@ -28,6 +28,7 @@
 <uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
   onLoad="
     var now = 0;
+    var started = 0;
     var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
     var SBLANK = 37;
 
@@ -346,7 +347,11 @@
     }
   "
   onActivate="
-    initStrips();
+    // placeholders on the first wake only: later wakes keep the last values until new ones arrive
+    if (!started) {
+      started = 1;
+      initStrips();
+    }
     $.get('/Dev/Time/LocalTime/Min', onTime);
     $.subscribe('/Dev/Time/LocalTime/Min', onTime);
     $.get('/Activity/ActivityMonitor/StepsCount', onSteps);

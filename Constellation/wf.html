@@ -140,19 +140,21 @@
     ];
     var ENDS = [[5, 88], [5, 88], [5, 88], [17, 76], [18, 75], [32, 61], [5, 88], [5, 88], [32, 61], [21, 72], [24, 69], [6, 87]];   // x of the first and last star of each figure
     var SLOT = ['stara', 'starb', 'starc'], POOL = [13, 11, 5];
-    var sign = -1, dateKey = '', edge = -1;
+    // what each figure's lines cover: left, top and width in px, from the image
+    var BOX = [[21,30,234], [18,21,240], [24,18,240], [63,27,165], [60,21,165], [99,30,75], [30,39,231], [30,45,234], [96,30,84], [69,27,150], [72,18,132], [27,21,234]];
+    var sign = -1, shownSign = -1, dateKey = '', edge = -1;
 
     // put the figure's stars and lines in place (once a day at most)
     function place(n) {
-      var c, i, s, id, im = Math.floor(n / 3), cell = n % 3;
+      var c, i, s, id;
       sign = n;
-      for (i = 0; i < 4; i++) {
-        sty('#u' + i, 'left', '0px');
-        sty('#u' + i, 'top', (-192 * cell) + 'px');
-        sty('#v' + i, 'top', (-192 * cell) + 'px');
-        sty('#u' + i, 'visibility', i == im ? 'VISIBLE' : 'HIDDEN');
-        sty('#v' + i, 'visibility', i == im ? 'VISIBLE' : 'HIDDEN');
+      if (shownSign >= 0) {
+        sty('#u' + shownSign, 'visibility', 'HIDDEN');
+        sty('#v' + shownSign, 'visibility', 'HIDDEN');
       }
+      shownSign = n;
+      sty('#u' + n, 'top', (-192 * (n % 3) - BOX[n][1]) + 'px');
+      sty('#v' + n, 'top', (-192 * (n % 3) - BOX[n][1]) + 'px');
       for (c = 0; c < 3; c++) {
         s = FIGS[n][c];
         for (i = 0; i < POOL[c]; i++) {
@@ -190,7 +192,7 @@
     // edge is the last lit column: just before the first star with no steps, on the last star at the target
     var STEPS = 0, GOAL = 0;
     function light() {
-      var p = 0, e, c, i, s, id, w, im, on;
+      var p = 0, e, c, i, s, id, w, on;
       if (sign < 0) return;
       if (GOAL > 0) p = STEPS / GOAL;
       if (p > 1) p = 1;
@@ -198,10 +200,17 @@
       if (e == edge) return;
       edge = e;
       w = 3 * (e + 1);
-      // the window of lit lines ends at the edge; its image moves the other way, so the lines stay put
-      im = Math.floor(sign / 3);
-      sty('#lit', 'left', (93 + w - 282) + 'px');
-      sty('#v' + im, 'left', (282 - w) + 'px');
+      // the dim lines' window begins at the edge and the lit lines' ends there; the images move the other way,
+      // so the lines stay put
+      w = w - BOX[sign][0];
+      if (w < 0) w = 0;
+      if (w > BOX[sign][2]) w = BOX[sign][2];
+      sty('#dim' + sign, 'left', w + 'px');
+      sty('#u' + sign, 'left', (-BOX[sign][0] - w) + 'px');
+      sty('#lit' + sign, 'left', (w - BOX[sign][2]) + 'px');
+      sty('#v' + sign, 'left', (BOX[sign][2] - w - BOX[sign][0]) + 'px');
+      sty('#u' + sign, 'visibility', w < BOX[sign][2] ? 'VISIBLE' : 'HIDDEN');
+      sty('#v' + sign, 'visibility', w > 0 ? 'VISIBLE' : 'HIDDEN');
       for (c = 0; c < 3; c++) {
         s = FIGS[sign][c];
         for (i = 0; i * 3 < s.length; i++) {
@@ -300,50 +309,97 @@
   <import src="#c-helper" />
 
   <!-- BACKGROUND STARS -->
-  <div style="left:144px; top:21px; width:15px; height:15px;"><img id="g0" src="dot-q.png" style="left:-15px; color:#8E9AC8;" /></div>
-  <div style="left:168px; top:33px; width:15px; height:15px;"><img id="g1" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
-  <div style="left:285px; top:12px; width:15px; height:15px;"><img id="g2" src="dot-q.png" style="left:-30px; color:#E4E8FF;" /></div>
-  <div style="left:321px; top:30px; width:15px; height:15px;"><img id="g3" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
-  <div style="left:348px; top:48px; width:15px; height:15px;"><img id="g4" src="dot-q.png" style="left:-15px; color:#E8B070;" /></div>
-  <div style="left:93px; top:51px; width:15px; height:15px;"><img id="g5" src="dot-q.png" style="left:-30px; color:#8E9AC8;" /></div>
-  <div style="left:66px; top:75px; width:15px; height:15px;"><img id="g6" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
+  <div style="left:150px; top:27px; width:3px; height:3px;"><img id="g0" src="dot-q.png" style="left:-15px; color:#8E9AC8;" /></div>
+  <div style="left:174px; top:39px; width:3px; height:3px;"><img id="g1" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
+  <div style="left:288px; top:15px; width:9px; height:9px;"><img id="g2" src="dot-q.png" style="left:-30px; color:#E4E8FF;" /></div>
+  <div style="left:327px; top:36px; width:3px; height:3px;"><img id="g3" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
+  <div style="left:354px; top:54px; width:3px; height:3px;"><img id="g4" src="dot-q.png" style="left:-15px; color:#E8B070;" /></div>
+  <div style="left:96px; top:54px; width:9px; height:9px;"><img id="g5" src="dot-q.png" style="left:-30px; color:#8E9AC8;" /></div>
+  <div style="left:72px; top:81px; width:3px; height:3px;"><img id="g6" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
   <div style="left:375px; top:75px; width:15px; height:15px;"><img id="g7" src="dot-q.png" style="left:-45px; color:#E4E8FF;" /></div>
-  <div style="left:396px; top:108px; width:15px; height:15px;"><img id="g8" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
-  <div style="left:42px; top:102px; width:15px; height:15px;"><img id="g9" src="dot-q.png" style="left:-15px; color:#E8B070;" /></div>
+  <div style="left:402px; top:114px; width:3px; height:3px;"><img id="g8" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
+  <div style="left:48px; top:108px; width:3px; height:3px;"><img id="g9" src="dot-q.png" style="left:-15px; color:#E8B070;" /></div>
   <div style="left:57px; top:141px; width:15px; height:15px;"><img id="g10" src="dot-q.png" style="left:-45px; color:#E4E8FF;" /></div>
-  <div style="left:24px; top:162px; width:15px; height:15px;"><img id="g11" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
-  <div style="left:18px; top:210px; width:15px; height:15px;"><img id="g12" src="dot-q.png" style="left:-15px; color:#8E9AC8;" /></div>
-  <div style="left:48px; top:225px; width:15px; height:15px;"><img id="g13" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
-  <div style="left:69px; top:198px; width:15px; height:15px;"><img id="g14" src="dot-q.png" style="left:0px; color:#E8B070;" /></div>
-  <div style="left:33px; top:258px; width:15px; height:15px;"><img id="g15" src="dot-q.png" style="left:-30px; color:#E4E8FF;" /></div>
-  <div style="left:66px; top:279px; width:15px; height:15px;"><img id="g16" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
-  <div style="left:51px; top:312px; width:15px; height:15px;"><img id="g17" src="dot-q.png" style="left:-15px; color:#E4E8FF;" /></div>
-  <div style="left:84px; top:336px; width:15px; height:15px;"><img id="g18" src="dot-q.png" style="left:0px; color:#E8B070;" /></div>
-  <div style="left:75px; top:366px; width:15px; height:15px;"><img id="g19" src="dot-q.png" style="left:-30px; color:#8E9AC8;" /></div>
-  <div style="left:105px; top:390px; width:15px; height:15px;"><img id="g20" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
-  <div style="left:423px; top:252px; width:15px; height:15px;"><img id="g21" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
-  <div style="left:396px; top:270px; width:15px; height:15px;"><img id="g22" src="dot-q.png" style="left:-15px; color:#8E9AC8;" /></div>
-  <div style="left:414px; top:291px; width:15px; height:15px;"><img id="g23" src="dot-q.png" style="left:-30px; color:#E4E8FF;" /></div>
-  <div style="left:384px; top:315px; width:15px; height:15px;"><img id="g24" src="dot-q.png" style="left:0px; color:#E8B070;" /></div>
-  <div style="left:393px; top:342px; width:15px; height:15px;"><img id="g25" src="dot-q.png" style="left:-15px; color:#E4E8FF;" /></div>
-  <div style="left:366px; top:366px; width:15px; height:15px;"><img id="g26" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
-  <div style="left:357px; top:393px; width:15px; height:15px;"><img id="g27" src="dot-q.png" style="left:-30px; color:#E8B070;" /></div>
-  <div style="left:135px; top:423px; width:15px; height:15px;"><img id="g28" src="dot-q.png" style="left:-15px; color:#8E9AC8;" /></div>
-  <div style="left:315px; top:426px; width:15px; height:15px;"><img id="g29" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
-  <div style="left:234px; top:51px; width:15px; height:15px;"><img id="g30" src="dot-q.png" style="left:-30px; color:#E4E8FF;" /></div>
-  <div style="left:333px; top:159px; width:15px; height:15px;"><img id="g31" src="dot-q.png" style="left:-15px; color:#8E9AC8;" /></div>
-  <div style="left:108px; top:150px; width:15px; height:15px;"><img id="g32" src="dot-q.png" style="left:-15px; color:#E4E8FF;" /></div>
-  <div style="left:117px; top:48px; width:15px; height:15px;"><img id="g33" src="dot-q.png" style="left:0px; color:#E8B070;" /></div>
-  <div style="left:198px; top:39px; width:15px; height:15px;"><img id="g34" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
-  <div style="left:261px; top:75px; width:15px; height:15px;"><img id="g35" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
-  <div style="left:291px; top:45px; width:15px; height:15px;"><img id="g36" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
-  <div style="left:366px; top:177px; width:15px; height:15px;"><img id="g37" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
-  <div style="left:105px; top:90px; width:15px; height:15px;"><img id="g38" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
-  <div style="left:333px; top:231px; width:15px; height:15px;"><img id="g39" src="dot-q.png" style="left:0px; color:#E8B070;" /></div>
+  <div style="left:30px; top:168px; width:3px; height:3px;"><img id="g11" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
+  <div style="left:24px; top:216px; width:3px; height:3px;"><img id="g12" src="dot-q.png" style="left:-15px; color:#8E9AC8;" /></div>
+  <div style="left:54px; top:231px; width:3px; height:3px;"><img id="g13" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
+  <div style="left:75px; top:204px; width:3px; height:3px;"><img id="g14" src="dot-q.png" style="left:0px; color:#E8B070;" /></div>
+  <div style="left:36px; top:261px; width:9px; height:9px;"><img id="g15" src="dot-q.png" style="left:-30px; color:#E4E8FF;" /></div>
+  <div style="left:72px; top:285px; width:3px; height:3px;"><img id="g16" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
+  <div style="left:57px; top:318px; width:3px; height:3px;"><img id="g17" src="dot-q.png" style="left:-15px; color:#E4E8FF;" /></div>
+  <div style="left:90px; top:342px; width:3px; height:3px;"><img id="g18" src="dot-q.png" style="left:0px; color:#E8B070;" /></div>
+  <div style="left:78px; top:369px; width:9px; height:9px;"><img id="g19" src="dot-q.png" style="left:-30px; color:#8E9AC8;" /></div>
+  <div style="left:111px; top:396px; width:3px; height:3px;"><img id="g20" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
+  <div style="left:429px; top:258px; width:3px; height:3px;"><img id="g21" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
+  <div style="left:402px; top:276px; width:3px; height:3px;"><img id="g22" src="dot-q.png" style="left:-15px; color:#8E9AC8;" /></div>
+  <div style="left:417px; top:294px; width:9px; height:9px;"><img id="g23" src="dot-q.png" style="left:-30px; color:#E4E8FF;" /></div>
+  <div style="left:390px; top:321px; width:3px; height:3px;"><img id="g24" src="dot-q.png" style="left:0px; color:#E8B070;" /></div>
+  <div style="left:399px; top:348px; width:3px; height:3px;"><img id="g25" src="dot-q.png" style="left:-15px; color:#E4E8FF;" /></div>
+  <div style="left:372px; top:372px; width:3px; height:3px;"><img id="g26" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
+  <div style="left:360px; top:396px; width:9px; height:9px;"><img id="g27" src="dot-q.png" style="left:-30px; color:#E8B070;" /></div>
+  <div style="left:141px; top:429px; width:3px; height:3px;"><img id="g28" src="dot-q.png" style="left:-15px; color:#8E9AC8;" /></div>
+  <div style="left:321px; top:432px; width:3px; height:3px;"><img id="g29" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
+  <div style="left:237px; top:54px; width:9px; height:9px;"><img id="g30" src="dot-q.png" style="left:-30px; color:#E4E8FF;" /></div>
+  <div style="left:339px; top:165px; width:3px; height:3px;"><img id="g31" src="dot-q.png" style="left:-15px; color:#8E9AC8;" /></div>
+  <div style="left:114px; top:156px; width:3px; height:3px;"><img id="g32" src="dot-q.png" style="left:-15px; color:#E4E8FF;" /></div>
+  <div style="left:123px; top:54px; width:3px; height:3px;"><img id="g33" src="dot-q.png" style="left:0px; color:#E8B070;" /></div>
+  <div style="left:204px; top:45px; width:3px; height:3px;"><img id="g34" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
+  <div style="left:267px; top:81px; width:3px; height:3px;"><img id="g35" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
+  <div style="left:297px; top:51px; width:3px; height:3px;"><img id="g36" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
+  <div style="left:372px; top:183px; width:3px; height:3px;"><img id="g37" src="dot-q.png" style="left:0px; color:#E4E8FF;" /></div>
+  <div style="left:111px; top:96px; width:3px; height:3px;"><img id="g38" src="dot-q.png" style="left:0px; color:#8E9AC8;" /></div>
+  <div style="left:339px; top:237px; width:3px; height:3px;"><img id="g39" src="dot-q.png" style="left:0px; color:#E8B070;" /></div>
 
-  <!-- CONSTELLATION LINES: all of them dim, then a sliding window that uncovers the lit ones from the left -->
-  <div style="left:93px; top:54px; width:282px; height:192px;"><img id="u0" src="fig0-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /><img id="u1" src="fig1-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /><img id="u2" src="fig2-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /><img id="u3" src="fig3-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /></div>
-  <div id="lit" style="left:93px; top:54px; width:282px; height:192px;"><img id="v0" class="t-color" src="fig0-q.png" style="left:0px; visibility:hidden;" /><img id="v1" class="t-color" src="fig1-q.png" style="left:0px; visibility:hidden;" /><img id="v2" class="t-color" src="fig2-q.png" style="left:0px; visibility:hidden;" /><img id="v3" class="t-color" src="fig3-q.png" style="left:0px; visibility:hidden;" /></div>
+  <!-- CONSTELLATION LINES: a box around each sign's figure, only one in use. In it, a window with the dim
+       lines right of the lit edge and one with the lit lines left of it, so no line is drawn twice -->
+  <div style="left:114px; top:84px; width:234px; height:126px;">
+    <div id="dim0" style="left:0px; top:0px; width:234px; height:126px;"><img id="u0" src="fig0-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /></div>
+    <div id="lit0" style="left:0px; top:0px; width:234px; height:126px;"><img id="v0" class="t-color" src="fig0-q.png" style="left:0px; visibility:hidden;" /></div>
+  </div>
+  <div style="left:111px; top:75px; width:240px; height:156px;">
+    <div id="dim1" style="left:0px; top:0px; width:240px; height:156px;"><img id="u1" src="fig0-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /></div>
+    <div id="lit1" style="left:0px; top:0px; width:240px; height:156px;"><img id="v1" class="t-color" src="fig0-q.png" style="left:0px; visibility:hidden;" /></div>
+  </div>
+  <div style="left:117px; top:72px; width:240px; height:144px;">
+    <div id="dim2" style="left:0px; top:0px; width:240px; height:144px;"><img id="u2" src="fig0-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /></div>
+    <div id="lit2" style="left:0px; top:0px; width:240px; height:144px;"><img id="v2" class="t-color" src="fig0-q.png" style="left:0px; visibility:hidden;" /></div>
+  </div>
+  <div style="left:156px; top:81px; width:165px; height:141px;">
+    <div id="dim3" style="left:0px; top:0px; width:165px; height:141px;"><img id="u3" src="fig1-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /></div>
+    <div id="lit3" style="left:0px; top:0px; width:165px; height:141px;"><img id="v3" class="t-color" src="fig1-q.png" style="left:0px; visibility:hidden;" /></div>
+  </div>
+  <div style="left:153px; top:75px; width:165px; height:144px;">
+    <div id="dim4" style="left:0px; top:0px; width:165px; height:144px;"><img id="u4" src="fig1-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /></div>
+    <div id="lit4" style="left:0px; top:0px; width:165px; height:144px;"><img id="v4" class="t-color" src="fig1-q.png" style="left:0px; visibility:hidden;" /></div>
+  </div>
+  <div style="left:192px; top:84px; width:75px; height:132px;">
+    <div id="dim5" style="left:0px; top:0px; width:75px; height:132px;"><img id="u5" src="fig1-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /></div>
+    <div id="lit5" style="left:0px; top:0px; width:75px; height:132px;"><img id="v5" class="t-color" src="fig1-q.png" style="left:0px; visibility:hidden;" /></div>
+  </div>
+  <div style="left:123px; top:93px; width:231px; height:117px;">
+    <div id="dim6" style="left:0px; top:0px; width:231px; height:117px;"><img id="u6" src="fig2-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /></div>
+    <div id="lit6" style="left:0px; top:0px; width:231px; height:117px;"><img id="v6" class="t-color" src="fig2-q.png" style="left:0px; visibility:hidden;" /></div>
+  </div>
+  <div style="left:123px; top:99px; width:234px; height:108px;">
+    <div id="dim7" style="left:0px; top:0px; width:234px; height:108px;"><img id="u7" src="fig2-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /></div>
+    <div id="lit7" style="left:0px; top:0px; width:234px; height:108px;"><img id="v7" class="t-color" src="fig2-q.png" style="left:0px; visibility:hidden;" /></div>
+  </div>
+  <div style="left:189px; top:84px; width:84px; height:141px;">
+    <div id="dim8" style="left:0px; top:0px; width:84px; height:141px;"><img id="u8" src="fig2-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /></div>
+    <div id="lit8" style="left:0px; top:0px; width:84px; height:141px;"><img id="v8" class="t-color" src="fig2-q.png" style="left:0px; visibility:hidden;" /></div>
+  </div>
+  <div style="left:162px; top:81px; width:150px; height:150px;">
+    <div id="dim9" style="left:0px; top:0px; width:150px; height:150px;"><img id="u9" src="fig3-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /></div>
+    <div id="lit9" style="left:0px; top:0px; width:150px; height:150px;"><img id="v9" class="t-color" src="fig3-q.png" style="left:0px; visibility:hidden;" /></div>
+  </div>
+  <div style="left:165px; top:72px; width:132px; height:153px;">
+    <div id="dim10" style="left:0px; top:0px; width:132px; height:153px;"><img id="u10" src="fig3-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /></div>
+    <div id="lit10" style="left:0px; top:0px; width:132px; height:153px;"><img id="v10" class="t-color" src="fig3-q.png" style="left:0px; visibility:hidden;" /></div>
+  </div>
+  <div style="left:120px; top:75px; width:234px; height:150px;">
+    <div id="dim11" style="left:0px; top:0px; width:234px; height:150px;"><img id="u11" src="fig3-q.png" style="left:0px; color:#6A7298; visibility:hidden;" /></div>
+    <div id="lit11" style="left:0px; top:0px; width:234px; height:150px;"><img id="v11" class="t-color" src="fig3-q.png" style="left:0px; visibility:hidden;" /></div>
+  </div>
 
   <!-- CONSTELLATION STARS: 13 + 11 + 5 blue-white, yellow-white and orange ones, placed by the script; a glow
        and a white core each -->

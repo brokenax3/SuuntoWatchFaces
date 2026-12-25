@@ -90,7 +90,11 @@ def run(view, hm, day, steps, h24):
 def look(its, when, reach=231):
     """Whole cells only, and nothing lit outside the round screen."""
     for it in its:
-        if -it['left'] % (CELL.get(it['src'][:3], 1) * P):
+        cell = CELL.get(it['src'][:3], 1) * P
+        if it['src'][:3] == 'cre' and it['id']:             # a window as big as the creature, inside its cell
+            if -it['left'] % cell + it['win'][2] > cell:
+                problems.add('%s: %s shows parts of two cells' % (when, it['id']))
+        elif -it['left'] % cell:
             problems.add('%s: %s shows part of a cell' % (when, it['id']))
         got = draw.lit(it, ROOT)
         if not got:
@@ -152,15 +156,17 @@ for i, steps in enumerate(STEPS):
         if words(its, 's') != '{:,} M'.format(n):
             problems.add('%s: the depth reads %r' % (when, words(its, 's')))
         k = min(n // 1000, 10)
-        shown = [int(i['id'][3:]) * 2 + int(-i['left'] // (cr.CW * P)) for i in its if i['src'][:3] == 'cre']
-        if shown != [k] or words(its, 'n') != cr.CREATURES[k][1]:
+        shown = [int(i['src'][3]) * 2 + int(-i['left'] // (cr.CW * P)) for i in its if i['src'][:3] == 'cre']
+        if shown != [k] or [i['id'] for i in its if i['src'][:3] == 'cre'] != ['cre%d' % k] or words(its, 'n') != cr.CREATURES[k][1]:
             problems.add('%s: shows creature %s, named %r' % (when, shown, words(its, 'n')))
-        # the scale: every mark down to the depth is lit, none under it, each exactly on its dim one
+        # the scale: every mark down to the depth is lit, none under it, and the dim marks are the rest
         row = min(n // 100, 100)
         marks = lit_px([i for i in its if re.fullmatch(r'q\d|ki\d', i['id'])])
         expect = {(P * (art.scale_x(r) + x) + a, P * (art.SY + r) + b) for r in range(0, row + 1, 2)
                   for x in range(art.LONG if r % 10 == 0 else art.SHORT) for a in range(P) for b in range(P)}
-        if marks != expect or not marks <= lit_px([i for i in its if i['id'] == 'scl']):
+        scale = {(P * (art.scale_x(r) + x) + a, P * (art.SY + r) + b) for r in range(0, 101, 2)
+                 for x in range(art.LONG if r % 10 == 0 else art.SHORT) for a in range(P) for b in range(P)}
+        if marks != expect or marks | lit_px([i for i in its if re.fullmatch(r'e\d+', i['id'])]) != scale:
             problems.add(when + ': the lit marks are not where they should be')
         ptr = lit_px([i for i in its if i['id'] == 'pt'])
         if min(y for _, y in ptr) != P * (art.SY + row - 4) or min(x for x, _ in ptr) != P * (art.scale_x(row) + wf.PTR_DX):
