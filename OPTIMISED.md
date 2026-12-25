@@ -11,7 +11,7 @@ the watch can show those.
 | --- | --- | --- | --- | --- | --- |
 | Constellation | 168,435 to 90,999 | -46% | 299 to 192 | 8, the same | -17% |
 | Deep dive | 119,889 to 74,763 | -38% | 148 to 87 | 8, the same | -7% |
-| Pip-Boy | 137,026 to 102,559 | -25% | 120 to 87 | 4, the same | the same |
+| Pip-Boy | 137,026 to 88,087 | -36% | 120 to 87 | 4, the same | the same |
 | Dot Matrix | 84,720 to 64,288 | -24% | 70 to 48 | 15 to 5 | the same |
 | Binary | 46,332 to 44,066 | -5% | 38 to 37 | 1, the same | -14% |
 | Nuka-Cola | 268,644 to 258,564 | -4% | 286 to 120 | 120 to 8 | the same |
@@ -47,6 +47,9 @@ already rely on the same thing, so it isn't expected, but an early Dot Matrix bu
 - **Deep dive:** each creature has a window of its own size, and the scale is drawn in pieces, lit or dim, not both.
 - **Dot Matrix:** blank digits and empty bars are hidden, and the placeholders are set on the first wake only.
 - **Pip-Boy, Binary:** blank letters are hidden instead of drawn.
+- **Pip-Boy** is built with `--strips` as well: big pictures, the mascot above all, are cut into strips that fit what they
+  show. Its animation draws 26% less for it (325,440 to 240,408 pixels on each wake). On the watch it works, but doesn't
+  feel much different from the version without strips.
 - **Pip-Boy** also asks the watch for less: 5 readings on most wakes, not 19. The step target, weather, temperature, sun
   times and body resources are asked for again every ten minutes and on a new day. The time, steps, notifications and heart
   rate still come on every wake. Every value stays on screen until a newer one arrives, and `--` only shows for a reading
@@ -64,8 +67,9 @@ These are built with the face compiler, not with Suunto's editor:
 
 ```
 node bin/face.js build ../SuuntoWatchFaces/Constellation --fast --out ../SuuntoWatchFaces/Constellation
+node bin/face.js build ../SuuntoWatchFaces/FalloutPipboy --fast --strips --out ../SuuntoWatchFaces/FalloutPipboy
 node bin/face.js cost <the folder on main> <the folder here> --fast
 ```
 
-The first tests the face and refuses to write one that fails. The second gives the counts above. The folders can still be
+`build` tests the face and refuses to write one that fails. `cost` gives the counts above. The folders can still be
 built with Suunto's editor, without the cropping.
