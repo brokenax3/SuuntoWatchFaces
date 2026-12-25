@@ -1,0 +1,285 @@
+<!-- WATCH FACE : DANDELION
+     Written by face.py: change that, not this file. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    // ---------- shared by the five faces (kit/common.js) ----------
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    var H24 = {SETTING_TIME_24H};
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    function show(id, on) { sty(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function put(id, x, y) {
+      sty(id, 'left', Math.round(x) + 'px');
+      sty(id, 'top', Math.round(y) + 'px');
+    }
+    // cell n of a strip of cells w wide; -1 for none
+    function cell(id, w, n) {
+      if (n >= 0) sty(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    // text s in windows pre0 .. pre(n-1), centred on mid by sliding the line's box
+    var CELL = {};
+    function makeCells(all) {
+      var i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells('0123456789ABCDEFGHIJLMNOPRSTUVWY,');
+    function txt(pre, n, s, mid) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? CELL[s.substr(i, 1)] : null;
+        cell('#' + pre + i, 17, c == null ? -1 : c);
+      }
+      sty('#' + pre + 'box', 'left', Math.round(mid - s.length * 17 / 2) + 'px');
+    }
+    function thousands(n) {
+      var s = '' + n;
+      return n > 999 ? s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3) : s;
+    }
+    // ---------- a short animation: frame(0) .. frame(n), the last one being the face at rest ----------
+    var animT = null, animF = 0, animN = 0, animMs = 0;
+    function animStop() {
+      if (animT != null) clearTimeout(animT);
+      animT = null;
+    }
+    function animEnd() {
+      animStop();
+      animF = animN;
+      frame(animF);
+    }
+    function animTick() {
+      animT = null;
+      animF = animF + 1;
+      frame(animF);
+      if (animF < animN) animT = setTimeout(animTick, animMs);
+    }
+    function animGo(n, ms) {
+      animN = n;
+      animMs = ms;
+      if (typeof setTimeout != 'function' || typeof clearTimeout != 'function') { animF = n; frame(n); return; }
+      animStop();
+      animF = 0;
+      frame(0);
+      animT = setTimeout(animTick, ms);
+    }
+    // ---------- readings ----------
+    // H 0 to 23, M; HD, hd, MD, md the digits to show, HD -1 when there is none (9:41 in 12-hour time)
+    var H = -1, M = -1, HD = -1, hd = 0, MD = 0, md = 0, dateKey = '', DAY = '', DD = '', MON = '';
+    function onTime(t) {
+      var s, h, w;
+      if (!t) return;
+      s = formatValue(t, 'time HHmm');
+      h = +s.substr(0, 2);
+      M = +s.substr(2, 2);
+      H = h;
+      if (!H24) h = (h % 12) || 12;
+      HD = Math.floor(h / 10);
+      if (HD == 0 && !H24) HD = -1;
+      hd = h % 10;
+      MD = Math.floor(M / 10);
+      md = M % 10;
+      w = formatValue(t, 'time ddd');
+      DD = '' + +formatValue(t, 'time dd');
+      DAY = DAYS[w] || '';
+      MON = MONTHS[+formatValue(t, 'time MM') - 1];
+      setTime();
+      if (dateKey != DAY + DD + MON) {
+        dateKey = DAY + DD + MON;
+        setDate();
+      }
+    }
+    var STEPS = -1;
+    function onSteps(v) {
+      var n = Math.floor(+((v && v.value != null) ? v.value : v));
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      if (n == STEPS) return;
+      STEPS = n;
+      setSteps();
+    }
+    // ---------- this face ----------
+
+    // the order in which the seeds leave is the order of their windows, s0 first; AT has the middle of each, x and y
+    var AT = [313, 100, 320, 159, 302, 96, 316, 123, 306, 118, 286, 68, 297, 81, 282, 84, 302, 160, 297, 192, 312, 180, 310, 144, 314, 195, 273, 70, 252, 76, 304, 208, 254, 63, 238, 69, 278, 108, 277, 140, 246, 152, 289, 214, 274, 185, 217, 64, 287, 225, 266, 214, 229, 96, 248, 120, 241, 183, 186, 75, 267, 228, 192, 64, 257, 234, 210, 156, 210, 69, 243, 223, 226, 211, 232, 234, 170, 80, 171, 94, 202, 186, 194, 95, 200, 124, 176, 148, 162, 121, 172, 186, 212, 228, 194, 232, 156, 89, 198, 221, 180, 222, 160, 166, 156, 100, 174, 206, 148, 120, 154, 134, 148, 180, 158, 208, 155, 189, 147, 154];
+    var gone = -1, woke = 1, from = [0, 0, 0];
+    function setSeeds() {
+      var i;
+      if (gone == M) return;
+      for (i = 0; i < 60; i++) if (gone < 0 || (i < M) != (i < gone)) show('#s' + i, i >= M);
+      gone = M;
+    }
+    // three seeds sail off to the right: the last one to leave, and two that left just before
+    function frame(n) {
+      var i, t, x, y, on;
+      for (i = 0; i < 3; i++) {
+        t = n - i * 3;
+        on = M > i && n < animN && t >= 0;
+        if (on) {
+          x = AT[2 * (M - 1 - i)] - 48 / 2 + t * (6 + t * 1.3);
+          y = AT[2 * (M - 1 - i) + 1] - 26 - t * (3 + i) + 9 * Math.sin(t * 0.8 + i * 2);
+          if (x > 430 || y < -40) on = 0;
+          else put('#air' + i, x, y);
+        }
+        if (on) sty('#fly' + i, 'left', (-48 * ((n + i) % 6 < 2 ? 0 : (n + i) % 6 < 4 ? 1 : 2)) + 'px');
+        show('#fly' + i, on);
+      }
+    }
+    function fly() { if (M > 0) animGo(17, 80); }
+    function setTime() {
+      var was = gone;
+      cell('#nH', 52, HD);
+      cell('#nh', 52, hd);
+      cell('#nM', 52, MD);
+      cell('#nm', 52, md);
+      setSeeds();
+      if (woke || was != M) fly();
+      woke = 0;
+    }
+    function setDate() { txt('d', 6, DAY + ' ' + DD, 162); }
+    function setSteps() {
+      var i;
+      txt('p', 6, thousands(STEPS), 311);
+      for (i = 0; i < 10; i++) {
+        show('#gs' + i, STEPS < 1000 * (i + 1));
+        show('#gg' + i, STEPS >= 1000 * (i + 1));
+        show('#gp' + i, STEPS >= 1000 * (i + 1));
+      }
+    }
+
+  "
+  onActivate="
+
+    // time first, so that a failing request can't blank it
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    if (STEPS < 0) onSteps(0);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  "
+  onDeactivate="
+    animEnd();
+    woke = 1;
+    show('#nH', 0);
+    show('#nh', 0);
+    show('#nM', 0);
+    show('#nm', 0);
+  ">
+
+  <import src="#c-helper" />
+
+  <div style="left:205px; top:148px; width:56px; height:290px;"><img id="stem" src="dnd1part-q.png" style="left:0px; top:0px; color:#7CC46A;" /></div>
+  <div style="left:285px; top:77px; width:56px; height:46px;"><img id="s0" src="dnd1tuft-q.png" style="left:-236px; top:-101px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:291px; top:135px; width:58px; height:48px;"><img id="s1" src="dnd1tuft-q.png" style="left:0px; top:-47px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:275px; top:73px; width:55px; height:47px;"><img id="s2" src="dnd1tuft-q.png" style="left:0px; top:-141px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:287px; top:100px; width:58px; height:46px;"><img id="s3" src="dnd1tuft-q.png" style="left:-58px; top:-47px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:287px; top:96px; width:39px; height:45px;"><img id="s4" src="dnd1tuft-q.png" style="left:-40px; top:-489px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:262px; top:38px; width:47px; height:59px;"><img id="s5" src="dnd1tuft-q.png" style="left:-146px; top:-306px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:271px; top:55px; width:52px; height:52px;"><img id="s6" src="dnd1tuft-q.png" style="left:-116px; top:-142px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:259px; top:58px; width:46px; height:53px;"><img id="s7" src="dnd1tuft-q.png" style="left:-190px; top:-388px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:282px; top:135px; width:39px; height:51px;"><img id="s8" src="dnd1tuft-q.png" style="left:0px; top:-489px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:271px; top:169px; width:52px; height:45px;"><img id="s9" src="dnd1tuft-q.png" style="left:-228px; top:-147px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:283px; top:157px; width:59px; height:46px;"><img id="s10" src="dnd1tuft-q.png" style="left:-120px; top:0px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:281px; top:119px; width:58px; height:50px;"><img id="s11" src="dnd1tuft-q.png" style="left:-180px; top:0px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:286px; top:172px; width:57px; height:46px;"><img id="s12" src="dnd1tuft-q.png" style="left:-178px; top:-94px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:250px; top:41px; width:46px; height:58px;"><img id="s13" src="dnd1tuft-q.png" style="left:-144px; top:-365px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:229px; top:57px; width:47px; height:39px;"><img id="s14" src="dnd1tuft-q.png" style="left:-48px; top:-345px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:277px; top:182px; width:55px; height:51px;"><img id="s15" src="dnd1tuft-q.png" style="left:-172px; top:-140px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:231px; top:35px; width:46px; height:56px;"><img id="s16" src="dnd1tuft-q.png" style="left:-94px; top:-384px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:214px; top:40px; width:49px; height:58px;"><img id="s17" src="dnd1tuft-q.png" style="left:-52px; top:-231px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:256px; top:85px; width:43px; height:45px;"><img id="s18" src="dnd1tuft-q.png" style="left:-140px; top:-481px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:255px; top:117px; width:44px; height:47px;"><img id="s19" src="dnd1tuft-q.png" style="left:-232px; top:-441px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:224px; top:128px; width:45px; height:48px;"><img id="s20" src="dnd1tuft-q.png" style="left:0px; top:-441px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:264px; top:186px; width:50px; height:55px;"><img id="s21" src="dnd1tuft-q.png" style="left:-218px; top:-192px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:252px; top:163px; width:43px; height:44px;"><img id="s22" src="dnd1tuft-q.png" style="left:-184px; top:-488px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:193px; top:34px; width:48px; height:59px;"><img id="s23" src="dnd1tuft-q.png" style="left:-152px; top:-247px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:263px; top:197px; width:48px; height:56px;"><img id="s24" src="dnd1tuft-q.png" style="left:-50px; top:-289px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:243px; top:194px; width:47px; height:39px;"><img id="s25" src="dnd1tuft-q.png" style="left:-96px; top:-345px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:205px; top:76px; width:48px; height:40px;"><img id="s26" src="dnd1tuft-q.png" style="left:0px; top:-299px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:225px; top:95px; width:45px; height:49px;"><img id="s27" src="dnd1tuft-q.png" style="left:-94px; top:-440px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:218px; top:161px; width:46px; height:44px;"><img id="s28" src="dnd1tuft-q.png" style="left:0px; top:-397px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:163px; top:48px; width:46px; height:54px;"><img id="s29" src="dnd1tuft-q.png" style="left:-242px; top:-387px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:244px; top:199px; width:46px; height:58px;"><img id="s30" src="dnd1tuft-q.png" style="left:-48px; top:-384px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:169px; top:35px; width:47px; height:58px;"><img id="s31" src="dnd1tuft-q.png" style="left:0px; top:-339px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:233px; top:206px; width:48px; height:57px;"><img id="s32" src="dnd1tuft-q.png" style="left:-200px; top:-247px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:186px; top:133px; width:49px; height:46px;"><img id="s33" src="dnd1tuft-q.png" style="left:-102px; top:-243px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:186px; top:51px; width:48px; height:36px;"><img id="s34" src="dnd1tuft-q.png" style="left:-248px; top:-304px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:218px; top:195px; width:50px; height:56px;"><img id="s35" src="dnd1tuft-q.png" style="left:-168px; top:-191px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:201px; top:191px; width:51px; height:40px;"><img id="s36" src="dnd1tuft-q.png" style="left:-52px; top:-191px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:208px; top:205px; width:48px; height:57px;"><img id="s37" src="dnd1tuft-q.png" style="left:-248px; top:-247px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:145px; top:53px; width:51px; height:53px;"><img id="s38" src="dnd1tuft-q.png" style="left:0px; top:-188px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:145px; top:70px; width:52px; height:48px;"><img id="s39" src="dnd1tuft-q.png" style="left:-56px; top:-143px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:178px; top:163px; width:47px; height:47px;"><img id="s40" src="dnd1tuft-q.png" style="left:-248px; top:-340px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:170px; top:72px; width:47px; height:46px;"><img id="s41" src="dnd1tuft-q.png" style="left:-194px; top:-342px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:177px; top:101px; width:45px; height:47px;"><img id="s42" src="dnd1tuft-q.png" style="left:-186px; top:-441px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:155px; top:124px; width:41px; height:49px;"><img id="s43" src="dnd1tuft-q.png" style="left:-228px; top:-488px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:143px; top:98px; width:37px; height:46px;"><img id="s44" src="dnd1tuft-q.png" style="left:-80px; top:-489px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:150px; top:163px; width:43px; height:47px;"><img id="s45" src="dnd1tuft-q.png" style="left:-46px; top:-442px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:187px; top:199px; width:49px; height:58px;"><img id="s46" src="dnd1tuft-q.png" style="left:0px; top:-241px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:172px; top:203px; width:45px; height:58px;"><img id="s47" src="dnd1tuft-q.png" style="left:-140px; top:-423px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:127px; top:64px; width:58px; height:50px;"><img id="s48" src="dnd1tuft-q.png" style="left:-238px; top:0px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:174px; top:202px; width:48px; height:38px;"><img id="s49" src="dnd1tuft-q.png" style="left:-200px; top:-304px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:156px; top:194px; width:48px; height:56px;"><img id="s50" src="dnd1tuft-q.png" style="left:-98px; top:-289px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:132px; top:141px; width:57px; height:50px;"><img id="s51" src="dnd1tuft-q.png" style="left:-58px; top:-93px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:128px; top:77px; width:57px; height:46px;"><img id="s52" src="dnd1tuft-q.png" style="left:0px; top:-95px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:149px; top:182px; width:50px; height:49px;"><img id="s53" src="dnd1tuft-q.png" style="left:-104px; top:-194px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:118px; top:96px; width:59px; height:47px;"><img id="s54" src="dnd1tuft-q.png" style="left:0px; top:0px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:124px; top:111px; width:59px; height:47px;"><img id="s55" src="dnd1tuft-q.png" style="left:-60px; top:0px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:120px; top:157px; width:56px; height:47px;"><img id="s56" src="dnd1tuft-q.png" style="left:-116px; top:-95px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:130px; top:182px; width:57px; height:51px;"><img id="s57" src="dnd1tuft-q.png" style="left:-236px; top:-50px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:126px; top:167px; width:58px; height:44px;"><img id="s58" src="dnd1tuft-q.png" style="left:-178px; top:-50px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:118px; top:130px; width:58px; height:49px;"><img id="s59" src="dnd1tuft-q.png" style="left:-120px; top:-46px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:216px; top:131px; width:34px; height:34px;"><img id="core" src="dnd1part-q.png" style="left:0px; top:-328px; color:#C79A62;" /></div>
+  <div id="air0" style="left:0px; top:0px; width:48px; height:56px;"><img id="fly0" src="dnd1fly-q.png" style="left:0px; top:0px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div id="air1" style="left:0px; top:0px; width:48px; height:56px;"><img id="fly1" src="dnd1fly-q.png" style="left:-48px; top:0px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div id="air2" style="left:0px; top:0px; width:48px; height:56px;"><img id="fly2" src="dnd1fly-q.png" style="left:-96px; top:0px; color:#E9EEF6; visibility:hidden;" /></div>
+  <div style="left:106px; top:282px; width:52px; height:86px;"><img id="nH" src="dnd1num-q.png" style="left:0px; top:0px; color:#F6F2E4; visibility:hidden;" /></div>
+  <div style="left:162px; top:282px; width:52px; height:86px;"><img id="nh" src="dnd1num-q.png" style="left:0px; top:0px; color:#F6F2E4; visibility:hidden;" /></div>
+  <div style="left:257px; top:282px; width:52px; height:86px;"><img id="nM" src="dnd1num-q.png" style="left:0px; top:0px; color:#F6F2E4; visibility:hidden;" /></div>
+  <div style="left:313px; top:282px; width:52px; height:86px;"><img id="nm" src="dnd1num-q.png" style="left:0px; top:0px; color:#F6F2E4; visibility:hidden;" /></div>
+  <div id="dbox" style="left:111px; top:372px; width:102px; height:27px;">
+    <div style="left:0px; top:0px; width:17px; height:27px;"><img id="d0" src="dnd1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:17px; top:0px; width:17px; height:27px;"><img id="d1" src="dnd1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:34px; top:0px; width:17px; height:27px;"><img id="d2" src="dnd1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:51px; top:0px; width:17px; height:27px;"><img id="d3" src="dnd1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:68px; top:0px; width:17px; height:27px;"><img id="d4" src="dnd1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:85px; top:0px; width:17px; height:27px;"><img id="d5" src="dnd1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+  </div>
+  <div id="pbox" style="left:260px; top:372px; width:102px; height:27px;">
+    <div style="left:0px; top:0px; width:17px; height:27px;"><img id="p0" src="dnd1txt-q.png" style="left:0px; top:0px; color:#F6F2E4; visibility:hidden;" /></div>
+    <div style="left:17px; top:0px; width:17px; height:27px;"><img id="p1" src="dnd1txt-q.png" style="left:0px; top:0px; color:#F6F2E4; visibility:hidden;" /></div>
+    <div style="left:34px; top:0px; width:17px; height:27px;"><img id="p2" src="dnd1txt-q.png" style="left:0px; top:0px; color:#F6F2E4; visibility:hidden;" /></div>
+    <div style="left:51px; top:0px; width:17px; height:27px;"><img id="p3" src="dnd1txt-q.png" style="left:0px; top:0px; color:#F6F2E4; visibility:hidden;" /></div>
+    <div style="left:68px; top:0px; width:17px; height:27px;"><img id="p4" src="dnd1txt-q.png" style="left:0px; top:0px; color:#F6F2E4; visibility:hidden;" /></div>
+    <div style="left:85px; top:0px; width:17px; height:27px;"><img id="p5" src="dnd1txt-q.png" style="left:0px; top:0px; color:#F6F2E4; visibility:hidden;" /></div>
+  </div>
+  <div style="left:116px; top:400px; width:22px; height:38px;"><img id="gs0" src="dnd1part-q.png" style="left:0px; top:-290px; color:#7CC46A; visibility:hidden;" /><img id="gg0" src="dnd1part-q.png" style="left:-22px; top:-290px; color:#7CC46A; visibility:hidden;" /></div>
+  <div style="left:116px; top:400px; width:22px; height:20px;"><img id="gp0" src="dnd1part-q.png" style="left:-34px; top:-328px; color:#FFD24A; visibility:hidden;" /></div>
+  <div style="left:138px; top:402px; width:22px; height:38px;"><img id="gs1" src="dnd1part-q.png" style="left:0px; top:-290px; color:#7CC46A; visibility:hidden;" /><img id="gg1" src="dnd1part-q.png" style="left:-22px; top:-290px; color:#7CC46A; visibility:hidden;" /></div>
+  <div style="left:138px; top:402px; width:22px; height:20px;"><img id="gp1" src="dnd1part-q.png" style="left:-34px; top:-328px; color:#FFD24A; visibility:hidden;" /></div>
+  <div style="left:160px; top:404px; width:22px; height:38px;"><img id="gs2" src="dnd1part-q.png" style="left:0px; top:-290px; color:#7CC46A; visibility:hidden;" /><img id="gg2" src="dnd1part-q.png" style="left:-22px; top:-290px; color:#7CC46A; visibility:hidden;" /></div>
+  <div style="left:160px; top:404px; width:22px; height:20px;"><img id="gp2" src="dnd1part-q.png" style="left:-34px; top:-328px; color:#FFD24A; visibility:hidden;" /></div>
+  <div style="left:182px; top:405px; width:22px; height:38px;"><img id="gs3" src="dnd1part-q.png" style="left:0px; top:-290px; color:#7CC46A; visibility:hidden;" /><img id="gg3" src="dnd1part-q.png" style="left:-22px; top:-290px; color:#7CC46A; visibility:hidden;" /></div>
+  <div style="left:182px; top:405px; width:22px; height:20px;"><img id="gp3" src="dnd1part-q.png" style="left:-34px; top:-328px; color:#FFD24A; visibility:hidden;" /></div>
+  <div style="left:204px; top:406px; width:22px; height:38px;"><img id="gs4" src="dnd1part-q.png" style="left:0px; top:-290px; color:#7CC46A; visibility:hidden;" /><img id="gg4" src="dnd1part-q.png" style="left:-22px; top:-290px; color:#7CC46A; visibility:hidden;" /></div>
+  <div style="left:204px; top:406px; width:22px; height:20px;"><img id="gp4" src="dnd1part-q.png" style="left:-34px; top:-328px; color:#FFD24A; visibility:hidden;" /></div>
+  <div style="left:240px; top:406px; width:22px; height:38px;"><img id="gs5" src="dnd1part-q.png" style="left:0px; top:-290px; color:#7CC46A; visibility:hidden;" /><img id="gg5" src="dnd1part-q.png" style="left:-22px; top:-290px; color:#7CC46A; visibility:hidden;" /></div>
+  <div style="left:240px; top:406px; width:22px; height:20px;"><img id="gp5" src="dnd1part-q.png" style="left:-34px; top:-328px; color:#FFD24A; visibility:hidden;" /></div>
+  <div style="left:262px; top:405px; width:22px; height:38px;"><img id="gs6" src="dnd1part-q.png" style="left:0px; top:-290px; color:#7CC46A; visibility:hidden;" /><img id="gg6" src="dnd1part-q.png" style="left:-22px; top:-290px; color:#7CC46A; visibility:hidden;" /></div>
+  <div style="left:262px; top:405px; width:22px; height:20px;"><img id="gp6" src="dnd1part-q.png" style="left:-34px; top:-328px; color:#FFD24A; visibility:hidden;" /></div>
+  <div style="left:284px; top:404px; width:22px; height:38px;"><img id="gs7" src="dnd1part-q.png" style="left:0px; top:-290px; color:#7CC46A; visibility:hidden;" /><img id="gg7" src="dnd1part-q.png" style="left:-22px; top:-290px; color:#7CC46A; visibility:hidden;" /></div>
+  <div style="left:284px; top:404px; width:22px; height:20px;"><img id="gp7" src="dnd1part-q.png" style="left:-34px; top:-328px; color:#FFD24A; visibility:hidden;" /></div>
+  <div style="left:306px; top:402px; width:22px; height:38px;"><img id="gs8" src="dnd1part-q.png" style="left:0px; top:-290px; color:#7CC46A; visibility:hidden;" /><img id="gg8" src="dnd1part-q.png" style="left:-22px; top:-290px; color:#7CC46A; visibility:hidden;" /></div>
+  <div style="left:306px; top:402px; width:22px; height:20px;"><img id="gp8" src="dnd1part-q.png" style="left:-34px; top:-328px; color:#FFD24A; visibility:hidden;" /></div>
+  <div style="left:328px; top:400px; width:22px; height:38px;"><img id="gs9" src="dnd1part-q.png" style="left:0px; top:-290px; color:#7CC46A; visibility:hidden;" /><img id="gg9" src="dnd1part-q.png" style="left:-22px; top:-290px; color:#7CC46A; visibility:hidden;" /></div>
+  <div style="left:328px; top:400px; width:22px; height:20px;"><img id="gp9" src="dnd1part-q.png" style="left:-34px; top:-328px; color:#FFD24A; visibility:hidden;" /></div>
+  <div style="left:83px; top:30px; width:300px; height:340px;" onTap="fly();"></div>
+
+  <:statusIcons style="#positionStyle{top:440px;left:218px;}" />
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>

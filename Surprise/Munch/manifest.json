@@ -1,0 +1,93 @@
+{
+  "name": "{{dial_name}}",
+  "version": "1.0",
+  "author": "Me",
+  "description": "{{dial_description}}",
+  "type": "watchface",
+  "usage": "watchface",
+  "watchface": {
+    "id": "zwmunc01",
+    "buildTarget": [
+      {
+        "variant": "Porvoo",
+        "isDefault": false
+      },
+      {
+        "variant": "Tianjin",
+        "isDefault": false
+      },
+      {
+        "variant": "Ulsan",
+        "isDefault": true
+      },
+      {
+        "variant": "Wismar",
+        "isDefault": false
+      }
+    ]
+  },
+  "modificationTime": 1798217000,
+  "template": [
+    {
+      "name": "wf.html",
+      "displays": [
+        "q"
+      ]
+    },
+    {
+      "name": "wf-lowp-q.html",
+      "displays": [
+        "q"
+      ]
+    },
+    {
+      "name": "wf-preview-q.html",
+      "displays": [
+        "q"
+      ]
+    }
+  ],
+  "image": [
+    {
+      "name": "mun1eye-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "mun1lid-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "mun1iris-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "mun1brow-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "mun1lip-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "mun1num-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "mun1aod-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "mun1txt-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "mun1nap-q.png",
+      "type": "alpha2bit"
+    }
+  ],
+  "complications": [],
+  "capabilityRequirements": [
+    "feat_zappwf_v5"
+  ],
+  "defaultTheme": "orange"
+}

@@ -1,0 +1,357 @@
+<!-- WATCH FACE : THREADWORK
+     Written by face.py: change that, not this file. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    // ---------- shared by the five faces (kit/common.js) ----------
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    var H24 = {SETTING_TIME_24H};
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    function show(id, on) { sty(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function put(id, x, y) {
+      sty(id, 'left', Math.round(x) + 'px');
+      sty(id, 'top', Math.round(y) + 'px');
+    }
+    // cell n of a strip of cells w wide; -1 for none
+    function cell(id, w, n) {
+      if (n >= 0) sty(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    // text s in windows pre0 .. pre(n-1), centred on mid by sliding the line's box
+    var CELL = {};
+    function makeCells(all) {
+      var i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells('0123456789ABCDEFGHIJLMNOPRSTUVWY,');
+    function txt(pre, n, s, mid) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? CELL[s.substr(i, 1)] : null;
+        cell('#' + pre + i, 17, c == null ? -1 : c);
+      }
+      sty('#' + pre + 'box', 'left', Math.round(mid - s.length * 17 / 2) + 'px');
+    }
+    function thousands(n) {
+      var s = '' + n;
+      return n > 999 ? s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3) : s;
+    }
+    // ---------- a short animation: frame(0) .. frame(n), the last one being the face at rest ----------
+    var animT = null, animF = 0, animN = 0, animMs = 0;
+    function animStop() {
+      if (animT != null) clearTimeout(animT);
+      animT = null;
+    }
+    function animEnd() {
+      animStop();
+      animF = animN;
+      frame(animF);
+    }
+    function animTick() {
+      animT = null;
+      animF = animF + 1;
+      frame(animF);
+      if (animF < animN) animT = setTimeout(animTick, animMs);
+    }
+    function animGo(n, ms) {
+      animN = n;
+      animMs = ms;
+      if (typeof setTimeout != 'function' || typeof clearTimeout != 'function') { animF = n; frame(n); return; }
+      animStop();
+      animF = 0;
+      frame(0);
+      animT = setTimeout(animTick, ms);
+    }
+    // ---------- readings ----------
+    // H 0 to 23, M; HD, hd, MD, md the digits to show, HD -1 when there is none (9:41 in 12-hour time)
+    var H = -1, M = -1, HD = -1, hd = 0, MD = 0, md = 0, dateKey = '', DAY = '', DD = '', MON = '';
+    function onTime(t) {
+      var s, h, w;
+      if (!t) return;
+      s = formatValue(t, 'time HHmm');
+      h = +s.substr(0, 2);
+      M = +s.substr(2, 2);
+      H = h;
+      if (!H24) h = (h % 12) || 12;
+      HD = Math.floor(h / 10);
+      if (HD == 0 && !H24) HD = -1;
+      hd = h % 10;
+      MD = Math.floor(M / 10);
+      md = M % 10;
+      w = formatValue(t, 'time ddd');
+      DD = '' + +formatValue(t, 'time dd');
+      DAY = DAYS[w] || '';
+      MON = MONTHS[+formatValue(t, 'time MM') - 1];
+      setTime();
+      if (dateKey != DAY + DD + MON) {
+        dateKey = DAY + DD + MON;
+        setDate();
+      }
+    }
+    var STEPS = -1;
+    function onSteps(v) {
+      var n = Math.floor(+((v && v.value != null) ? v.value : v));
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      if (n == STEPS) return;
+      STEPS = n;
+      setSteps();
+    }
+    // ---------- this face ----------
+
+    var COUNT = [0, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9];       // how many windows the flower of each hour has
+    var hour = 0, woke = 1, lastM = -1;
+    // the flower is woven round from the top while the nails light up to the minute
+    function frame(n) {
+      var i, c = COUNT[hour], all = n == animN, upto = all ? M : Math.floor(M * n / animN);
+      for (i = 0; i < c; i++) show('#f' + hour + 'x' + i, all || i < c * n / animN);
+      for (i = 0; i < 60; i++) nail(i, i <= upto && n > 0, i == upto);
+    }
+    function nail(i, on, last) {
+      sty('#k' + i, 'left', (-13 * (last ? 4 : (i % 5 ? 0 : 2) + (on ? 1 : 0))) + 'px');
+    }
+    function weave() { animGo(12, 60); }
+    function setTime() {
+      var h = (H % 12) || 12, i;
+      cell('#nH', 57, HD);
+      cell('#nh', 57, hd);
+      cell('#nM', 57, MD);
+      cell('#nm', 57, md);
+      show('#colon', 1);
+      sty('#time', 'left', (HD < 0 ? -28 : 0) + 'px');
+      if (h != hour) {
+        animStop();
+        for (i = 0; hour && i < COUNT[hour]; i++) show('#f' + hour + 'x' + i, 0);
+        hour = h;
+        weave();
+      } else if (woke) weave();
+      else if (animT == null) { animN = 0; frame(0); }
+      woke = 0;
+    }
+    function setDate() { txt('d', 6, DAY + ' ' + DD, 233); }
+    function setSteps() { txt('p', 6, thousands(STEPS), 233); }
+
+  "
+  onActivate="
+
+    // time first, so that a failing request can't blank it
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    if (STEPS < 0) onSteps(0);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  "
+  onDeactivate="
+    animEnd();
+    woke = 1;
+    show('#nH', 0);
+    show('#nh', 0);
+    show('#nM', 0);
+    show('#nm', 0);
+    show('#colon', 0);
+  ">
+
+  <import src="#c-helper" />
+
+  <div style="left:214px; top:140px; width:38px; height:24px;"><img id="f1x0" src="thr1fl0-q.png" style="left:-404px; top:-393px; color:#FF8B66; visibility:hidden;" /></div>
+  <div style="left:107px; top:24px; width:257px; height:46px;"><img id="f1x1" src="thr1fl0-q.png" style="left:0px; top:-266px; color:#FF8B66; visibility:hidden;" /></div>
+  <div style="left:340px; top:84px; width:103px; height:266px;"><img id="f1x2" src="thr1fl0-q.png" style="left:0px; top:0px; color:#FF8B66; visibility:hidden;" /></div>
+  <div style="left:342px; top:350px; width:62px; height:56px;"><img id="f1x3" src="thr1fl0-q.png" style="left:-342px; top:-393px; color:#FF8B66; visibility:hidden;" /></div>
+  <div style="left:99px; top:392px; width:251px; height:51px;"><img id="f1x4" src="thr1fl0-q.png" style="left:-104px; top:-208px; color:#FF8B66; visibility:hidden;" /></div>
+  <div style="left:56px; top:336px; width:51px; height:56px;"><img id="f1x5" src="thr1fl0-q.png" style="left:-98px; top:-395px; color:#FF8B66; visibility:hidden;" /></div>
+  <div style="left:24px; top:196px; width:46px; height:149px;"><img id="f1x6" src="thr1fl0-q.png" style="left:-296px; top:-343px; color:#FF8B66; visibility:hidden;" /></div>
+  <div style="left:28px; top:140px; width:98px; height:56px;"><img id="f1x7" src="thr1fl0-q.png" style="left:0px; top:-354px; color:#FF8B66; visibility:hidden;" /></div>
+  <div style="left:46px; top:70px; width:334px; height:70px;"><img id="f1x8" src="thr1fl0-q.png" style="left:-104px; top:0px; color:#FF8B66; visibility:hidden;" /></div>
+  <div style="left:350px; top:72px; width:42px; height:47px;"><img id="f2x0" src="thr1fl0-q.png" style="left:-150px; top:-395px; color:#FFD766; visibility:hidden;" /></div>
+  <div style="left:392px; top:100px; width:51px; height:249px;"><img id="f2x1" src="thr1fl0-q.png" style="left:-356px; top:-144px; color:#FFD766; visibility:hidden;" /></div>
+  <div style="left:322px; top:332px; width:84px; height:88px;"><img id="f2x2" src="thr1fl0-q.png" style="left:-212px; top:-343px; color:#FFD766; visibility:hidden;" /></div>
+  <div style="left:183px; top:337px; width:101px; height:41px;"><img id="f2x3" src="thr1fl0-q.png" style="left:-98px; top:-354px; color:#FFD766; visibility:hidden;" /></div>
+  <div style="left:115px; top:378px; width:221px; height:64px;"><img id="f2x4" src="thr1fl0-q.png" style="left:-104px; top:-144px; color:#FFD766; visibility:hidden;" /></div>
+  <div style="left:44px; top:322px; width:96px; height:84px;"><img id="f2x5" src="thr1fl0-q.png" style="left:-258px; top:-259px; color:#FFD766; visibility:hidden;" /></div>
+  <div style="left:23px; top:140px; width:32px; height:182px;"><img id="f2x6" src="thr1fl0-q.png" style="left:-408px; top:-70px; color:#FFD766; visibility:hidden;" /></div>
+  <div style="left:47px; top:98px; width:211px; height:42px;"><img id="f2x7" src="thr1fl0-q.png" style="left:0px; top:-312px; color:#FFD766; visibility:hidden;" /></div>
+  <div style="left:74px; top:24px; width:290px; height:74px;"><img id="f2x8" src="thr1fl0-q.png" style="left:-104px; top:-70px; color:#FFD766; visibility:hidden;" /></div>
+  <div style="left:344px; top:70px; width:76px; height:71px;"><img id="f3x0" src="thr1fl1-q.png" style="left:-282px; top:-319px; color:#DAFF66; visibility:hidden;" /></div>
+  <div style="left:407px; top:139px; width:36px; height:187px;"><img id="f3x1" src="thr1fl1-q.png" style="left:-178px; top:-200px; color:#DAFF66; visibility:hidden;" /></div>
+  <div style="left:323px; top:266px; width:97px; height:140px;"><img id="f3x2" src="thr1fl1-q.png" style="left:0px; top:-200px; color:#DAFF66; visibility:hidden;" /></div>
+  <div style="left:179px; top:406px; width:170px; height:37px;"><img id="f3x3" src="thr1fl1-q.png" style="left:0px; top:-340px; color:#DAFF66; visibility:hidden;" /></div>
+  <div style="left:85px; top:378px; width:103px; height:56px;"><img id="f3x4" src="thr1fl1-q.png" style="left:-282px; top:-263px; color:#DAFF66; visibility:hidden;" /></div>
+  <div style="left:45px; top:288px; width:80px; height:90px;"><img id="f3x5" src="thr1fl1-q.png" style="left:-98px; top:-200px; color:#DAFF66; visibility:hidden;" /></div>
+  <div style="left:24px; top:112px; width:60px; height:224px;"><img id="f3x6" src="thr1fl1-q.png" style="left:-222px; top:-130px; color:#DAFF66; visibility:hidden;" /></div>
+  <div style="left:62px; top:84px; width:186px; height:28px;"><img id="f3x7" src="thr1fl1-q.png" style="left:0px; top:-387px; color:#DAFF66; visibility:hidden;" /></div>
+  <div style="left:88px; top:24px; width:274px; height:60px;"><img id="f3x8" src="thr1fl1-q.png" style="left:0px; top:-70px; color:#DAFF66; visibility:hidden;" /></div>
+  <div style="left:87px; top:24px; width:292px; height:70px;"><img id="f4x0" src="thr1fl1-q.png" style="left:0px; top:0px; color:#8EFF66; visibility:hidden;" /></div>
+  <div style="left:383px; top:87px; width:30px; height:39px;"><img id="f4x1" src="thr1fl1-q.png" style="left:-358px; top:-384px; color:#8EFF66; visibility:hidden;" /></div>
+  <div style="left:372px; top:201px; width:34px; height:65px;"><img id="f4x2" src="thr1fl1-q.png" style="left:-358px; top:-319px; color:#8EFF66; visibility:hidden;" /></div>
+  <div style="left:406px; top:126px; width:36px; height:222px;"><img id="f4x3" src="thr1fl1-q.png" style="left:-352px; top:0px; color:#8EFF66; visibility:hidden;" /></div>
+  <div style="left:342px; top:342px; width:64px; height:64px;"><img id="f4x4" src="thr1fl1-q.png" style="left:-280px; top:-390px; color:#8EFF66; visibility:hidden;" /></div>
+  <div style="left:126px; top:372px; width:222px; height:70px;"><img id="f4x5" src="thr1fl1-q.png" style="left:0px; top:-130px; color:#8EFF66; visibility:hidden;" /></div>
+  <div style="left:60px; top:350px; width:66px; height:63px;"><img id="f4x6" src="thr1fl1-q.png" style="left:-214px; top:-354px; color:#8EFF66; visibility:hidden;" /></div>
+  <div style="left:70px; top:217px; width:24px; height:32px;"><img id="f4x7" src="thr1fl1-q.png" style="left:-186px; top:-387px; color:#8EFF66; visibility:hidden;" /></div>
+  <div style="left:24px; top:87px; width:59px; height:263px;"><img id="f4x8" src="thr1fl1-q.png" style="left:-292px; top:0px; color:#8EFF66; visibility:hidden;" /></div>
+  <div style="left:210px; top:56px; width:46px; height:37px;"><img id="f5x0" src="thr1fl2-q.png" style="left:0px; top:-523px; color:#66FF8B; visibility:hidden;" /></div>
+  <div style="left:322px; top:44px; width:39px; height:24px;"><img id="f5x1" src="thr1fl2-q.png" style="left:-246px; top:-556px; color:#66FF8B; visibility:hidden;" /></div>
+  <div style="left:364px; top:70px; width:79px; height:280px;"><img id="f5x2" src="thr1fl2-q.png" style="left:0px; top:0px; color:#66FF8B; visibility:hidden;" /></div>
+  <div style="left:309px; top:346px; width:98px; height:60px;"><img id="f5x3" src="thr1fl2-q.png" style="left:-70px; top:-454px; color:#66FF8B; visibility:hidden;" /></div>
+  <div style="left:154px; top:401px; width:194px; height:42px;"><img id="f5x4" src="thr1fl2-q.png" style="left:-70px; top:-514px; color:#66FF8B; visibility:hidden;" /></div>
+  <div style="left:44px; top:322px; width:110px; height:103px;"><img id="f5x5" src="thr1fl2-q.png" style="left:-178px; top:-265px; color:#66FF8B; visibility:hidden;" /></div>
+  <div style="left:23px; top:196px; width:40px; height:126px;"><img id="f5x6" src="thr1fl2-q.png" style="left:-248px; top:0px; color:#66FF8B; visibility:hidden;" /></div>
+  <div style="left:28px; top:56px; width:96px; height:140px;"><img id="f5x7" src="thr1fl2-q.png" style="left:-118px; top:0px; color:#66FF8B; visibility:hidden;" /></div>
+  <div style="left:123px; top:24px; width:199px; height:32px;"><img id="f5x8" src="thr1fl2-q.png" style="left:-46px; top:-556px; color:#66FF8B; visibility:hidden;" /></div>
+  <div style="left:122px; top:24px; width:242px; height:69px;"><img id="f6x0" src="thr1fl2-q.png" style="left:0px; top:-385px; color:#66FFD7; visibility:hidden;" /></div>
+  <div style="left:354px; top:70px; width:65px; height:95px;"><img id="f6x1" src="thr1fl2-q.png" style="left:0px; top:-280px; color:#66FFD7; visibility:hidden;" /></div>
+  <div style="left:406px; top:140px; width:37px; height:207px;"><img id="f6x2" src="thr1fl2-q.png" style="left:-80px; top:0px; color:#66FFD7; visibility:hidden;" /></div>
+  <div style="left:324px; top:301px; width:82px; height:119px;"><img id="f6x3" src="thr1fl2-q.png" style="left:-208px; top:-140px; color:#66FFD7; visibility:hidden;" /></div>
+  <div style="left:140px; top:420px; width:186px; height:22px;"><img id="f6x4" src="thr1fl2-q.png" style="left:0px; top:-588px; color:#66FFD7; visibility:hidden;" /></div>
+  <div style="left:196px; top:373px; width:70px; height:69px;"><img id="f6x5" src="thr1fl2-q.png" style="left:0px; top:-454px; color:#66FFD7; visibility:hidden;" /></div>
+  <div style="left:44px; top:300px; width:98px; height:120px;"><img id="f6x6" src="thr1fl2-q.png" style="left:-80px; top:-265px; color:#66FFD7; visibility:hidden;" /></div>
+  <div style="left:23px; top:182px; width:33px; height:140px;"><img id="f6x7" src="thr1fl2-q.png" style="left:-214px; top:0px; color:#66FFD7; visibility:hidden;" /></div>
+  <div style="left:30px; top:57px; width:90px; height:125px;"><img id="f6x8" src="thr1fl2-q.png" style="left:-118px; top:-140px; color:#66FFD7; visibility:hidden;" /></div>
+  <div style="left:225px; top:56px; width:16px; height:37px;"><img id="f7x0" src="thr1fl3-q.png" style="left:-438px; top:-102px; color:#66DAFF; visibility:hidden;" /></div>
+  <div style="left:327px; top:46px; width:92px; height:102px;"><img id="f7x1" src="thr1fl3-q.png" style="left:-380px; top:0px; color:#66DAFF; visibility:hidden;" /></div>
+  <div style="left:369px; top:140px; width:74px; height:196px;"><img id="f7x2" src="thr1fl3-q.png" style="left:-70px; top:0px; color:#66DAFF; visibility:hidden;" /></div>
+  <div style="left:268px; top:336px; width:147px; height:98px;"><img id="f7x3" src="thr1fl3-q.png" style="left:-288px; top:-112px; color:#66DAFF; visibility:hidden;" /></div>
+  <div style="left:180px; top:434px; width:106px; height:9px;"><img id="f7x4" src="thr1fl3-q.png" style="left:-368px; top:-375px; color:#66DAFF; visibility:hidden;" /></div>
+  <div style="left:71px; top:358px; width:127px; height:76px;"><img id="f7x5" src="thr1fl3-q.png" style="left:-96px; top:-291px; color:#66DAFF; visibility:hidden;" /></div>
+  <div style="left:24px; top:168px; width:73px; height:193px;"><img id="f7x6" src="thr1fl3-q.png" style="left:-144px; top:0px; color:#66DAFF; visibility:hidden;" /></div>
+  <div style="left:34px; top:56px; width:91px; height:112px;"><img id="f7x7" src="thr1fl3-q.png" style="left:-288px; top:0px; color:#66DAFF; visibility:hidden;" /></div>
+  <div style="left:123px; top:24px; width:198px; height:32px;"><img id="f7x8" src="thr1fl3-q.png" style="left:0px; top:-367px; color:#66DAFF; visibility:hidden;" /></div>
+  <div style="left:148px; top:24px; width:194px; height:69px;"><img id="f8x0" src="thr1fl3-q.png" style="left:-224px; top:-306px; color:#668EFF; visibility:hidden;" /></div>
+  <div style="left:330px; top:56px; width:95px; height:94px;"><img id="f8x1" src="thr1fl3-q.png" style="left:-342px; top:-210px; color:#668EFF; visibility:hidden;" /></div>
+  <div style="left:373px; top:156px; width:69px; height:170px;"><img id="f8x2" src="thr1fl3-q.png" style="left:-218px; top:0px; color:#668EFF; visibility:hidden;" /></div>
+  <div style="left:324px; top:324px; width:96px; height:96px;"><img id="f8x3" src="thr1fl3-q.png" style="left:0px; top:-202px; color:#668EFF; visibility:hidden;" /></div>
+  <div style="left:156px; top:420px; width:170px; height:22px;"><img id="f8x4" src="thr1fl3-q.png" style="left:-198px; top:-375px; color:#668EFF; visibility:hidden;" /></div>
+  <div style="left:210px; top:373px; width:42px; height:69px;"><img id="f8x5" src="thr1fl3-q.png" style="left:0px; top:-298px; color:#668EFF; visibility:hidden;" /></div>
+  <div style="left:56px; top:329px; width:94px; height:96px;"><img id="f8x6" src="thr1fl3-q.png" style="left:-248px; top:-210px; color:#668EFF; visibility:hidden;" /></div>
+  <div style="left:24px; top:140px; width:69px; height:202px;"><img id="f8x7" src="thr1fl3-q.png" style="left:0px; top:0px; color:#668EFF; visibility:hidden;" /></div>
+  <div style="left:46px; top:42px; width:103px; height:98px;"><img id="f8x8" src="thr1fl3-q.png" style="left:-144px; top:-193px; color:#668EFF; visibility:hidden;" /></div>
+  <div style="left:217px; top:42px; width:32px; height:51px;"><img id="f9x0" src="thr1fl4-q.png" style="left:-388px; top:-334px; color:#8B66FF; visibility:hidden;" /></div>
+  <div style="left:149px; top:24px; width:173px; height:23px;"><img id="f9x1" src="thr1fl4-q.png" style="left:-172px; top:-375px; color:#8B66FF; visibility:hidden;" /></div>
+  <div style="left:319px; top:44px; width:73px; height:84px;"><img id="f9x2" src="thr1fl4-q.png" style="left:-246px; top:-181px; color:#8B66FF; visibility:hidden;" /></div>
+  <div style="left:353px; top:101px; width:89px; height:290px;"><img id="f9x3" src="thr1fl4-q.png" style="left:0px; top:0px; color:#8B66FF; visibility:hidden;" /></div>
+  <div style="left:101px; top:364px; width:264px; height:79px;"><img id="f9x4" src="thr1fl4-q.png" style="left:-90px; top:-265px; color:#8B66FF; visibility:hidden;" /></div>
+  <div style="left:33px; top:294px; width:80px; height:97px;"><img id="f9x5" src="thr1fl4-q.png" style="left:-274px; top:0px; color:#8B66FF; visibility:hidden;" /></div>
+  <div style="left:23px; top:131px; width:28px; height:163px;"><img id="f9x6" src="thr1fl4-q.png" style="left:-246px; top:0px; color:#8B66FF; visibility:hidden;" /></div>
+  <div style="left:42px; top:182px; width:54px; height:36px;"><img id="f9x7" src="thr1fl4-q.png" style="left:-420px; top:-334px; color:#8B66FF; visibility:hidden;" /></div>
+  <div style="left:53px; top:42px; width:97px; height:86px;"><img id="f9x8" src="thr1fl4-q.png" style="left:-354px; top:0px; color:#8B66FF; visibility:hidden;" /></div>
+  <div style="left:150px; top:24px; width:172px; height:25px;"><img id="f10x0" src="thr1fl4-q.png" style="left:0px; top:-375px; color:#D766FF; visibility:hidden;" /></div>
+  <div style="left:311px; top:45px; width:81px; height:77px;"><img id="f10x1" src="thr1fl4-q.png" style="left:-354px; top:-181px; color:#D766FF; visibility:hidden;" /></div>
+  <div style="left:366px; top:98px; width:77px; height:252px;"><img id="f10x2" src="thr1fl4-q.png" style="left:-90px; top:0px; color:#D766FF; visibility:hidden;" /></div>
+  <div style="left:310px; top:344px; width:96px; height:76px;"><img id="f10x3" src="thr1fl4-q.png" style="left:-354px; top:-258px; color:#D766FF; visibility:hidden;" /></div>
+  <div style="left:219px; top:373px; width:33px; height:61px;"><img id="f10x4" src="thr1fl4-q.png" style="left:-354px; top:-334px; color:#D766FF; visibility:hidden;" /></div>
+  <div style="left:140px; top:412px; width:183px; height:31px;"><img id="f10x5" src="thr1fl4-q.png" style="left:-86px; top:-344px; color:#D766FF; visibility:hidden;" /></div>
+  <div style="left:70px; top:344px; width:85px; height:76px;"><img id="f10x6" src="thr1fl4-q.png" style="left:0px; top:-290px; color:#D766FF; visibility:hidden;" /></div>
+  <div style="left:23px; top:126px; width:77px; height:237px;"><img id="f10x7" src="thr1fl4-q.png" style="left:-168px; top:0px; color:#D766FF; visibility:hidden;" /></div>
+  <div style="left:54px; top:42px; width:193px; height:84px;"><img id="f10x8" src="thr1fl4-q.png" style="left:-274px; top:-97px; color:#D766FF; visibility:hidden;" /></div>
+  <div style="left:218px; top:42px; width:30px; height:51px;"><img id="f11x0" src="thr1fl5-q.png" style="left:-216px; top:-639px; color:#FF66DA; visibility:hidden;" /></div>
+  <div style="left:280px; top:29px; width:109px; height:88px;"><img id="f11x1" src="thr1fl5-q.png" style="left:-130px; top:-187px; color:#FF66DA; visibility:hidden;" /></div>
+  <div style="left:359px; top:98px; width:83px; height:238px;"><img id="f11x2" src="thr1fl5-q.png" style="left:-90px; top:-540px; color:#FF66DA; visibility:hidden;" /></div>
+  <div style="left:335px; top:320px; width:80px; height:86px;"><img id="f11x3" src="thr1fl5-q.png" style="left:-84px; top:-778px; color:#FF66DA; visibility:hidden;" /></div>
+  <div style="left:99px; top:367px; width:252px; height:76px;"><img id="f11x4" src="thr1fl5-q.png" style="left:0px; top:0px; color:#FF66DA; visibility:hidden;" /></div>
+  <div style="left:30px; top:280px; width:100px; height:112px;"><img id="f11x5" src="thr1fl5-q.png" style="left:-126px; top:-275px; color:#FF66DA; visibility:hidden;" /></div>
+  <div style="left:24px; top:112px; width:83px; height:168px;"><img id="f11x6" src="thr1fl5-q.png" style="left:0px; top:-698px; color:#FF66DA; visibility:hidden;" /></div>
+  <div style="left:63px; top:42px; width:100px; height:76px;"><img id="f11x7" src="thr1fl5-q.png" style="left:0px; top:-330px; color:#FF66DA; visibility:hidden;" /></div>
+  <div style="left:150px; top:24px; width:130px; height:18px;"><img id="f11x8" src="thr1fl5-q.png" style="left:0px; top:-187px; color:#FF66DA; visibility:hidden;" /></div>
+  <div style="left:280px; top:29px; width:98px; height:85px;"><img id="f12x0" src="thr1fl5-q.png" style="left:-100px; top:-387px; color:#FF668E; visibility:hidden;" /></div>
+  <div style="left:352px; top:82px; width:73px; height:167px;"><img id="f12x1" src="thr1fl5-q.png" style="left:-174px; top:-472px; color:#FF668E; visibility:hidden;" /></div>
+  <div style="left:420px; top:154px; width:22px; height:169px;"><img id="f12x2" src="thr1fl5-q.png" style="left:-216px; top:-690px; color:#FF668E; visibility:hidden;" /></div>
+  <div style="left:295px; top:295px; width:125px; height:125px;"><img id="f12x3" src="thr1fl5-q.png" style="left:0px; top:-205px; color:#FF668E; visibility:hidden;" /></div>
+  <div style="left:143px; top:420px; width:180px; height:21px;"><img id="f12x4" src="thr1fl5-q.png" style="left:0px; top:-166px; color:#FF668E; visibility:hidden;" /></div>
+  <div style="left:210px; top:373px; width:42px; height:69px;"><img id="f12x5" src="thr1fl5-q.png" style="left:-174px; top:-639px; color:#FF668E; visibility:hidden;" /></div>
+  <div style="left:87px; top:352px; width:84px; height:68px;"><img id="f12x6" src="thr1fl5-q.png" style="left:-90px; top:-472px; color:#FF668E; visibility:hidden;" /></div>
+  <div style="left:24px; top:87px; width:90px; height:292px;"><img id="f12x7" src="thr1fl5-q.png" style="left:0px; top:-406px; color:#FF668E; visibility:hidden;" /></div>
+  <div style="left:87px; top:24px; width:193px; height:90px;"><img id="f12x8" src="thr1fl5-q.png" style="left:0px; top:-76px; color:#FF668E; visibility:hidden;" /></div>
+  <div style="left:226px; top:4px; width:13px; height:13px;"><img id="k0" src="thr1nail-q.png" style="left:-26px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:250px; top:5px; width:13px; height:13px;"><img id="k1" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:273px; top:8px; width:13px; height:13px;"><img id="k2" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:295px; top:14px; width:13px; height:13px;"><img id="k3" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:317px; top:23px; width:13px; height:13px;"><img id="k4" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:338px; top:33px; width:13px; height:13px;"><img id="k5" src="thr1nail-q.png" style="left:-26px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:358px; top:46px; width:13px; height:13px;"><img id="k6" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:376px; top:61px; width:13px; height:13px;"><img id="k7" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:392px; top:77px; width:13px; height:13px;"><img id="k8" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:407px; top:95px; width:13px; height:13px;"><img id="k9" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:420px; top:115px; width:13px; height:13px;"><img id="k10" src="thr1nail-q.png" style="left:-26px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:430px; top:136px; width:13px; height:13px;"><img id="k11" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:439px; top:158px; width:13px; height:13px;"><img id="k12" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:445px; top:180px; width:13px; height:13px;"><img id="k13" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:448px; top:203px; width:13px; height:13px;"><img id="k14" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:450px; top:226px; width:13px; height:13px;"><img id="k15" src="thr1nail-q.png" style="left:-26px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:448px; top:250px; width:13px; height:13px;"><img id="k16" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:445px; top:273px; width:13px; height:13px;"><img id="k17" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:439px; top:295px; width:13px; height:13px;"><img id="k18" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:430px; top:317px; width:13px; height:13px;"><img id="k19" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:420px; top:338px; width:13px; height:13px;"><img id="k20" src="thr1nail-q.png" style="left:-26px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:407px; top:358px; width:13px; height:13px;"><img id="k21" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:392px; top:376px; width:13px; height:13px;"><img id="k22" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:376px; top:392px; width:13px; height:13px;"><img id="k23" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:358px; top:407px; width:13px; height:13px;"><img id="k24" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:338px; top:420px; width:13px; height:13px;"><img id="k25" src="thr1nail-q.png" style="left:-26px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:317px; top:430px; width:13px; height:13px;"><img id="k26" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:295px; top:439px; width:13px; height:13px;"><img id="k27" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:273px; top:445px; width:13px; height:13px;"><img id="k28" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:250px; top:448px; width:13px; height:13px;"><img id="k29" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:226px; top:450px; width:13px; height:13px;"><img id="k30" src="thr1nail-q.png" style="left:-26px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:203px; top:448px; width:13px; height:13px;"><img id="k31" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:180px; top:445px; width:13px; height:13px;"><img id="k32" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:158px; top:439px; width:13px; height:13px;"><img id="k33" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:136px; top:430px; width:13px; height:13px;"><img id="k34" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:115px; top:420px; width:13px; height:13px;"><img id="k35" src="thr1nail-q.png" style="left:-26px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:95px; top:407px; width:13px; height:13px;"><img id="k36" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:77px; top:392px; width:13px; height:13px;"><img id="k37" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:61px; top:376px; width:13px; height:13px;"><img id="k38" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:46px; top:358px; width:13px; height:13px;"><img id="k39" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:33px; top:338px; width:13px; height:13px;"><img id="k40" src="thr1nail-q.png" style="left:-26px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:23px; top:317px; width:13px; height:13px;"><img id="k41" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:14px; top:295px; width:13px; height:13px;"><img id="k42" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:8px; top:273px; width:13px; height:13px;"><img id="k43" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:5px; top:250px; width:13px; height:13px;"><img id="k44" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:4px; top:227px; width:13px; height:13px;"><img id="k45" src="thr1nail-q.png" style="left:-26px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:5px; top:203px; width:13px; height:13px;"><img id="k46" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:8px; top:180px; width:13px; height:13px;"><img id="k47" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:14px; top:158px; width:13px; height:13px;"><img id="k48" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:23px; top:136px; width:13px; height:13px;"><img id="k49" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:33px; top:115px; width:13px; height:13px;"><img id="k50" src="thr1nail-q.png" style="left:-26px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:46px; top:95px; width:13px; height:13px;"><img id="k51" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:61px; top:77px; width:13px; height:13px;"><img id="k52" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:77px; top:61px; width:13px; height:13px;"><img id="k53" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:95px; top:46px; width:13px; height:13px;"><img id="k54" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:115px; top:33px; width:13px; height:13px;"><img id="k55" src="thr1nail-q.png" style="left:-26px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:136px; top:23px; width:13px; height:13px;"><img id="k56" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:158px; top:14px; width:13px; height:13px;"><img id="k57" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:180px; top:8px; width:13px; height:13px;"><img id="k58" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:203px; top:5px; width:13px; height:13px;"><img id="k59" src="thr1nail-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div id="time" style="left:0px; top:0px; width:466px; height:466px;">
+    <div style="left:105px; top:180px; width:57px; height:90px;"><img id="nH" src="thr1num-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:163px; top:180px; width:57px; height:90px;"><img id="nh" src="thr1num-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:246px; top:180px; width:57px; height:90px;"><img id="nM" src="thr1num-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:304px; top:180px; width:57px; height:90px;"><img id="nm" src="thr1num-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:227px; top:180px; width:12px; height:90px;"><img id="colon" src="thr1dot-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  </div>
+  <div id="dbox" style="left:182px; top:278px; width:102px; height:27px;">
+    <div style="left:0px; top:0px; width:17px; height:27px;"><img id="d0" src="thr1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:17px; top:0px; width:17px; height:27px;"><img id="d1" src="thr1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:34px; top:0px; width:17px; height:27px;"><img id="d2" src="thr1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:51px; top:0px; width:17px; height:27px;"><img id="d3" src="thr1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:68px; top:0px; width:17px; height:27px;"><img id="d4" src="thr1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:85px; top:0px; width:17px; height:27px;"><img id="d5" src="thr1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+  </div>
+  <div id="pbox" style="left:182px; top:303px; width:102px; height:27px;">
+    <div style="left:0px; top:0px; width:17px; height:27px;"><img id="p0" src="thr1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:17px; top:0px; width:17px; height:27px;"><img id="p1" src="thr1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:34px; top:0px; width:17px; height:27px;"><img id="p2" src="thr1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:51px; top:0px; width:17px; height:27px;"><img id="p3" src="thr1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:68px; top:0px; width:17px; height:27px;"><img id="p4" src="thr1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:85px; top:0px; width:17px; height:27px;"><img id="p5" src="thr1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+  </div>
+  <div style="left:83px; top:100px; width:300px; height:266px;" onTap="weave();"></div>
+
+  <:statusIcons style="#positionStyle{top:340px;left:218px;}" />
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>

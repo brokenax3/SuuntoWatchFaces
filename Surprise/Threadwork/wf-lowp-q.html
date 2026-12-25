@@ -1,0 +1,82 @@
+<!-- WATCH FACE ALWAYS-ON : THREADWORK
+     Written by face.py: change that, not this file. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    var H24 = {SETTING_TIME_24H};
+    var H = 0, M = 0;
+    function show(id, on) { setStyle(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function cell(id, w, n) {
+      if (n >= 0) setStyle(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    function onTime(t) {
+      var s = formatValue(t, 'time HHmm'), h = +s.substr(0, 2);
+      H = h;
+      M = +s.substr(2, 2);
+      if (!H24) h = (h % 12) || 12;
+      cell('#aH', 57, h < 10 && !H24 ? -1 : Math.floor(h / 10));
+      cell('#ah', 57, h % 10);
+      cell('#aM', 57, Math.floor(M / 10));
+      cell('#am', 57, M % 10);
+      more();
+    }
+    // a new spot each minute, so that no pixel stays lit
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round(14 * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round(14 * Math.sin(angle)) + 'px');
+    }
+
+    function more() {
+      var h = (H % 12) || 12, k, t, r;
+      setStyle('#time', 'left', (!H24 && h < 10 ? -28 : 0) + 'px');
+      for (k = 0; k < 12; k++) {
+        show('#c' + k, k < h);
+        t = 2 * Math.PI * k / h - Math.PI / 2;
+        r = h < 3 ? 80 + 20 * h : 190 * h / (h + 2) + 14;
+        if (k < h) {
+          setStyle('#b' + k, 'left', Math.round(226 + r * Math.cos(t)) + 'px');
+          setStyle('#b' + k, 'top', Math.round(226 + r * Math.sin(t)) + 'px');
+        }
+      }
+      t = Math.PI * (M / 30 - 0.5);
+      setStyle('#at', 'left', Math.round(226 + 206 * Math.cos(t)) + 'px');
+      setStyle('#at', 'top', Math.round(226 + 206 * Math.sin(t)) + 'px');
+      show('#now', 1);
+    }
+
+  "
+  onActivate="
+    $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
+      if (!v) return;
+      onTime(v);
+      move();
+    });
+  ">
+
+  <import src="#c-helper-lowp" />
+
+  <div id="aodcontent" style="width:100%;height:100%;">
+    <div id="b0" style="left:0px; top:0px; width:13px; height:13px;"><img id="c0" src="thr1nail-q.png" style="left:-39px; top:0px; color:#7C8CA8; visibility:hidden;" /></div>
+    <div id="b1" style="left:0px; top:0px; width:13px; height:13px;"><img id="c1" src="thr1nail-q.png" style="left:-39px; top:0px; color:#7C8CA8; visibility:hidden;" /></div>
+    <div id="b2" style="left:0px; top:0px; width:13px; height:13px;"><img id="c2" src="thr1nail-q.png" style="left:-39px; top:0px; color:#7C8CA8; visibility:hidden;" /></div>
+    <div id="b3" style="left:0px; top:0px; width:13px; height:13px;"><img id="c3" src="thr1nail-q.png" style="left:-39px; top:0px; color:#7C8CA8; visibility:hidden;" /></div>
+    <div id="b4" style="left:0px; top:0px; width:13px; height:13px;"><img id="c4" src="thr1nail-q.png" style="left:-39px; top:0px; color:#7C8CA8; visibility:hidden;" /></div>
+    <div id="b5" style="left:0px; top:0px; width:13px; height:13px;"><img id="c5" src="thr1nail-q.png" style="left:-39px; top:0px; color:#7C8CA8; visibility:hidden;" /></div>
+    <div id="b6" style="left:0px; top:0px; width:13px; height:13px;"><img id="c6" src="thr1nail-q.png" style="left:-39px; top:0px; color:#7C8CA8; visibility:hidden;" /></div>
+    <div id="b7" style="left:0px; top:0px; width:13px; height:13px;"><img id="c7" src="thr1nail-q.png" style="left:-39px; top:0px; color:#7C8CA8; visibility:hidden;" /></div>
+    <div id="b8" style="left:0px; top:0px; width:13px; height:13px;"><img id="c8" src="thr1nail-q.png" style="left:-39px; top:0px; color:#7C8CA8; visibility:hidden;" /></div>
+    <div id="b9" style="left:0px; top:0px; width:13px; height:13px;"><img id="c9" src="thr1nail-q.png" style="left:-39px; top:0px; color:#7C8CA8; visibility:hidden;" /></div>
+    <div id="b10" style="left:0px; top:0px; width:13px; height:13px;"><img id="c10" src="thr1nail-q.png" style="left:-39px; top:0px; color:#7C8CA8; visibility:hidden;" /></div>
+    <div id="b11" style="left:0px; top:0px; width:13px; height:13px;"><img id="c11" src="thr1nail-q.png" style="left:-39px; top:0px; color:#7C8CA8; visibility:hidden;" /></div>
+    <div id="at" style="left:0px; top:0px; width:13px; height:13px;"><img id="now" src="thr1nail-q.png" style="left:-52px; top:0px; color:#C8CCD4; visibility:hidden;" /></div>
+    <div id="time" style="left:0px; top:0px; width:466px; height:466px;">
+      <div style="left:105px; top:180px; width:57px; height:90px;"><img id="aH" src="thr1aod-q.png" style="left:0px; top:0px; color:#BDBDBD; visibility:hidden;" /></div>
+      <div style="left:163px; top:180px; width:57px; height:90px;"><img id="ah" src="thr1aod-q.png" style="left:0px; top:0px; color:#BDBDBD; visibility:hidden;" /></div>
+      <div style="left:246px; top:180px; width:57px; height:90px;"><img id="aM" src="thr1aod-q.png" style="left:0px; top:0px; color:#BDBDBD; visibility:hidden;" /></div>
+      <div style="left:304px; top:180px; width:57px; height:90px;"><img id="am" src="thr1aod-q.png" style="left:0px; top:0px; color:#BDBDBD; visibility:hidden;" /></div>
+      <div style="left:227px; top:180px; width:12px; height:90px;"><img src="thr1dot-q.png" style="left:0px; top:0px; color:#6A6A6A;" /></div>
+    </div>
+    <:statusIcons aod="true" style="#positionStyle{top:340px;left:218px;}" />
+  </div>
+</uiView>

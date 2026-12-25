@@ -1,0 +1,67 @@
+<!-- WATCH FACE ALWAYS-ON : DANDELION
+     Written by face.py: change that, not this file. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    var H24 = {SETTING_TIME_24H};
+    var H = 0, M = 0;
+    function show(id, on) { setStyle(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function cell(id, w, n) {
+      if (n >= 0) setStyle(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    function onTime(t) {
+      var s = formatValue(t, 'time HHmm'), h = +s.substr(0, 2);
+      H = h;
+      M = +s.substr(2, 2);
+      if (!H24) h = (h % 12) || 12;
+      cell('#aH', 52, h < 10 && !H24 ? -1 : Math.floor(h / 10));
+      cell('#ah', 52, h % 10);
+      cell('#aM', 52, Math.floor(M / 10));
+      cell('#am', 52, M % 10);
+      more();
+    }
+    // a new spot each minute, so that no pixel stays lit
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round(24 * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round(24 * Math.sin(angle)) + 'px');
+    }
+
+    // twelve tufts at the hour, going round clockwise as the seeds do
+    function more() {
+      var k;
+      for (k = 0; k < 12; k++) show('#w' + k, M < 5 * (k + 1));
+    }
+
+  "
+  onActivate="
+    $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
+      if (!v) return;
+      onTime(v);
+      move();
+    });
+  ">
+
+  <import src="#c-helper-lowp" />
+
+  <div id="aodcontent" style="width:100%;height:100%;">
+    <div style="left:227px; top:158px; width:12px; height:200px;"><img src="dnd1puff-q.png" style="left:0px; top:0px; color:#4E8A42;" /></div>
+    <div style="left:234px; top:87px; width:30px; height:30px;"><img id="w0" src="dnd1puff-q.png" style="left:0px; top:-200px; color:#9AA4B4; visibility:hidden;" /></div>
+    <div style="left:261px; top:103px; width:30px; height:30px;"><img id="w1" src="dnd1puff-q.png" style="left:0px; top:-200px; color:#9AA4B4; visibility:hidden;" /></div>
+    <div style="left:277px; top:130px; width:30px; height:30px;"><img id="w2" src="dnd1puff-q.png" style="left:0px; top:-200px; color:#9AA4B4; visibility:hidden;" /></div>
+    <div style="left:277px; top:163px; width:30px; height:30px;"><img id="w3" src="dnd1puff-q.png" style="left:0px; top:-200px; color:#9AA4B4; visibility:hidden;" /></div>
+    <div style="left:261px; top:190px; width:30px; height:30px;"><img id="w4" src="dnd1puff-q.png" style="left:0px; top:-200px; color:#9AA4B4; visibility:hidden;" /></div>
+    <div style="left:234px; top:206px; width:30px; height:30px;"><img id="w5" src="dnd1puff-q.png" style="left:0px; top:-200px; color:#9AA4B4; visibility:hidden;" /></div>
+    <div style="left:201px; top:206px; width:30px; height:30px;"><img id="w6" src="dnd1puff-q.png" style="left:0px; top:-200px; color:#9AA4B4; visibility:hidden;" /></div>
+    <div style="left:174px; top:190px; width:30px; height:30px;"><img id="w7" src="dnd1puff-q.png" style="left:0px; top:-200px; color:#9AA4B4; visibility:hidden;" /></div>
+    <div style="left:158px; top:163px; width:30px; height:30px;"><img id="w8" src="dnd1puff-q.png" style="left:0px; top:-200px; color:#9AA4B4; visibility:hidden;" /></div>
+    <div style="left:158px; top:130px; width:30px; height:30px;"><img id="w9" src="dnd1puff-q.png" style="left:0px; top:-200px; color:#9AA4B4; visibility:hidden;" /></div>
+    <div style="left:174px; top:103px; width:30px; height:30px;"><img id="w10" src="dnd1puff-q.png" style="left:0px; top:-200px; color:#9AA4B4; visibility:hidden;" /></div>
+    <div style="left:201px; top:87px; width:30px; height:30px;"><img id="w11" src="dnd1puff-q.png" style="left:0px; top:-200px; color:#9AA4B4; visibility:hidden;" /></div>
+    <div style="left:106px; top:276px; width:52px; height:86px;"><img id="aH" src="dnd1aod-q.png" style="left:0px; top:0px; color:#B9B6AA; visibility:hidden;" /></div>
+    <div style="left:162px; top:276px; width:52px; height:86px;"><img id="ah" src="dnd1aod-q.png" style="left:0px; top:0px; color:#B9B6AA; visibility:hidden;" /></div>
+    <div style="left:257px; top:276px; width:52px; height:86px;"><img id="aM" src="dnd1aod-q.png" style="left:0px; top:0px; color:#B9B6AA; visibility:hidden;" /></div>
+    <div style="left:313px; top:276px; width:52px; height:86px;"><img id="am" src="dnd1aod-q.png" style="left:0px; top:0px; color:#B9B6AA; visibility:hidden;" /></div>
+    <:statusIcons aod="true" style="#positionStyle{top:400px;left:218px;}" />
+  </div>
+</uiView>

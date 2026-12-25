@@ -1,0 +1,236 @@
+<!-- WATCH FACE : MUNCH
+     Written by face.py: change that, not this file. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    // ---------- shared by the five faces (kit/common.js) ----------
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    var H24 = {SETTING_TIME_24H};
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    function show(id, on) { sty(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function put(id, x, y) {
+      sty(id, 'left', Math.round(x) + 'px');
+      sty(id, 'top', Math.round(y) + 'px');
+    }
+    // cell n of a strip of cells w wide; -1 for none
+    function cell(id, w, n) {
+      if (n >= 0) sty(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    // text s in windows pre0 .. pre(n-1), centred on mid by sliding the line's box
+    var CELL = {};
+    function makeCells(all) {
+      var i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells('0123456789ABCDEFGHIJLMNOPRSTUVWY,Z');
+    function txt(pre, n, s, mid) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? CELL[s.substr(i, 1)] : null;
+        cell('#' + pre + i, 17, c == null ? -1 : c);
+      }
+      sty('#' + pre + 'box', 'left', Math.round(mid - s.length * 17 / 2) + 'px');
+    }
+    function thousands(n) {
+      var s = '' + n;
+      return n > 999 ? s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3) : s;
+    }
+    // ---------- a short animation: frame(0) .. frame(n), the last one being the face at rest ----------
+    var animT = null, animF = 0, animN = 0, animMs = 0;
+    function animStop() {
+      if (animT != null) clearTimeout(animT);
+      animT = null;
+    }
+    function animEnd() {
+      animStop();
+      animF = animN;
+      frame(animF);
+    }
+    function animTick() {
+      animT = null;
+      animF = animF + 1;
+      frame(animF);
+      if (animF < animN) animT = setTimeout(animTick, animMs);
+    }
+    function animGo(n, ms) {
+      animN = n;
+      animMs = ms;
+      if (typeof setTimeout != 'function' || typeof clearTimeout != 'function') { animF = n; frame(n); return; }
+      animStop();
+      animF = 0;
+      frame(0);
+      animT = setTimeout(animTick, ms);
+    }
+    // ---------- readings ----------
+    // H 0 to 23, M; HD, hd, MD, md the digits to show, HD -1 when there is none (9:41 in 12-hour time)
+    var H = -1, M = -1, HD = -1, hd = 0, MD = 0, md = 0, dateKey = '', DAY = '', DD = '', MON = '';
+    function onTime(t) {
+      var s, h, w;
+      if (!t) return;
+      s = formatValue(t, 'time HHmm');
+      h = +s.substr(0, 2);
+      M = +s.substr(2, 2);
+      H = h;
+      if (!H24) h = (h % 12) || 12;
+      HD = Math.floor(h / 10);
+      if (HD == 0 && !H24) HD = -1;
+      hd = h % 10;
+      MD = Math.floor(M / 10);
+      md = M % 10;
+      w = formatValue(t, 'time ddd');
+      DD = '' + +formatValue(t, 'time dd');
+      DAY = DAYS[w] || '';
+      MON = MONTHS[+formatValue(t, 'time MM') - 1];
+      setTime();
+      if (dateKey != DAY + DD + MON) {
+        dateKey = DAY + DD + MON;
+        setDate();
+      }
+    }
+    var STEPS = -1;
+    function onSteps(v) {
+      var n = Math.floor(+((v && v.value != null) ? v.value : v));
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      if (n == STEPS) return;
+      STEPS = n;
+      setSteps();
+    }
+    // ---------- this face ----------
+
+    var woke = 1, lastM = -1, mode = 0, open = -1;
+    // an eye: 0 open, 1 heavy, 2 shut
+    function eye(k, s) {
+      sty('#rim' + k, 'left', (-124 * s) + 'px');
+      show('#co' + k, s == 1);
+      show('#ir' + k, s < 2 && STEPS < 10000);
+      show('#st' + k, s < 2 && STEPS >= 10000);
+    }
+    // looks as far as r of the way to where a hand at this part of the round would point
+    function look(k, turn, r, low) {
+      var a = 2 * Math.PI * turn;
+      var y = -r * 25 * Math.cos(a);
+      if (low && y < 12) y = 12;              // under a heavy lid
+      put('#ey' + k, 36 + r * 25 * Math.sin(a), 36 + y);
+    }
+    // the mouth open with the time in it, or shut
+    function mouth(on) {
+      if (on != open) {
+        show('#lip0, #lip1, #lip2, #lip3, #lip4', on);
+        show('#bite', !on);
+        open = on;
+      }
+      cell('#nH', 56, on ? HD : -1);
+      cell('#nh', 56, on ? hd : -1);
+      cell('#nM', 56, on ? MD : -1);
+      cell('#nm', 56, on ? md : -1);
+    }
+    // mode 0, a wake: it blinks, looks straight at you, then at the time. 1, a new minute or a tap: it chews twice, one
+    // eye shut. Heavy lids from 22 to 6
+    var LIDS = [2, 2, 1, 0, 0, 0, 0, 0, 0], AWAY = [0, 0, 0, 0, 0, 0.35, 0.8, 1.1, 1.05], CHEW = [0, 0, 1, 0, 0];
+    function frame(n) {
+      var all = n >= animN, tired = H >= 22 || H < 6 ? 1 : 0, r = all || mode ? 1 : AWAY[n], s = all ? 0 : mode ? 2 : LIDS[n];
+      if (s < tired) s = tired;
+      mouth(all || !mode ? 1 : CHEW[n]);
+      look('l', (H % 12) / 12 + M / 720, r, tired);
+      look('r', M / 60, r, tired);
+      eye('l', mode && !all ? tired : s);
+      eye('r', s);
+    }
+    function chew() {
+      mode = 1;
+      animGo(5, 130);
+    }
+    function setTime() {
+      if (woke) {
+        mode = 0;
+        animGo(9, 90);
+      } else if (lastM != M) chew();
+      else if (animT == null) frame(animN);
+      woke = 0;
+      lastM = M;
+    }
+    function setDate() { txt('d', 6, DAY + ' ' + DD, 233); }
+    // the brows go up with the steps, and from 10,000 on it sees stars
+    function setSteps() {
+      var b = STEPS < 2500 ? 0 : STEPS < 5000 ? 1 : STEPS < 10000 ? 2 : 3;
+      txt('p', 6, thousands(STEPS), 233);
+      sty('#brl', 'left', (-104 * b) + 'px');
+      sty('#brr', 'left', (-104 * (b + 4)) + 'px');
+      if (H >= 0 && animT == null) frame(animN);
+    }
+
+  "
+  onActivate="
+
+    // time first, so that a failing request can't blank it
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    if (STEPS < 0) onSteps(0);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  "
+  onDeactivate="
+    animEnd();
+    woke = 1;
+    show('#nH', 0);
+    show('#nh', 0);
+    show('#nM', 0);
+    show('#nm', 0);
+    eye('l', 2);
+    eye('r', 2);
+  ">
+
+  <import src="#c-helper" />
+
+  <div style="left:85px; top:98px; width:124px; height:124px;">
+    <div id="eyl" style="left:36px; top:36px; width:52px; height:52px;"><img id="irl" class="t-color" src="mun1iris-q.png" style="left:0px; top:0px; visibility:hidden;" /><img id="stl" src="mun1iris-q.png" style="left:-52px; top:0px; color:#FFD24A; visibility:hidden;" /></div>
+  </div>
+  <div style="left:85px; top:98px; width:124px; height:52px;"><img id="col" src="mun1lid-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+  <div style="left:85px; top:98px; width:124px; height:124px;"><img id="riml" src="mun1eye-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:257px; top:98px; width:124px; height:124px;">
+    <div id="eyr" style="left:36px; top:36px; width:52px; height:52px;"><img id="irr" class="t-color" src="mun1iris-q.png" style="left:0px; top:0px; visibility:hidden;" /><img id="str" src="mun1iris-q.png" style="left:-52px; top:0px; color:#FFD24A; visibility:hidden;" /></div>
+  </div>
+  <div style="left:257px; top:98px; width:124px; height:52px;"><img id="cor" src="mun1lid-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+  <div style="left:257px; top:98px; width:124px; height:124px;"><img id="rimr" src="mun1eye-q.png" style="left:0px; top:0px; color:#FFFFFF;" /></div>
+  <div style="left:91px; top:56px; width:104px; height:44px;"><img id="brl" class="t-color" src="mun1brow-q.png" style="left:0px; top:0px;" /></div>
+  <div style="left:271px; top:56px; width:104px; height:44px;"><img id="brr" class="t-color" src="mun1brow-q.png" style="left:-416px; top:0px;" /></div>
+  <div style="left:45px; top:215px; width:188px; height:60px;"><img id="lip0" class="t-color" src="mun1lip-q.png" style="left:0px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:233px; top:215px; width:188px; height:60px;"><img id="lip1" class="t-color" src="mun1lip-q.png" style="left:0px; top:-170px; visibility:hidden;" /></div>
+  <div style="left:64px; top:275px; width:76px; height:125px;"><img id="lip2" class="t-color" src="mun1lip-q.png" style="left:-188px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:326px; top:275px; width:76px; height:125px;"><img id="lip3" class="t-color" src="mun1lip-q.png" style="left:-264px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:140px; top:389px; width:186px; height:21px;"><img id="lip4" class="t-color" src="mun1lip-q.png" style="left:0px; top:-230px; visibility:hidden;" /></div>
+  <div style="left:50px; top:230px; width:366px; height:110px;"><img id="bite" class="t-color" src="mun1lip-q.png" style="left:0px; top:0px; visibility:hidden;" /></div>
+  <div style="left:217px; top:226px; width:32px; height:18px;"><img id="nose" class="t-color" src="mun1lip-q.png" style="left:-186px; top:-235px;" /></div>
+  <div style="left:108px; top:271px; width:56px; height:88px;"><img id="nH" src="mun1num-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:166px; top:271px; width:56px; height:88px;"><img id="nh" src="mun1num-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:244px; top:271px; width:56px; height:88px;"><img id="nM" src="mun1num-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div style="left:302px; top:271px; width:56px; height:88px;"><img id="nm" src="mun1num-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+  <div id="dbox" style="left:182px; top:30px; width:102px; height:27px;">
+    <div style="left:0px; top:0px; width:17px; height:27px;"><img id="d0" src="mun1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:17px; top:0px; width:17px; height:27px;"><img id="d1" src="mun1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:34px; top:0px; width:17px; height:27px;"><img id="d2" src="mun1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:51px; top:0px; width:17px; height:27px;"><img id="d3" src="mun1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:68px; top:0px; width:17px; height:27px;"><img id="d4" src="mun1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:85px; top:0px; width:17px; height:27px;"><img id="d5" src="mun1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+  </div>
+  <div id="pbox" style="left:182px; top:417px; width:102px; height:27px;">
+    <div style="left:0px; top:0px; width:17px; height:27px;"><img id="p0" src="mun1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:17px; top:0px; width:17px; height:27px;"><img id="p1" src="mun1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:34px; top:0px; width:17px; height:27px;"><img id="p2" src="mun1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:51px; top:0px; width:17px; height:27px;"><img id="p3" src="mun1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:68px; top:0px; width:17px; height:27px;"><img id="p4" src="mun1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:85px; top:0px; width:17px; height:27px;"><img id="p5" src="mun1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+  </div>
+  <div style="left:83px; top:60px; width:300px; height:340px;" onTap="chew();"></div>
+
+  <:statusIcons style="#positionStyle{top:6px;left:218px;}" />
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>

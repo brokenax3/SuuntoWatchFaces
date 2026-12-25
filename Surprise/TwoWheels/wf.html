@@ -1,0 +1,255 @@
+<!-- WATCH FACE : TWO WHEELS
+     Written by face.py: change that, not this file. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    // ---------- shared by the five faces (kit/common.js) ----------
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    var H24 = {SETTING_TIME_24H};
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    function show(id, on) { sty(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function put(id, x, y) {
+      sty(id, 'left', Math.round(x) + 'px');
+      sty(id, 'top', Math.round(y) + 'px');
+    }
+    // cell n of a strip of cells w wide; -1 for none
+    function cell(id, w, n) {
+      if (n >= 0) sty(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    // text s in windows pre0 .. pre(n-1), centred on mid by sliding the line's box
+    var CELL = {};
+    function makeCells(all) {
+      var i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells('0123456789ABCDEFGHIJLMNOPRSTUVWY,');
+    function txt(pre, n, s, mid) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? CELL[s.substr(i, 1)] : null;
+        cell('#' + pre + i, 17, c == null ? -1 : c);
+      }
+      sty('#' + pre + 'box', 'left', Math.round(mid - s.length * 17 / 2) + 'px');
+    }
+    function thousands(n) {
+      var s = '' + n;
+      return n > 999 ? s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3) : s;
+    }
+    // ---------- a short animation: frame(0) .. frame(n), the last one being the face at rest ----------
+    var animT = null, animF = 0, animN = 0, animMs = 0;
+    function animStop() {
+      if (animT != null) clearTimeout(animT);
+      animT = null;
+    }
+    function animEnd() {
+      animStop();
+      animF = animN;
+      frame(animF);
+    }
+    function animTick() {
+      animT = null;
+      animF = animF + 1;
+      frame(animF);
+      if (animF < animN) animT = setTimeout(animTick, animMs);
+    }
+    function animGo(n, ms) {
+      animN = n;
+      animMs = ms;
+      if (typeof setTimeout != 'function' || typeof clearTimeout != 'function') { animF = n; frame(n); return; }
+      animStop();
+      animF = 0;
+      frame(0);
+      animT = setTimeout(animTick, ms);
+    }
+    // ---------- readings ----------
+    // H 0 to 23, M; HD, hd, MD, md the digits to show, HD -1 when there is none (9:41 in 12-hour time)
+    var H = -1, M = -1, HD = -1, hd = 0, MD = 0, md = 0, dateKey = '', DAY = '', DD = '', MON = '';
+    function onTime(t) {
+      var s, h, w;
+      if (!t) return;
+      s = formatValue(t, 'time HHmm');
+      h = +s.substr(0, 2);
+      M = +s.substr(2, 2);
+      H = h;
+      if (!H24) h = (h % 12) || 12;
+      HD = Math.floor(h / 10);
+      if (HD == 0 && !H24) HD = -1;
+      hd = h % 10;
+      MD = Math.floor(M / 10);
+      md = M % 10;
+      w = formatValue(t, 'time ddd');
+      DD = '' + +formatValue(t, 'time dd');
+      DAY = DAYS[w] || '';
+      MON = MONTHS[+formatValue(t, 'time MM') - 1];
+      setTime();
+      if (dateKey != DAY + DD + MON) {
+        dateKey = DAY + DD + MON;
+        setDate();
+      }
+    }
+    var STEPS = -1;
+    function onSteps(v) {
+      var n = Math.floor(+((v && v.value != null) ? v.value : v));
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      if (n == STEPS) return;
+      STEPS = n;
+      setSteps();
+    }
+    // ---------- this face ----------
+
+    // TEETH: for each piece of the rims its id, where its pictures start and how wide one is
+    var SLOTS = [2, 1, -1, -2], TEETH = ['#tl0', 180, 62, '#tl1', 0, 116, '#tl2', 372, 53, '#tl3', 420, 30, '#tl4', 0, 35, '#tl5', 0, 62, '#tl6', 0, 116, '#tl7', 600, 16, '#tr0', 180, 62, '#tr1', 0, 116, '#tr2', 372, 53, '#tr3', 0, 30, '#tr4', 210, 35, '#tr5', 0, 62, '#tr6', 0, 116, '#tr7', 600, 16], NX = {'l': [0, 0, 0, 0], 'r': [0, 0, 0, 0]};
+    var woke = 1, lastM = -1;
+    // both wheels turn by almost three teeth and come to rest, the numbers coming from above
+    function frame(n) {
+      var i, j = animN - n, k = j < 3 ? j : 2 * j - 2;       // how far from rest, slowing down
+      k = (60 - k) % 6;
+      for (i = 0; i < TEETH.length; i += 3) sty(TEETH[i], 'left', (-TEETH[i + 1] - TEETH[i + 2] * k) + 'px');
+    }
+    function turn() { animGo(5, 90); }
+    // two digits in slot i of a side; a blank for the ten where there is none
+    function pair(side, i, n, blank) {
+      var t = Math.floor(n / 10), x = NX[side][i];
+      sty('#n' + side + i + '0', 'left', (-x - 40 * t) + 'px');
+      show('#n' + side + i + '0', t > 0 || !blank);
+      sty('#n' + side + i + '1', 'left', (-x - 40 * (n % 10)) + 'px');
+      show('#n' + side + i + '1', 1);
+    }
+    function setTime() {
+      var i, h;
+      cell('#nH', 48, HD);
+      cell('#nh', 48, hd);
+      cell('#nM', 48, MD);
+      cell('#nm', 48, md);
+      for (i = 0; i < 4; i++) {
+        h = (H + SLOTS[i] + 24) % 24;
+        if (!H24) h = (h % 12) || 12;
+        pair('l', i, h, !H24);
+        pair('r', i, (M + SLOTS[i] + 60) % 60, 0);
+      }
+      if (woke || lastM != M) turn();
+      woke = 0;
+      lastM = M;
+    }
+    function setDate() { txt('d', 3, DAY, 233); txt('e', 6, DD + ' ' + MON, 233); }
+    function setSteps() { txt('p', 6, thousands(STEPS), 233); txt('q', 5, 'STEPS', 233); }
+
+  "
+  onActivate="
+
+    // time first, so that a failing request can't blank it
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    if (STEPS < 0) onSteps(0);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  "
+  onDeactivate="
+    animEnd();
+    woke = 1;
+    show('#nH', 0);
+    show('#nh', 0);
+    show('#nM', 0);
+    show('#nm', 0);
+  ">
+
+  <import src="#c-helper" />
+
+  <div style="left:73px; top:65px; width:87px; height:46px;"><img id="rgl00" src="ger1ring-q.png" style="left:-76px; top:-114px; color:#F0B24A;" /></div>
+  <div style="left:160px; top:109px; width:9px; height:9px;"><img id="rgl01" src="ger1ring-q.png" style="left:-18px; top:-172px; color:#F0B24A;" /></div>
+  <div style="left:29px; top:174px; width:28px; height:2px;"><img id="rgl10" src="ger1ring-q.png" style="left:-18px; top:-181px; color:#F0B24A;" /></div>
+  <div style="left:167px; top:118px; width:37px; height:58px;"><img id="rgl11" src="ger1ring-q.png" style="left:-216px; top:0px; color:#F0B24A;" /></div>
+  <div style="left:6px; top:176px; width:96px; height:114px;"><img id="rgl20" src="ger1ring-q.png" style="left:0px; top:0px; color:#F0B24A;" /></div>
+  <div style="left:202px; top:176px; width:12px; height:114px;"><img id="rgl21" src="ger1ring-q.png" style="left:-192px; top:0px; color:#F0B24A;" /></div>
+  <div style="left:29px; top:290px; width:28px; height:2px;"><img id="rgl30" src="ger1ring-q.png" style="left:-46px; top:-181px; color:#F0B24A;" /></div>
+  <div style="left:167px; top:290px; width:37px; height:58px;"><img id="rgl31" src="ger1ring-q.png" style="left:-216px; top:-58px; color:#F0B24A;" /></div>
+  <div style="left:73px; top:355px; width:87px; height:46px;"><img id="rgl40" src="ger1ring-q.png" style="left:-164px; top:-116px; color:#F0B24A;" /></div>
+  <div style="left:160px; top:348px; width:9px; height:9px;"><img id="rgl41" src="ger1ring-q.png" style="left:-28px; top:-172px; color:#F0B24A;" /></div>
+  <div style="left:297px; top:109px; width:9px; height:9px;"><img id="rgr01" src="ger1ring-q.png" style="left:-38px; top:-172px; color:#8FB4D8;" /></div>
+  <div style="left:306px; top:65px; width:87px; height:46px;"><img id="rgr02" src="ger1ring-q.png" style="left:-76px; top:-160px; color:#8FB4D8;" /></div>
+  <div style="left:262px; top:118px; width:37px; height:58px;"><img id="rgr11" src="ger1ring-q.png" style="left:0px; top:-114px; color:#8FB4D8;" /></div>
+  <div style="left:409px; top:174px; width:28px; height:2px;"><img id="rgr12" src="ger1ring-q.png" style="left:-18px; top:-183px; color:#8FB4D8;" /></div>
+  <div style="left:252px; top:176px; width:12px; height:114px;"><img id="rgr21" src="ger1ring-q.png" style="left:-204px; top:0px; color:#8FB4D8;" /></div>
+  <div style="left:364px; top:176px; width:96px; height:114px;"><img id="rgr22" src="ger1ring-q.png" style="left:-96px; top:0px; color:#8FB4D8;" /></div>
+  <div style="left:262px; top:290px; width:37px; height:58px;"><img id="rgr31" src="ger1ring-q.png" style="left:-38px; top:-114px; color:#8FB4D8;" /></div>
+  <div style="left:409px; top:290px; width:28px; height:2px;"><img id="rgr32" src="ger1ring-q.png" style="left:-46px; top:-183px; color:#8FB4D8;" /></div>
+  <div style="left:297px; top:348px; width:9px; height:9px;"><img id="rgr41" src="ger1ring-q.png" style="left:-48px; top:-172px; color:#8FB4D8;" /></div>
+  <div style="left:306px; top:355px; width:87px; height:46px;"><img id="rgr42" src="ger1ring-q.png" style="left:-164px; top:-162px; color:#8FB4D8;" /></div>
+  <div style="left:82px; top:42px; width:62px; height:18px;"><img id="tl0" src="ger1rim-q.png" style="left:-180px; top:-420px; color:#F0B24A;" /></div>
+  <div style="left:92px; top:60px; width:116px; height:60px;"><img id="tl1" src="ger1rim-q.png" style="left:0px; top:0px; color:#F0B24A;" /></div>
+  <div style="left:183px; top:120px; width:53px; height:60px;"><img id="tl2" src="ger1rim-q.png" style="left:-372px; top:-240px; color:#F0B24A;" /></div>
+  <div style="left:214px; top:180px; width:30px; height:60px;"><img id="tl3" src="ger1rim-q.png" style="left:-420px; top:-360px; color:#F0B24A;" /></div>
+  <div style="left:209px; top:240px; width:35px; height:60px;"><img id="tl4" src="ger1rim-q.png" style="left:0px; top:-360px; color:#F0B24A;" /></div>
+  <div style="left:170px; top:300px; width:62px; height:60px;"><img id="tl5" src="ger1rim-q.png" style="left:0px; top:-240px; color:#F0B24A;" /></div>
+  <div style="left:82px; top:360px; width:116px; height:60px;"><img id="tl6" src="ger1rim-q.png" style="left:0px; top:-60px; color:#F0B24A;" /></div>
+  <div style="left:98px; top:420px; width:16px; height:4px;"><img id="tl7" src="ger1rim-q.png" style="left:-600px; top:-360px; color:#F0B24A;" /></div>
+  <div style="left:322px; top:42px; width:62px; height:18px;"><img id="tr0" src="ger1rim-q.png" style="left:-180px; top:-438px; color:#8FB4D8;" /></div>
+  <div style="left:258px; top:60px; width:116px; height:60px;"><img id="tr1" src="ger1rim-q.png" style="left:0px; top:-120px; color:#8FB4D8;" /></div>
+  <div style="left:230px; top:120px; width:53px; height:60px;"><img id="tr2" src="ger1rim-q.png" style="left:-372px; top:-300px; color:#8FB4D8;" /></div>
+  <div style="left:222px; top:180px; width:30px; height:60px;"><img id="tr3" src="ger1rim-q.png" style="left:0px; top:-420px; color:#8FB4D8;" /></div>
+  <div style="left:222px; top:240px; width:35px; height:60px;"><img id="tr4" src="ger1rim-q.png" style="left:-210px; top:-360px; color:#8FB4D8;" /></div>
+  <div style="left:234px; top:300px; width:62px; height:60px;"><img id="tr5" src="ger1rim-q.png" style="left:0px; top:-300px; color:#8FB4D8;" /></div>
+  <div style="left:268px; top:360px; width:116px; height:60px;"><img id="tr6" src="ger1rim-q.png" style="left:0px; top:-180px; color:#8FB4D8;" /></div>
+  <div style="left:352px; top:420px; width:16px; height:4px;"><img id="tr7" src="ger1rim-q.png" style="left:-600px; top:-364px; color:#8FB4D8;" /></div>
+  <div style="left:68px; top:116px; width:40px; height:40px;"><img id="nl00" src="ger1turn-q.png" style="left:0px; top:0px; color:#F0B24A; visibility:hidden;" /></div>
+  <div style="left:80px; top:91px; width:40px; height:40px;"><img id="nl01" src="ger1turn-q.png" style="left:0px; top:0px; color:#F0B24A; visibility:hidden;" /></div>
+  <div style="left:110px; top:150px; width:40px; height:40px;"><img id="nl10" src="ger1turn-q.png" style="left:0px; top:-40px; color:#F0B24A; visibility:hidden;" /></div>
+  <div style="left:132px; top:134px; width:40px; height:40px;"><img id="nl11" src="ger1turn-q.png" style="left:0px; top:-40px; color:#F0B24A; visibility:hidden;" /></div>
+  <div style="left:110px; top:276px; width:40px; height:40px;"><img id="nl20" src="ger1turn-q.png" style="left:0px; top:-80px; color:#F0B24A; visibility:hidden;" /></div>
+  <div style="left:132px; top:292px; width:40px; height:40px;"><img id="nl21" src="ger1turn-q.png" style="left:0px; top:-80px; color:#F0B24A; visibility:hidden;" /></div>
+  <div style="left:68px; top:310px; width:40px; height:40px;"><img id="nl30" src="ger1turn-q.png" style="left:0px; top:-120px; color:#F0B24A; visibility:hidden;" /></div>
+  <div style="left:80px; top:335px; width:40px; height:40px;"><img id="nl31" src="ger1turn-q.png" style="left:0px; top:-120px; color:#F0B24A; visibility:hidden;" /></div>
+  <div style="left:346px; top:91px; width:40px; height:40px;"><img id="nr00" src="ger1turn-q.png" style="left:0px; top:-160px; color:#8FB4D8; visibility:hidden;" /></div>
+  <div style="left:358px; top:116px; width:40px; height:40px;"><img id="nr01" src="ger1turn-q.png" style="left:0px; top:-160px; color:#8FB4D8; visibility:hidden;" /></div>
+  <div style="left:294px; top:134px; width:40px; height:40px;"><img id="nr10" src="ger1turn-q.png" style="left:0px; top:-200px; color:#8FB4D8; visibility:hidden;" /></div>
+  <div style="left:316px; top:150px; width:40px; height:40px;"><img id="nr11" src="ger1turn-q.png" style="left:0px; top:-200px; color:#8FB4D8; visibility:hidden;" /></div>
+  <div style="left:294px; top:292px; width:40px; height:40px;"><img id="nr20" src="ger1turn-q.png" style="left:0px; top:-240px; color:#8FB4D8; visibility:hidden;" /></div>
+  <div style="left:316px; top:276px; width:40px; height:40px;"><img id="nr21" src="ger1turn-q.png" style="left:0px; top:-240px; color:#8FB4D8; visibility:hidden;" /></div>
+  <div style="left:346px; top:335px; width:40px; height:40px;"><img id="nr30" src="ger1turn-q.png" style="left:0px; top:-280px; color:#8FB4D8; visibility:hidden;" /></div>
+  <div style="left:358px; top:310px; width:40px; height:40px;"><img id="nr31" src="ger1turn-q.png" style="left:0px; top:-280px; color:#8FB4D8; visibility:hidden;" /></div>
+  <div style="left:109px; top:195px; width:48px; height:76px;"><img id="nH" src="ger1num-q.png" style="left:0px; top:0px; color:#FFF6E4; visibility:hidden;" /></div>
+  <div style="left:157px; top:195px; width:48px; height:76px;"><img id="nh" src="ger1num-q.png" style="left:0px; top:0px; color:#FFF6E4; visibility:hidden;" /></div>
+  <div style="left:261px; top:195px; width:48px; height:76px;"><img id="nM" src="ger1num-q.png" style="left:0px; top:0px; color:#FFF6E4; visibility:hidden;" /></div>
+  <div style="left:309px; top:195px; width:48px; height:76px;"><img id="nm" src="ger1num-q.png" style="left:0px; top:0px; color:#FFF6E4; visibility:hidden;" /></div>
+  <div style="left:224px; top:224px; width:18px; height:18px;"><img id="ruby" src="ger1ring-q.png" style="left:0px; top:-172px; color:#FF4658;" /></div>
+  <div id="ebox" style="left:182px; top:44px; width:102px; height:27px;">
+    <div style="left:0px; top:0px; width:17px; height:27px;"><img id="e0" src="ger1txt-q.png" style="left:0px; top:0px; color:#FFF6E4; visibility:hidden;" /></div>
+    <div style="left:17px; top:0px; width:17px; height:27px;"><img id="e1" src="ger1txt-q.png" style="left:0px; top:0px; color:#FFF6E4; visibility:hidden;" /></div>
+    <div style="left:34px; top:0px; width:17px; height:27px;"><img id="e2" src="ger1txt-q.png" style="left:0px; top:0px; color:#FFF6E4; visibility:hidden;" /></div>
+    <div style="left:51px; top:0px; width:17px; height:27px;"><img id="e3" src="ger1txt-q.png" style="left:0px; top:0px; color:#FFF6E4; visibility:hidden;" /></div>
+    <div style="left:68px; top:0px; width:17px; height:27px;"><img id="e4" src="ger1txt-q.png" style="left:0px; top:0px; color:#FFF6E4; visibility:hidden;" /></div>
+    <div style="left:85px; top:0px; width:17px; height:27px;"><img id="e5" src="ger1txt-q.png" style="left:0px; top:0px; color:#FFF6E4; visibility:hidden;" /></div>
+  </div>
+  <div id="dbox" style="left:208px; top:68px; width:51px; height:27px;">
+    <div style="left:0px; top:0px; width:17px; height:27px;"><img id="d0" src="ger1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:17px; top:0px; width:17px; height:27px;"><img id="d1" src="ger1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:34px; top:0px; width:17px; height:27px;"><img id="d2" src="ger1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+  </div>
+  <div id="pbox" style="left:182px; top:376px; width:102px; height:27px;">
+    <div style="left:0px; top:0px; width:17px; height:27px;"><img id="p0" src="ger1txt-q.png" style="left:0px; top:0px; color:#FFF6E4; visibility:hidden;" /></div>
+    <div style="left:17px; top:0px; width:17px; height:27px;"><img id="p1" src="ger1txt-q.png" style="left:0px; top:0px; color:#FFF6E4; visibility:hidden;" /></div>
+    <div style="left:34px; top:0px; width:17px; height:27px;"><img id="p2" src="ger1txt-q.png" style="left:0px; top:0px; color:#FFF6E4; visibility:hidden;" /></div>
+    <div style="left:51px; top:0px; width:17px; height:27px;"><img id="p3" src="ger1txt-q.png" style="left:0px; top:0px; color:#FFF6E4; visibility:hidden;" /></div>
+    <div style="left:68px; top:0px; width:17px; height:27px;"><img id="p4" src="ger1txt-q.png" style="left:0px; top:0px; color:#FFF6E4; visibility:hidden;" /></div>
+    <div style="left:85px; top:0px; width:17px; height:27px;"><img id="p5" src="ger1txt-q.png" style="left:0px; top:0px; color:#FFF6E4; visibility:hidden;" /></div>
+  </div>
+  <div id="qbox" style="left:191px; top:400px; width:85px; height:27px;">
+    <div style="left:0px; top:0px; width:17px; height:27px;"><img id="q0" src="ger1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:17px; top:0px; width:17px; height:27px;"><img id="q1" src="ger1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:34px; top:0px; width:17px; height:27px;"><img id="q2" src="ger1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:51px; top:0px; width:17px; height:27px;"><img id="q3" src="ger1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:68px; top:0px; width:17px; height:27px;"><img id="q4" src="ger1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+  </div>
+  <div style="left:83px; top:60px; width:300px; height:340px;" onTap="turn();"></div>
+
+  <:statusIcons style="#positionStyle{top:18px;left:218px;}" />
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>

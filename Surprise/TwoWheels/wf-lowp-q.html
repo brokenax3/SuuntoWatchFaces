@@ -1,0 +1,53 @@
+<!-- WATCH FACE ALWAYS-ON : TWO WHEELS
+     Written by face.py: change that, not this file. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    var H24 = {SETTING_TIME_24H};
+    var H = 0, M = 0;
+    function show(id, on) { setStyle(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function cell(id, w, n) {
+      if (n >= 0) setStyle(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    function onTime(t) {
+      var s = formatValue(t, 'time HHmm'), h = +s.substr(0, 2);
+      H = h;
+      M = +s.substr(2, 2);
+      if (!H24) h = (h % 12) || 12;
+      cell('#aH', 48, h < 10 && !H24 ? -1 : Math.floor(h / 10));
+      cell('#ah', 48, h % 10);
+      cell('#aM', 48, Math.floor(M / 10));
+      cell('#am', 48, M % 10);
+      more();
+    }
+    // a new spot each minute, so that no pixel stays lit
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round(24 * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round(24 * Math.sin(angle)) + 'px');
+    }
+    function more() {}
+
+  "
+  onActivate="
+    $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
+      if (!v) return;
+      onTime(v);
+      move();
+    });
+  ">
+
+  <import src="#c-helper-lowp" />
+
+  <div id="aodcontent" style="width:100%;height:100%;">
+    <div style="left:134px; top:90px; width:98px; height:103px;"><img src="ger1dim-q.png" style="left:0px; top:-206px; color:#8E6A30;" /></div>
+    <div style="left:134px; top:273px; width:98px; height:103px;"><img src="ger1dim-q.png" style="left:0px; top:-309px; color:#8E6A30;" /></div>
+    <div style="left:229px; top:90px; width:103px; height:103px;"><img src="ger1dim-q.png" style="left:0px; top:0px; color:#58708A;" /></div>
+    <div style="left:229px; top:273px; width:103px; height:103px;"><img src="ger1dim-q.png" style="left:0px; top:-103px; color:#58708A;" /></div>
+    <div style="left:109px; top:195px; width:48px; height:76px;"><img id="aH" src="ger1aod-q.png" style="left:0px; top:0px; color:#C0B9AA; visibility:hidden;" /></div>
+    <div style="left:157px; top:195px; width:48px; height:76px;"><img id="ah" src="ger1aod-q.png" style="left:0px; top:0px; color:#C0B9AA; visibility:hidden;" /></div>
+    <div style="left:261px; top:195px; width:48px; height:76px;"><img id="aM" src="ger1aod-q.png" style="left:0px; top:0px; color:#C0B9AA; visibility:hidden;" /></div>
+    <div style="left:309px; top:195px; width:48px; height:76px;"><img id="am" src="ger1aod-q.png" style="left:0px; top:0px; color:#C0B9AA; visibility:hidden;" /></div>
+    <:statusIcons aod="true" style="#positionStyle{top:420px;left:218px;}" />
+  </div>
+</uiView>

@@ -1,0 +1,85 @@
+{
+  "name": "{{dial_name}}",
+  "version": "1.0",
+  "author": "Me",
+  "description": "{{dial_description}}",
+  "type": "watchface",
+  "usage": "watchface",
+  "watchface": {
+    "id": "zwdand01",
+    "buildTarget": [
+      {
+        "variant": "Porvoo",
+        "isDefault": false
+      },
+      {
+        "variant": "Tianjin",
+        "isDefault": false
+      },
+      {
+        "variant": "Ulsan",
+        "isDefault": true
+      },
+      {
+        "variant": "Wismar",
+        "isDefault": false
+      }
+    ]
+  },
+  "modificationTime": 1798217000,
+  "template": [
+    {
+      "name": "wf.html",
+      "displays": [
+        "q"
+      ]
+    },
+    {
+      "name": "wf-lowp-q.html",
+      "displays": [
+        "q"
+      ]
+    },
+    {
+      "name": "wf-preview-q.html",
+      "displays": [
+        "q"
+      ]
+    }
+  ],
+  "image": [
+    {
+      "name": "dnd1tuft-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "dnd1fly-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "dnd1part-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "dnd1num-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "dnd1aod-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "dnd1txt-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "dnd1puff-q.png",
+      "type": "alpha2bit"
+    }
+  ],
+  "complications": [],
+  "capabilityRequirements": [
+    "feat_zappwf_v5"
+  ],
+  "defaultTheme": "green"
+}

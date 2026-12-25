@@ -1,0 +1,54 @@
+<!-- WATCH FACE ALWAYS-ON : MUNCH
+     Written by face.py: change that, not this file. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    var H24 = {SETTING_TIME_24H};
+    var H = 0, M = 0;
+    function show(id, on) { setStyle(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function cell(id, w, n) {
+      if (n >= 0) setStyle(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    function onTime(t) {
+      var s = formatValue(t, 'time HHmm'), h = +s.substr(0, 2);
+      H = h;
+      M = +s.substr(2, 2);
+      if (!H24) h = (h % 12) || 12;
+      cell('#aH', 56, h < 10 && !H24 ? -1 : Math.floor(h / 10));
+      cell('#ah', 56, h % 10);
+      cell('#aM', 56, Math.floor(M / 10));
+      cell('#am', 56, M % 10);
+      more();
+    }
+    // a new spot each minute, so that no pixel stays lit
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round(22 * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round(22 * Math.sin(angle)) + 'px');
+    }
+    function more() {}
+
+  "
+  onActivate="
+    $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
+      if (!v) return;
+      onTime(v);
+      move();
+    });
+  ">
+
+  <import src="#c-helper-lowp" />
+
+  <div id="aodcontent" style="width:100%;height:100%;">
+    <div style="left:85px; top:162px; width:124px; height:56px;"><img class="t-color" src="mun1nap-q.png" style="left:0px; top:-70px;" /></div>
+    <div style="left:257px; top:162px; width:124px; height:56px;"><img class="t-color" src="mun1nap-q.png" style="left:0px; top:-70px;" /></div>
+    <div style="left:50px; top:338px; width:366px; height:70px;"><img class="t-color" src="mun1nap-q.png" style="left:0px; top:0px;" /></div>
+    <div style="left:108px; top:254px; width:56px; height:88px;"><img id="aH" src="mun1aod-q.png" style="left:0px; top:0px; color:#C4C4C4; visibility:hidden;" /></div>
+    <div style="left:166px; top:254px; width:56px; height:88px;"><img id="ah" src="mun1aod-q.png" style="left:0px; top:0px; color:#C4C4C4; visibility:hidden;" /></div>
+    <div style="left:244px; top:254px; width:56px; height:88px;"><img id="aM" src="mun1aod-q.png" style="left:0px; top:0px; color:#C4C4C4; visibility:hidden;" /></div>
+    <div style="left:302px; top:254px; width:56px; height:88px;"><img id="am" src="mun1aod-q.png" style="left:0px; top:0px; color:#C4C4C4; visibility:hidden;" /></div>
+    <div style="left:330px; top:92px; width:17px; height:27px;"><img src="mun1txt-q.png" style="left:-561px; top:0px; color:#6E7A84;" /></div>
+    <div style="left:350px; top:70px; width:17px; height:27px;"><img src="mun1txt-q.png" style="left:-561px; top:0px; color:#6E7A84;" /></div>
+    <:statusIcons aod="true" style="#positionStyle{top:390px;left:218px;}" />
+  </div>
+</uiView>

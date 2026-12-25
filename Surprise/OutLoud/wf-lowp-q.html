@@ -1,0 +1,90 @@
+<!-- WATCH FACE ALWAYS-ON : OUT LOUD
+     Written by face.py: change that, not this file. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    var H24 = {SETTING_TIME_24H};
+    var H = 0, M = 0;
+    function show(id, on) { setStyle(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function cell(id, w, n) {
+      if (n >= 0) setStyle(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    function onTime(t) {
+      var s = formatValue(t, 'time HHmm'), h = +s.substr(0, 2);
+      H = h;
+      M = +s.substr(2, 2);
+      if (!H24) h = (h % 12) || 12;
+      cell('#aH', 56, h < 10 && !H24 ? -1 : Math.floor(h / 10));
+      cell('#ah', 56, h % 10);
+      cell('#aM', 56, Math.floor(M / 10));
+      cell('#am', 56, M % 10);
+      more();
+    }
+    // a new spot each minute, so that no pixel stays lit
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round(20 * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round(20 * Math.sin(angle)) + 'px');
+    }
+
+    var W1 = ['TWELVE', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN', 'ELEVEN'], W2 = ['O CLOCK', 'OH', 'TEN', 'ELEVEN', 'TWELVE', 'THIR', 'FOUR', 'FIF', 'SIX', 'SEVEN', 'EIGH', 'NINE', 'TWENTY', 'THIRTY', 'FORTY', 'FIFTY', 'NOON', 'NIGHT'], W3 = ['SHARP', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEEN'], CH = '0123456789:,ABCDEFGHIJKLMNOPRSTUVWXY';
+    function more() {
+      var s, i, j, c, h = W1[H % 12];
+      if (M == 0) s = H == 12 ? 'HIGH NOON' : H == 0 ? 'MIDNIGHT' : h + ' ' + W2[0];
+      else if (M < 10) s = h + ' OH ' + W3[M];
+      else if (M < 13) s = h + ' ' + W2[M - 8];
+      else if (M < 20) s = h + ' ' + W2[M - 8] + 'TEEN';
+      else s = h + ' ' + W2[10 + Math.floor(M / 10)] + (M % 10 ? ' ' + W3[M % 10] : '');
+      setStyle('#abox', 'left', (!H24 && H % 12 < 10 && H % 12 ? -28 : 0) + 'px');
+      for (i = 0; i < 20; i++) {
+        c = i < s.length ? s.substr(i, 1) : ' ';
+        for (j = 0; j < CH.length && CH.substr(j, 1) != c; j++);
+        cell('#w' + i, 17, c == ' ' ? -1 : j);
+      }
+      setStyle('#wbox', 'left', (233 - Math.round(s.length * 17 / 2)) + 'px');
+    }
+
+  "
+  onActivate="
+    $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
+      if (!v) return;
+      onTime(v);
+      move();
+    });
+  ">
+
+  <import src="#c-helper-lowp" />
+
+  <div id="aodcontent" style="width:100%;height:100%;">
+    <div id="abox" style="left:0px; top:170px; width:466px; height:90px;">
+      <div style="left:105px; top:0px; width:56px; height:90px;"><img id="aH" src="wrd1aod-q.png" style="left:0px; top:0px; color:#C4C4C4; visibility:hidden;" /></div>
+      <div style="left:161px; top:0px; width:56px; height:90px;"><img id="ah" src="wrd1aod-q.png" style="left:0px; top:0px; color:#C4C4C4; visibility:hidden;" /></div>
+      <div style="left:249px; top:0px; width:56px; height:90px;"><img id="aM" src="wrd1aod-q.png" style="left:0px; top:0px; color:#C4C4C4; visibility:hidden;" /></div>
+      <div style="left:305px; top:0px; width:56px; height:90px;"><img id="am" src="wrd1aod-q.png" style="left:0px; top:0px; color:#C4C4C4; visibility:hidden;" /></div>
+      <div style="left:205px; top:0px; width:56px; height:90px;"><img src="wrd1aod-q.png" style="left:-560px; top:0px; color:#8A8A8A;" /></div>
+    </div>
+    <div id="wbox" style="left:63px; top:276px; width:340px; height:27px;">
+      <div style="left:0px; top:0px; width:17px; height:27px;"><img id="w0" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:17px; top:0px; width:17px; height:27px;"><img id="w1" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:34px; top:0px; width:17px; height:27px;"><img id="w2" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:51px; top:0px; width:17px; height:27px;"><img id="w3" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:68px; top:0px; width:17px; height:27px;"><img id="w4" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:85px; top:0px; width:17px; height:27px;"><img id="w5" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:102px; top:0px; width:17px; height:27px;"><img id="w6" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:119px; top:0px; width:17px; height:27px;"><img id="w7" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:136px; top:0px; width:17px; height:27px;"><img id="w8" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:153px; top:0px; width:17px; height:27px;"><img id="w9" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:170px; top:0px; width:17px; height:27px;"><img id="w10" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:187px; top:0px; width:17px; height:27px;"><img id="w11" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:204px; top:0px; width:17px; height:27px;"><img id="w12" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:221px; top:0px; width:17px; height:27px;"><img id="w13" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:238px; top:0px; width:17px; height:27px;"><img id="w14" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:255px; top:0px; width:17px; height:27px;"><img id="w15" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:272px; top:0px; width:17px; height:27px;"><img id="w16" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:289px; top:0px; width:17px; height:27px;"><img id="w17" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:306px; top:0px; width:17px; height:27px;"><img id="w18" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+      <div style="left:323px; top:0px; width:17px; height:27px;"><img id="w19" src="wrd1txt-q.png" style="left:0px; top:0px; color:#C07A2A; visibility:hidden;" /></div>
+    </div>
+    <:statusIcons aod="true" style="#positionStyle{top:330px;left:218px;}" />
+  </div>
+</uiView>
