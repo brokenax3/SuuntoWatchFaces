@@ -1,0 +1,88 @@
+<!-- WATCH FACE LOW POWER / ALWAYS-ON : BOWL
+     Written by mockup/build-wf.py from mockup/template-wf-lowp-q.html: change those, not this file.
+     The time as thin, dim outlines and the top line of the pile, on black. All of it moves once a minute: 24 px from the
+     middle in a random direction, so no pixel stays lit.
+     The steps are asked for after the time, so if the watch doesn't answer in this view only the pile's line is missing. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    // which columns each piece covers and the row its top is in there: first column, then a row for each column
+    var PIECE = [[TOPS]];
+    var BASE = [[BASE]];   // lowest row of each column
+    var pile = -1;
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    function setTime(t) {
+      var hhmm = formatValue(t, 'time HHmm'), H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      sty('#tH', 'left', (-[[BW]] * Math.floor(H / 10)) + 'px');
+      sty('#th', 'left', (-[[BW]] * (H % 10)) + 'px');
+      sty('#tM', 'left', (-[[BW]] * +hhmm.substr(2, 1)) + 'px');
+      sty('#tm', 'left', (-[[BW]] * +hhmm.substr(3, 1)) + 'px');
+      sty('#tc', 'left', '[[COLON]]px');
+      sty('#tbox', 'left', (H < 10 && !{SETTING_TIME_24H} ? [[TIME_X1]] : [[TIME_X]]) + 'px');
+      sty('#tH', 'visibility', H < 10 && !{SETTING_TIME_24H} ? 'HIDDEN' : 'VISIBLE');
+      sty('#th', 'visibility', 'VISIBLE');
+      sty('#tM', 'visibility', 'VISIBLE');
+      sty('#tm', 'visibility', 'VISIBLE');
+    }
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round([[AOD_MOVE]] * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round([[AOD_MOVE]] * Math.sin(angle)) + 'px');
+    }
+    // the top line: a flat bar over each column that holds a piece, upright bars where the height changes
+    function setPile(n) {
+      var top = [], i, j, r, a, b, u = 0;
+      if (n == pile) return;
+      pile = n;
+      for (i = 0; i < [[COLS]]; i++) top[i] = BASE[i] + 1;
+      for (i = 0; i < n; i++)
+        for (j = 1; j < PIECE[i].length; j++) top[PIECE[i][0] + j - 1] = PIECE[i][j];
+      for (i = 0; i < [[COLS]]; i++) {
+        if (top[i] <= BASE[i]) sty('#f' + i, 'top', ([[PY]] + [[C]] * top[i]) + 'px');
+        sty('#F' + i, 'visibility', top[i] <= BASE[i] ? 'VISIBLE' : 'HIDDEN');
+        if (i == [[COLS]] - 1) continue;
+        a = top[i] < top[i + 1] ? top[i] : top[i + 1];
+        b = top[i] < top[i + 1] ? top[i + 1] : top[i];
+        for (r = a; r < b && u < [[UPS]]; r++) {
+          // drawn inside the higher column, and only next to an empty place, not along the edge of the bowl
+          if (r > BASE[top[i] < top[i + 1] ? i : i + 1] || r > BASE[top[i] < top[i + 1] ? i + 1 : i]) continue;
+          sty('#u' + u, 'left', ([[PX]] + [[C]] * (i + 1) - (top[i] < top[i + 1] ? 2 : 0)) + 'px');
+          sty('#u' + u, 'top', ([[PY]] + [[C]] * r) + 'px');
+          sty('#U' + u, 'visibility', 'VISIBLE');
+          u = u + 1;
+        }
+      }
+      for (i = u; i < [[UPS]]; i++) sty('#U' + i, 'visibility', 'HIDDEN');
+    }
+    function onSteps(v) {
+      var n;
+      if (v == null) return;
+      n = Math.floor(+(v.value != null ? v.value : v) / [[EACH]]);
+      if (!(n > 0)) n = 0;
+      setPile(n > [[PIECES]] ? [[PIECES]] : n);
+    }
+  "
+  onActivate="
+    $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
+      if (!v) return;
+      setTime(v);
+      move();
+    });
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  ">
+
+  <!-- import shared wf helper scripts -->
+  <import src="#c-helper-lowp" />
+
+  <div id="aodcontent" style="width:100%;height:100%;">
+[[AOD]]
+    <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+    <:statusIcons aod="true" style="#positionStyle{top:60px;left:218px;}" />
+  </div>
+</uiView>
