@@ -1,0 +1,43 @@
+<!-- WATCH FACE LOW POWER / ALWAYS-ON : DROP
+     Written by mockup/build-wf.py from mockup/template-wf-lowp-q.html: change those, not this file.
+     The digits as thin, dim outlines on black. Nothing moves but the whole time, once a minute: 24 px from the middle in
+     a random direction, so no pixel stays lit. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    function setTime(t) {
+      var hhmm = formatValue(t, 'time HHmm'), H = +hhmm.substr(0, 2);
+      if (!{SETTING_TIME_24H}) H = (H % 12) || 12;
+      setStyle('#aH', 'left', (-90 * Math.floor(H / 10)) + 'px');
+      setStyle('#ah', 'left', (-90 * (H % 10)) + 'px');
+      setStyle('#aM', 'left', (-90 * +hhmm.substr(2, 1)) + 'px');
+      setStyle('#am', 'left', (-90 * +hhmm.substr(3, 1)) + 'px');
+      setStyle('#aH', 'visibility', H < 10 && !{SETTING_TIME_24H} ? 'HIDDEN' : 'VISIBLE');
+      setStyle('#ah, #aM, #am', 'visibility', 'VISIBLE');
+    }
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round(24 * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round(24 * Math.sin(angle)) + 'px');
+    }
+  "
+  onActivate="
+    $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
+      if (!v) return;
+      setTime(v);
+      move();
+    });
+  ">
+
+  <!-- import shared wf helper scripts -->
+  <import src="#c-helper-lowp" />
+
+  <div id="aodcontent" style="width:100%;height:100%;">
+    <div style="left:131px; top:68px; width:90px; height:150px;"><img id="aH" src="aod-q.png" style="left:0px; top:0px; color:#9C6836; visibility:hidden;" /></div>
+    <div style="left:245px; top:68px; width:90px; height:150px;"><img id="ah" src="aod-q.png" style="left:0px; top:0px; color:#9C6836; visibility:hidden;" /></div>
+    <div style="left:131px; top:248px; width:90px; height:150px;"><img id="aM" src="aod-q.png" style="left:0px; top:0px; color:#348570; visibility:hidden;" /></div>
+    <div style="left:245px; top:248px; width:90px; height:150px;"><img id="am" src="aod-q.png" style="left:0px; top:0px; color:#348570; visibility:hidden;" /></div>
+
+    <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->
+    <:statusIcons aod="true" style="#positionStyle{top:414px;left:218px;}" />
+  </div>
+</uiView>
