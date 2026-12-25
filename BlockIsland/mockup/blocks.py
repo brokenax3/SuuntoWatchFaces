@@ -3,6 +3,9 @@ import zlib
 
 from PIL import Image
 
+# Every image's file name starts with this. The watch once showed the Pip-Boy face's big-q.png in place of this face's image
+# of the same name, so names must differ from every other face's. Change the number with every version that changes an image.
+TAG = 'isl2'
 S = 2                                                   # screen px per art pixel
 W, H = 12, 7                                            # a block on screen: width of its top, height of its sides
 ROW = [(4, 8), (2, 10), (0, 12), (2, 10), (4, 8)]       # the top, row by row: these tile without gaps
@@ -22,9 +25,10 @@ def noise(*k):
     return (zlib.crc32(repr(k).encode()) >> 4) % 1000 / 1000
 
 
-def render(vox, size, origin, light=1.0, glow=(), fade=None, left=.62, right=.34, edges=True):
+def render(vox, size, origin, light=1.0, glow=(), fade=None, left=.66, right=.42, edges=True, lift=0):
     """Blocks {(x, y, z): (top colour, side colour[, 'e' for one that shines])} on black. x runs down to the right, y down
-    to the left, z up; origin is where block 0, 0, 0 goes. glow: (x, y, z, reach, colour) lights. fade(z) dims a layer."""
+    to the left, z up; origin is where block 0, 0, 0 goes. glow: (x, y, z, reach, colour) lights. fade(z) dims a layer.
+    lift raises the darkest shades, which the watch shows as black."""
     im = Image.new('RGB', size)
     px = im.load()
 
@@ -41,6 +45,7 @@ def render(vox, size, origin, light=1.0, glow=(), fade=None, left=.62, right=.34
         def shade(c, m):
             c = mul(c, k * m)
             if not shines:
+                c = tuple(int(q + lift * k / light * (1 - q / 255)) for q in c)
                 for gx, gy, gz, reach, gc in glow:
                     d = ((x - gx) ** 2 + (y - gy) ** 2 + (z - gz) ** 2) ** .5
                     if d < reach:

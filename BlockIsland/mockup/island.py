@@ -125,7 +125,9 @@ def picture(stage, night=False, water=0):
             glow.append((7, 5, 1, 3.0, 'E08030'))
         if stage >= 10:
             glow.append((3, 3, 6, 4.2, 'E09838'))
-    return render(blocks(stage, night, water), SIZE, ORIGIN, .40 if night else .92, glow, fade)
+    if night:
+        return render(blocks(stage, night, water), SIZE, ORIGIN, .42, glow, fade, .92, .66, lift=26)
+    return render(blocks(stage, night, water), SIZE, ORIGIN, .92, glow, fade, lift=14)
 
 
 def cube(kind):

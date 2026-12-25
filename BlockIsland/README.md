@@ -29,8 +29,8 @@ Highest values from `mockup/check-face.py`, green theme:
 
 | View | Light, of an all-white screen | Pixels on |
 | --- | --- | --- |
-| Day | 7.5 % | 28 % |
-| Night | 6.2 % | 28 % |
+| Day | 7.9 % | 28 % |
+| Night | 7.3 % | 28 % |
 | Always-on | 0.65 % | 3.7 % |
 
 These are counts from the pictures, not battery measurements.
@@ -74,13 +74,20 @@ python make-samples.py
 - **The movement** changes only the explorer and, from 7,000 steps, the waterfall: 12 steps, 300 ms apart, with the timer
   code of the Pip-Boy face's mascot.
 
+- **File names of its own:** every image starts with `isl2` (`TAG` in `mockup/blocks.py`). On the watch, the first version
+  showed the Pip-Boy face's `big-q.png` in place of its own image of the same name: other digits over the time. Give the
+  tag a new number with every version that changes an image.
+- **Dark shades:** in a photo of the watch at night, anything under about 40 of 255 showed as black, and the soil was
+  gone. So `lift` in `mockup/blocks.py` raises the darkest shades of the land.
+
 It asks for two readings only, `/Dev/Time/LocalTime/Min` and `/Activity/ActivityMonitor/StepsCount`.
 
-## Not yet tried on the watch
+## Tried on the watch
 
-Built on 25 Dec 2026 and checked without a watch. When you first install it, look for:
+The first version ran on the watch on 26 Dec 2026: the island, explorer, moon, date and steps showed as drawn, but the time
+had the wrong digits (see File names above). This version isn't tried yet. Look for:
 
-1. **The explorer:** the seven colours should sit exactly on each other and move together.
+1. **The time:** white digits with a coloured edge, the same shapes in both.
 2. **Wake and animation:** no stutter, and it stops after a few seconds.
 3. **The tiles:** no rectangles round the hut, tree or tower.
 4. **Always-on:** the island's outline has as many parts as your steps have earned.

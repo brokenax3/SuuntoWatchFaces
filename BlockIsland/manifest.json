@@ -14,25 +14,25 @@
       { "variant": "Wismar", "isDefault": false }
     ]
   },
-  "modificationTime": 1798215000,
+  "modificationTime": 1798217400,
   "template": [
     { "name": "wf.html", "displays": ["q"] },
     { "name": "wf-lowp-q.html", "displays": ["q"] },
     { "name": "wf-preview-q.html", "displays": ["q"] }
   ],
   "image": [
-    { "name": "day-q.png", "type": "c64" },
-    { "name": "dayp-q.png", "type": "c64" },
-    { "name": "ngt-q.png", "type": "c64" },
-    { "name": "ngtp-q.png", "type": "c64" },
-    { "name": "walk-q.png", "type": "alpha2bit" },
-    { "name": "fish-q.png", "type": "alpha2bit" },
-    { "name": "fire-q.png", "type": "alpha2bit" },
-    { "name": "out-q.png", "type": "alpha2bit" },
-    { "name": "big-q.png", "type": "alpha2bit" },
-    { "name": "bigs-q.png", "type": "alpha2bit" },
-    { "name": "aod-q.png", "type": "alpha2bit" },
-    { "name": "txt-q.png", "type": "alpha2bit" }
+    { "name": "isl2aod-q.png", "type": "alpha2bit" },
+    { "name": "isl2big-q.png", "type": "alpha2bit" },
+    { "name": "isl2bigs-q.png", "type": "alpha2bit" },
+    { "name": "isl2day-q.png", "type": "c64" },
+    { "name": "isl2dayp-q.png", "type": "c64" },
+    { "name": "isl2fire-q.png", "type": "alpha2bit" },
+    { "name": "isl2fish-q.png", "type": "alpha2bit" },
+    { "name": "isl2ngt-q.png", "type": "c64" },
+    { "name": "isl2ngtp-q.png", "type": "c64" },
+    { "name": "isl2out-q.png", "type": "alpha2bit" },
+    { "name": "isl2txt-q.png", "type": "alpha2bit" },
+    { "name": "isl2walk-q.png", "type": "alpha2bit" }
   ],
   "complications": [],
   "capabilityRequirements": ["feat_zappwf_v5"],

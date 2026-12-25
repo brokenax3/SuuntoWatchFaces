@@ -2,6 +2,8 @@
 
   python make-images.py
 
+The file names start with blocks.TAG, left out here:
+
   day-q.png, ngt-q.png    the bare island by day and by night (c64)
   dayp-q.png, ngtp-q.png  what each 1,000 steps adds, cut to small tiles; the waterfall's 3 frames; the sun or moon (c64)
   walk-q.png, fish-q.png, fire-q.png
@@ -11,7 +13,8 @@
   aod-q.png               the digits' outlines, same cells
   txt-q.png               5 x 7 font, cells 18 x 21, in the order of pixels.CHARS
 
-It also writes layout.json, the place of every tile, which build-wf.py and check-face.py read."""
+It also writes the list of images in ../manifest.json, and layout.json, the place of every tile, which build-wf.py and
+check-face.py read. Images with another tag are deleted."""
 import json
 import os
 
@@ -20,7 +23,7 @@ from PIL import Image
 import explorer as ex
 import island as isl
 import pixels as px
-from blocks import S
+from blocks import S, TAG
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -32,7 +35,7 @@ LAST = len(isl.STAGES) - 1
 
 
 def save(im, name, scale):
-    im.resize((im.width * scale, im.height * scale), Image.NEAREST).save(os.path.join(ROOT, name), optimize=True)
+    im.resize((im.width * scale, im.height * scale), Image.NEAREST).save(os.path.join(ROOT, TAG + name), optimize=True)
 
 
 class Grid:
@@ -262,10 +265,21 @@ def main():
     outlines(layout)
     lettering()
     json.dump(layout, open(os.path.join(HERE, 'layout.json'), 'w'), indent=1, sort_keys=True)
+    kinds = {}
     for f in sorted(os.listdir(ROOT)):
-        if f.endswith('-q.png'):
-            im = Image.open(os.path.join(ROOT, f)).convert('RGBA')
-            print(f, im.size, im.width * im.height, 'px,', len(im.getcolors(999999)), 'colours')
+        if not f.endswith('-q.png'):
+            continue
+        if not f.startswith(TAG):
+            os.remove(os.path.join(ROOT, f))
+            continue
+        im = Image.open(os.path.join(ROOT, f)).convert('RGBA')
+        kinds[f] = 'c64' if f[len(TAG):].split('-')[0] in ('day', 'dayp', 'ngt', 'ngtp') else 'alpha2bit'
+        print(f, im.size, im.width * im.height, 'px,', len(im.getcolors(999999)), 'colours,', kinds[f])
+    path = os.path.join(ROOT, 'manifest.json')
+    text = open(path, encoding='utf8').read()
+    a, b = text.index('"image": ['), text.index('"complications"')
+    rows = ',\n'.join('    { "name": "%s", "type": "%s" }' % kv for kv in kinds.items())
+    open(path, 'w', encoding='utf8').write(text[:a] + '"image": [\n' + rows + '\n  ],\n  ' + text[b:])
 
 
 if __name__ == '__main__':

@@ -9,7 +9,7 @@ import os
 import explorer as ex
 import island as isl
 import pixels as px
-from blocks import S
+from blocks import S, TAG
 from pixels import P
 
 art = importlib.import_module('make-images')
@@ -41,7 +41,7 @@ def img(iid, colour, src, left, hidden=False, top=0):
     c = 'class="%s" ' % colour if colour and colour[0] != '#' else ''
     s = 'left:%dpx;%s%s%s' % (left, ' top:%dpx;' % top if top else '',
                               ' color:%s;' % colour if colour[:1] == '#' else '', ' visibility:hidden;' if hidden else '')
-    return '<img %s%ssrc="%s" style="%s" />' % ('id="%s" ' % iid if iid else '', c, src, s)
+    return '<img %s%ssrc="%s" style="%s" />' % ('id="%s" ' % iid if iid else '', c, TAG + src, s)
 
 
 def win(x, y, w, h, inner, did=''):

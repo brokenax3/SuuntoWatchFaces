@@ -200,20 +200,20 @@
     if (!started) {
       started = 1;
       sty('#asky', 'left', '-192px'); sty('#asky', 'top', '-80px'); sty('#bsky', 'left', '-312px');
-      sty('#bsky', 'top', '-106px'); sty('#a2x0', 'left', '-288px'); sty('#a2x0', 'top', '-80px');
+      sty('#bsky', 'top', '-110px'); sty('#a2x0', 'left', '-288px'); sty('#a2x0', 'top', '-80px');
       sty('#a2x1', 'left', '-216px'); sty('#a2x1', 'top', '-80px'); sty('#a2x2', 'left', '-336px');
       sty('#a2x2', 'top', '-80px'); sty('#a3x0', 'left', '-48px'); sty('#a3x0', 'top', '-80px');
       sty('#a4x0', 'left', '-264px'); sty('#a5x0', 'left', '-384px'); sty('#a6x0', 'left', '-144px');
       sty('#a6x0', 'top', '-80px'); sty('#a7x0', 'left', '-360px'); sty('#a7x0', 'top', '-80px');
       sty('#a8x0', 'left', '-336px'); sty('#a9x0', 'left', '-216px'); sty('#a10x0', 'top', '-80px');
       sty('#af0', 'left', '-72px'); sty('#af1', 'left', '-120px'); sty('#af2', 'left', '-168px');
-      sty('#b1x0', 'left', '-220px'); sty('#b2x0', 'left', '-408px'); sty('#b2x0', 'top', '-106px');
-      sty('#b2x1', 'left', '-336px'); sty('#b2x1', 'top', '-106px'); sty('#b2x2', 'left', '-456px');
-      sty('#b2x2', 'top', '-106px'); sty('#b3x0', 'left', '-168px'); sty('#b3x0', 'top', '-106px');
-      sty('#b4x0', 'left', '-124px'); sty('#b5x0', 'left', '-96px'); sty('#b5x0', 'top', '-106px');
-      sty('#b6x0', 'left', '-264px'); sty('#b6x0', 'top', '-106px'); sty('#b7x0', 'top', '-184px');
-      sty('#b8x0', 'left', '-48px'); sty('#b8x0', 'top', '-106px'); sty('#b9x0', 'top', '-106px');
-      sty('#bf0', 'left', '-292px'); sty('#bf1', 'left', '-340px'); sty('#bf2', 'left', '-388px');
+      sty('#b1x0', 'left', '-224px'); sty('#b2x0', 'left', '-408px'); sty('#b2x0', 'top', '-110px');
+      sty('#b2x1', 'left', '-336px'); sty('#b2x1', 'top', '-110px'); sty('#b2x2', 'left', '-456px');
+      sty('#b2x2', 'top', '-110px'); sty('#b3x0', 'left', '-168px'); sty('#b3x0', 'top', '-110px');
+      sty('#b4x0', 'left', '-128px'); sty('#b5x0', 'left', '-96px'); sty('#b5x0', 'top', '-110px');
+      sty('#b6x0', 'left', '-264px'); sty('#b6x0', 'top', '-110px'); sty('#b7x0', 'top', '-188px');
+      sty('#b8x0', 'left', '-48px'); sty('#b8x0', 'top', '-110px'); sty('#b9x0', 'top', '-110px');
+      sty('#bf0', 'left', '-296px'); sty('#bf1', 'left', '-344px'); sty('#bf2', 'left', '-392px');
       sty('#e0l1', 'top', '-50px'); sty('#e0l2', 'top', '-100px'); sty('#e0l3', 'top', '-150px');
       sty('#e0l4', 'top', '-200px'); sty('#e0l5', 'top', '-250px'); sty('#e0l6', 'top', '-300px');
       sty('#e1l1', 'top', '-50px'); sty('#e1l2', 'top', '-100px'); sty('#e1l3', 'top', '-150px');
@@ -243,101 +243,101 @@
   <import src="#c-helper" />
 
   <!-- ISLAND BY DAY: the bare land, then what each 1,000 steps adds, then the moving water -->
-  <div style="left:125px; top:92px; width:204px; height:198px;"><img id="a0" src="day-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:149px; top:86px; width:72px; height:80px;"><img id="a1x0" src="dayp-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:137px; top:186px; width:48px; height:10px;"><img id="a2x0" src="dayp-q.png" style="left:-288px; top:-80px; visibility:hidden;" /></div>
-  <div style="left:197px; top:192px; width:72px; height:22px;"><img id="a2x1" src="dayp-q.png" style="left:-216px; top:-80px; visibility:hidden;" /></div>
-  <div style="left:209px; top:162px; width:24px; height:10px;"><img id="a2x2" src="dayp-q.png" style="left:-336px; top:-80px; visibility:hidden;" /></div>
-  <div style="left:161px; top:174px; width:96px; height:48px;"><img id="a3x0" src="dayp-q.png" style="left:-48px; top:-80px; visibility:hidden;" /></div>
-  <div style="left:233px; top:122px; width:72px; height:62px;"><img id="a4x0" src="dayp-q.png" style="left:-264px; visibility:hidden;" /></div>
-  <div style="left:233px; top:100px; width:72px; height:56px;"><img id="a5x0" src="dayp-q.png" style="left:-384px; visibility:hidden;" /></div>
-  <div style="left:137px; top:154px; width:48px; height:36px;"><img id="a6x0" src="dayp-q.png" style="left:-144px; top:-80px; visibility:hidden;" /></div>
-  <div style="left:281px; top:198px; width:24px; height:6px;"><img id="a7x0" src="dayp-q.png" style="left:-360px; top:-80px; visibility:hidden;" /></div>
-  <div style="left:293px; top:126px; width:48px; height:58px;"><img id="a8x0" src="dayp-q.png" style="left:-336px; visibility:hidden;" /></div>
-  <div style="left:209px; top:62px; width:48px; height:78px;"><img id="a9x0" src="dayp-q.png" style="left:-216px; visibility:hidden;" /></div>
-  <div style="left:209px; top:34px; width:48px; height:50px;"><img id="a10x0" src="dayp-q.png" style="left:0px; top:-80px; visibility:hidden;" /></div>
-  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="af0" src="dayp-q.png" style="left:-72px; visibility:hidden;" /></div>
-  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="af1" src="dayp-q.png" style="left:-120px; visibility:hidden;" /></div>
-  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="af2" src="dayp-q.png" style="left:-168px; visibility:hidden;" /></div>
+  <div style="left:125px; top:92px; width:204px; height:198px;"><img id="a0" src="isl2day-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:149px; top:86px; width:72px; height:80px;"><img id="a1x0" src="isl2dayp-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:137px; top:186px; width:48px; height:10px;"><img id="a2x0" src="isl2dayp-q.png" style="left:-288px; top:-80px; visibility:hidden;" /></div>
+  <div style="left:197px; top:192px; width:72px; height:22px;"><img id="a2x1" src="isl2dayp-q.png" style="left:-216px; top:-80px; visibility:hidden;" /></div>
+  <div style="left:209px; top:162px; width:24px; height:10px;"><img id="a2x2" src="isl2dayp-q.png" style="left:-336px; top:-80px; visibility:hidden;" /></div>
+  <div style="left:161px; top:174px; width:96px; height:48px;"><img id="a3x0" src="isl2dayp-q.png" style="left:-48px; top:-80px; visibility:hidden;" /></div>
+  <div style="left:233px; top:122px; width:72px; height:62px;"><img id="a4x0" src="isl2dayp-q.png" style="left:-264px; visibility:hidden;" /></div>
+  <div style="left:233px; top:100px; width:72px; height:56px;"><img id="a5x0" src="isl2dayp-q.png" style="left:-384px; visibility:hidden;" /></div>
+  <div style="left:137px; top:154px; width:48px; height:36px;"><img id="a6x0" src="isl2dayp-q.png" style="left:-144px; top:-80px; visibility:hidden;" /></div>
+  <div style="left:277px; top:198px; width:28px; height:6px;"><img id="a7x0" src="isl2dayp-q.png" style="left:-360px; top:-80px; visibility:hidden;" /></div>
+  <div style="left:293px; top:126px; width:48px; height:58px;"><img id="a8x0" src="isl2dayp-q.png" style="left:-336px; visibility:hidden;" /></div>
+  <div style="left:209px; top:62px; width:48px; height:78px;"><img id="a9x0" src="isl2dayp-q.png" style="left:-216px; visibility:hidden;" /></div>
+  <div style="left:209px; top:34px; width:48px; height:50px;"><img id="a10x0" src="isl2dayp-q.png" style="left:0px; top:-80px; visibility:hidden;" /></div>
+  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="af0" src="isl2dayp-q.png" style="left:-72px; visibility:hidden;" /></div>
+  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="af1" src="isl2dayp-q.png" style="left:-120px; visibility:hidden;" /></div>
+  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="af2" src="isl2dayp-q.png" style="left:-168px; visibility:hidden;" /></div>
 
   <!-- ISLAND BY NIGHT: the bare land, then what each 1,000 steps adds, then the moving water -->
-  <div style="left:125px; top:92px; width:204px; height:198px;"><img id="b0" src="ngt-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:149px; top:86px; width:72px; height:80px;"><img id="b1x0" src="ngtp-q.png" style="left:-220px; visibility:hidden;" /></div>
-  <div style="left:137px; top:186px; width:48px; height:10px;"><img id="b2x0" src="ngtp-q.png" style="left:-408px; top:-106px; visibility:hidden;" /></div>
-  <div style="left:197px; top:192px; width:72px; height:22px;"><img id="b2x1" src="ngtp-q.png" style="left:-336px; top:-106px; visibility:hidden;" /></div>
-  <div style="left:209px; top:162px; width:24px; height:10px;"><img id="b2x2" src="ngtp-q.png" style="left:-456px; top:-106px; visibility:hidden;" /></div>
-  <div style="left:161px; top:174px; width:96px; height:48px;"><img id="b3x0" src="ngtp-q.png" style="left:-168px; top:-106px; visibility:hidden;" /></div>
-  <div style="left:209px; top:122px; width:96px; height:92px;"><img id="b4x0" src="ngtp-q.png" style="left:-124px; visibility:hidden;" /></div>
-  <div style="left:233px; top:100px; width:72px; height:56px;"><img id="b5x0" src="ngtp-q.png" style="left:-96px; top:-106px; visibility:hidden;" /></div>
-  <div style="left:137px; top:154px; width:48px; height:36px;"><img id="b6x0" src="ngtp-q.png" style="left:-264px; top:-106px; visibility:hidden;" /></div>
-  <div style="left:281px; top:198px; width:24px; height:6px;"><img id="b7x0" src="ngtp-q.png" style="left:0px; top:-184px; visibility:hidden;" /></div>
-  <div style="left:293px; top:126px; width:48px; height:58px;"><img id="b8x0" src="ngtp-q.png" style="left:-48px; top:-106px; visibility:hidden;" /></div>
-  <div style="left:209px; top:62px; width:48px; height:78px;"><img id="b9x0" src="ngtp-q.png" style="left:0px; top:-106px; visibility:hidden;" /></div>
-  <div style="left:169px; top:34px; width:124px; height:106px;"><img id="b10x0" src="ngtp-q.png" style="left:0px; visibility:hidden;" /></div>
-  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="bf0" src="ngtp-q.png" style="left:-292px; visibility:hidden;" /></div>
-  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="bf1" src="ngtp-q.png" style="left:-340px; visibility:hidden;" /></div>
-  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="bf2" src="ngtp-q.png" style="left:-388px; visibility:hidden;" /></div>
+  <div style="left:125px; top:92px; width:204px; height:198px;"><img id="b0" src="isl2ngt-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:149px; top:86px; width:72px; height:80px;"><img id="b1x0" src="isl2ngtp-q.png" style="left:-224px; visibility:hidden;" /></div>
+  <div style="left:137px; top:186px; width:48px; height:10px;"><img id="b2x0" src="isl2ngtp-q.png" style="left:-408px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:197px; top:192px; width:72px; height:22px;"><img id="b2x1" src="isl2ngtp-q.png" style="left:-336px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:209px; top:162px; width:24px; height:10px;"><img id="b2x2" src="isl2ngtp-q.png" style="left:-456px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:161px; top:174px; width:96px; height:48px;"><img id="b3x0" src="isl2ngtp-q.png" style="left:-168px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:209px; top:122px; width:96px; height:100px;"><img id="b4x0" src="isl2ngtp-q.png" style="left:-128px; visibility:hidden;" /></div>
+  <div style="left:233px; top:100px; width:72px; height:56px;"><img id="b5x0" src="isl2ngtp-q.png" style="left:-96px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:137px; top:154px; width:48px; height:36px;"><img id="b6x0" src="isl2ngtp-q.png" style="left:-264px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:281px; top:198px; width:24px; height:6px;"><img id="b7x0" src="isl2ngtp-q.png" style="left:0px; top:-188px; visibility:hidden;" /></div>
+  <div style="left:293px; top:126px; width:48px; height:58px;"><img id="b8x0" src="isl2ngtp-q.png" style="left:-48px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:209px; top:62px; width:48px; height:78px;"><img id="b9x0" src="isl2ngtp-q.png" style="left:0px; top:-110px; visibility:hidden;" /></div>
+  <div style="left:165px; top:34px; width:128px; height:110px;"><img id="b10x0" src="isl2ngtp-q.png" style="left:0px; visibility:hidden;" /></div>
+  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="bf0" src="isl2ngtp-q.png" style="left:-296px; visibility:hidden;" /></div>
+  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="bf1" src="isl2ngtp-q.png" style="left:-344px; visibility:hidden;" /></div>
+  <div style="left:269px; top:204px; width:48px; height:80px;"><img id="bf2" src="isl2ngtp-q.png" style="left:-392px; visibility:hidden;" /></div>
 
   <!-- SUN AND MOON: one box on the arc, which stays clear of the island -->
-  <div id="skybox" style="left:0px; top:0px; width:24px; height:26px;"><img id="asky" src="dayp-q.png" style="left:-192px; top:-80px; visibility:hidden;" /><img id="bsky" src="ngtp-q.png" style="left:-312px; top:-106px; visibility:hidden;" /></div>
+  <div id="skybox" style="left:0px; top:0px; width:24px; height:26px;"><img id="asky" src="isl2dayp-q.png" style="left:-192px; top:-80px; visibility:hidden;" /><img id="bsky" src="isl2ngtp-q.png" style="left:-312px; top:-110px; visibility:hidden;" /></div>
 
   <!-- EXPLORER: a window for each colour, the black under it first; one pose shown -->
-  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l0" src="walk-q.png" style="left:0px; color:#000000; visibility:hidden;" /></div>
-  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l1" src="walk-q.png" style="left:0px; top:-50px; color:#FFDC82; visibility:hidden;" /></div>
-  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l2" src="walk-q.png" style="left:0px; top:-100px; color:#9C86FF; visibility:hidden;" /></div>
-  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l3" src="walk-q.png" style="left:0px; top:-150px; color:#D9986A; visibility:hidden;" /></div>
-  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l4" src="walk-q.png" style="left:0px; top:-200px; color:#FF4F45; visibility:hidden;" /></div>
-  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l5" src="walk-q.png" style="left:0px; top:-250px; color:#FF9A3C; visibility:hidden;" /></div>
-  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l6" src="walk-q.png" style="left:0px; top:-300px; color:#E8F4FF; visibility:hidden;" /></div>
-  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l0" src="fish-q.png" style="left:0px; color:#000000; visibility:hidden;" /></div>
-  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l1" src="fish-q.png" style="left:0px; top:-50px; color:#FFDC82; visibility:hidden;" /></div>
-  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l2" src="fish-q.png" style="left:0px; top:-100px; color:#9C86FF; visibility:hidden;" /></div>
-  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l3" src="fish-q.png" style="left:0px; top:-150px; color:#D9986A; visibility:hidden;" /></div>
-  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l4" src="fish-q.png" style="left:0px; top:-200px; color:#FF4F45; visibility:hidden;" /></div>
-  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l5" src="fish-q.png" style="left:0px; top:-250px; color:#FF9A3C; visibility:hidden;" /></div>
-  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l6" src="fish-q.png" style="left:0px; top:-300px; color:#E8F4FF; visibility:hidden;" /></div>
-  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l0" src="fire-q.png" style="left:0px; color:#000000; visibility:hidden;" /></div>
-  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l1" src="fire-q.png" style="left:0px; top:-46px; color:#FFDC82; visibility:hidden;" /></div>
-  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l2" src="fire-q.png" style="left:0px; top:-92px; color:#9C86FF; visibility:hidden;" /></div>
-  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l3" src="fire-q.png" style="left:0px; top:-138px; color:#D9986A; visibility:hidden;" /></div>
-  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l4" src="fire-q.png" style="left:0px; top:-184px; color:#FF4F45; visibility:hidden;" /></div>
-  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l5" src="fire-q.png" style="left:0px; top:-230px; color:#FF9A3C; visibility:hidden;" /></div>
-  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l6" src="fire-q.png" style="left:0px; top:-276px; color:#E8F4FF; visibility:hidden;" /></div>
+  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l0" src="isl2walk-q.png" style="left:0px; color:#000000; visibility:hidden;" /></div>
+  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l1" src="isl2walk-q.png" style="left:0px; top:-50px; color:#FFDC82; visibility:hidden;" /></div>
+  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l2" src="isl2walk-q.png" style="left:0px; top:-100px; color:#9C86FF; visibility:hidden;" /></div>
+  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l3" src="isl2walk-q.png" style="left:0px; top:-150px; color:#D9986A; visibility:hidden;" /></div>
+  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l4" src="isl2walk-q.png" style="left:0px; top:-200px; color:#FF4F45; visibility:hidden;" /></div>
+  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l5" src="isl2walk-q.png" style="left:0px; top:-250px; color:#FF9A3C; visibility:hidden;" /></div>
+  <div style="left:169px; top:168px; width:40px; height:50px;"><img id="e0l6" src="isl2walk-q.png" style="left:0px; top:-300px; color:#E8F4FF; visibility:hidden;" /></div>
+  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l0" src="isl2fish-q.png" style="left:0px; color:#000000; visibility:hidden;" /></div>
+  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l1" src="isl2fish-q.png" style="left:0px; top:-50px; color:#FFDC82; visibility:hidden;" /></div>
+  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l2" src="isl2fish-q.png" style="left:0px; top:-100px; color:#9C86FF; visibility:hidden;" /></div>
+  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l3" src="isl2fish-q.png" style="left:0px; top:-150px; color:#D9986A; visibility:hidden;" /></div>
+  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l4" src="isl2fish-q.png" style="left:0px; top:-200px; color:#FF4F45; visibility:hidden;" /></div>
+  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l5" src="isl2fish-q.png" style="left:0px; top:-250px; color:#FF9A3C; visibility:hidden;" /></div>
+  <div style="left:209px; top:164px; width:58px; height:50px;"><img id="e1l6" src="isl2fish-q.png" style="left:0px; top:-300px; color:#E8F4FF; visibility:hidden;" /></div>
+  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l0" src="isl2fire-q.png" style="left:0px; color:#000000; visibility:hidden;" /></div>
+  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l1" src="isl2fire-q.png" style="left:0px; top:-46px; color:#FFDC82; visibility:hidden;" /></div>
+  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l2" src="isl2fire-q.png" style="left:0px; top:-92px; color:#9C86FF; visibility:hidden;" /></div>
+  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l3" src="isl2fire-q.png" style="left:0px; top:-138px; color:#D9986A; visibility:hidden;" /></div>
+  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l4" src="isl2fire-q.png" style="left:0px; top:-184px; color:#FF4F45; visibility:hidden;" /></div>
+  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l5" src="isl2fire-q.png" style="left:0px; top:-230px; color:#FF9A3C; visibility:hidden;" /></div>
+  <div style="left:161px; top:172px; width:58px; height:46px;"><img id="e2l6" src="isl2fire-q.png" style="left:0px; top:-276px; color:#E8F4FF; visibility:hidden;" /></div>
 
   <!-- TIME: the theme colour, then the white over it, which lets it through towards the foot -->
   <div id="tbox" style="left:117px; top:294px; width:231px; height:75px;">
-    <div style="left:0px; top:0px; width:48px; height:75px;"><img id="tHs" class="t-color" src="bigs-q.png" style="left:-480px; visibility:hidden;" /></div>
-    <div style="left:54px; top:0px; width:48px; height:75px;"><img id="ths" class="t-color" src="bigs-q.png" style="left:-480px; visibility:hidden;" /></div>
-    <div style="left:129px; top:0px; width:48px; height:75px;"><img id="tMs" class="t-color" src="bigs-q.png" style="left:-480px; visibility:hidden;" /></div>
-    <div style="left:183px; top:0px; width:48px; height:75px;"><img id="tms" class="t-color" src="bigs-q.png" style="left:-480px; visibility:hidden;" /></div>
-    <div style="left:108px; top:0px; width:15px; height:75px;"><img id="tcs" class="t-color" src="bigs-q.png" style="left:-528px;" /></div>
-    <div style="left:0px; top:0px; width:48px; height:75px;"><img id="tH" class="t-base" src="big-q.png" style="left:-480px; visibility:hidden;" /></div>
-    <div style="left:54px; top:0px; width:48px; height:75px;"><img id="th" class="t-base" src="big-q.png" style="left:-480px; visibility:hidden;" /></div>
-    <div style="left:129px; top:0px; width:48px; height:75px;"><img id="tM" class="t-base" src="big-q.png" style="left:-480px; visibility:hidden;" /></div>
-    <div style="left:183px; top:0px; width:48px; height:75px;"><img id="tm" class="t-base" src="big-q.png" style="left:-480px; visibility:hidden;" /></div>
-    <div style="left:108px; top:0px; width:15px; height:75px;"><img id="tc" class="t-base" src="big-q.png" style="left:-528px;" /></div>
+    <div style="left:0px; top:0px; width:48px; height:75px;"><img id="tHs" class="t-color" src="isl2bigs-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:48px; height:75px;"><img id="ths" class="t-color" src="isl2bigs-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:129px; top:0px; width:48px; height:75px;"><img id="tMs" class="t-color" src="isl2bigs-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:183px; top:0px; width:48px; height:75px;"><img id="tms" class="t-color" src="isl2bigs-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:108px; top:0px; width:15px; height:75px;"><img id="tcs" class="t-color" src="isl2bigs-q.png" style="left:-528px;" /></div>
+    <div style="left:0px; top:0px; width:48px; height:75px;"><img id="tH" class="t-base" src="isl2big-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:48px; height:75px;"><img id="th" class="t-base" src="isl2big-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:129px; top:0px; width:48px; height:75px;"><img id="tM" class="t-base" src="isl2big-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:183px; top:0px; width:48px; height:75px;"><img id="tm" class="t-base" src="isl2big-q.png" style="left:-480px; visibility:hidden;" /></div>
+    <div style="left:108px; top:0px; width:15px; height:75px;"><img id="tc" class="t-base" src="isl2big-q.png" style="left:-528px;" /></div>
   </div>
 
   <!-- DATE AND STEPS -->
   <div id="dbox" style="left:141px; top:375px; width:180px; height:21px;">
-    <div style="left:0px; top:0px; width:18px; height:21px;"><img id="d0" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
-    <div style="left:18px; top:0px; width:18px; height:21px;"><img id="d1" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
-    <div style="left:36px; top:0px; width:18px; height:21px;"><img id="d2" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
-    <div style="left:54px; top:0px; width:18px; height:21px;"><img id="d3" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
-    <div style="left:72px; top:0px; width:18px; height:21px;"><img id="d4" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
-    <div style="left:90px; top:0px; width:18px; height:21px;"><img id="d5" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
-    <div style="left:108px; top:0px; width:18px; height:21px;"><img id="d6" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
-    <div style="left:126px; top:0px; width:18px; height:21px;"><img id="d7" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
-    <div style="left:144px; top:0px; width:18px; height:21px;"><img id="d8" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
-    <div style="left:162px; top:0px; width:18px; height:21px;"><img id="d9" class="c-grey" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:0px; top:0px; width:18px; height:21px;"><img id="d0" class="c-grey" src="isl2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:18px; top:0px; width:18px; height:21px;"><img id="d1" class="c-grey" src="isl2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:36px; top:0px; width:18px; height:21px;"><img id="d2" class="c-grey" src="isl2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:18px; height:21px;"><img id="d3" class="c-grey" src="isl2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:72px; top:0px; width:18px; height:21px;"><img id="d4" class="c-grey" src="isl2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:90px; top:0px; width:18px; height:21px;"><img id="d5" class="c-grey" src="isl2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:108px; top:0px; width:18px; height:21px;"><img id="d6" class="c-grey" src="isl2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:126px; top:0px; width:18px; height:21px;"><img id="d7" class="c-grey" src="isl2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:144px; top:0px; width:18px; height:21px;"><img id="d8" class="c-grey" src="isl2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:162px; top:0px; width:18px; height:21px;"><img id="d9" class="c-grey" src="isl2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
   </div>
   <div id="sbox" style="left:177px; top:402px; width:108px; height:21px;">
-    <div style="left:0px; top:0px; width:18px; height:21px;"><img id="s0" class="t-color" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
-    <div style="left:18px; top:0px; width:18px; height:21px;"><img id="s1" class="t-color" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
-    <div style="left:36px; top:0px; width:18px; height:21px;"><img id="s2" class="t-color" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
-    <div style="left:54px; top:0px; width:18px; height:21px;"><img id="s3" class="t-color" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
-    <div style="left:72px; top:0px; width:18px; height:21px;"><img id="s4" class="t-color" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
-    <div style="left:90px; top:0px; width:18px; height:21px;"><img id="s5" class="t-color" src="txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:0px; top:0px; width:18px; height:21px;"><img id="s0" class="t-color" src="isl2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:18px; top:0px; width:18px; height:21px;"><img id="s1" class="t-color" src="isl2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:36px; top:0px; width:18px; height:21px;"><img id="s2" class="t-color" src="isl2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:54px; top:0px; width:18px; height:21px;"><img id="s3" class="t-color" src="isl2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:72px; top:0px; width:18px; height:21px;"><img id="s4" class="t-color" src="isl2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
+    <div style="left:90px; top:0px; width:18px; height:21px;"><img id="s5" class="t-color" src="isl2txt-q.png" style="left:-594px; visibility:hidden;" /></div>
   </div>
 
   <!-- STATUS-ICONS: SYNC, CHARGING, STORM ALARM & DND -->

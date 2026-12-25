@@ -43,6 +43,11 @@ if not set(kinds) == used == on_disk:
     problems.add('images differ: manifest %s, used %s, on disk %s' % (sorted(kinds), sorted(used), sorted(on_disk)))
 if manifest.get('complications') != []:
     problems.add('complications should be []')
+REPO = os.path.dirname(ROOT)                            # names that another face uses can show that face's image
+for face in os.listdir(REPO):
+    if face != os.path.basename(ROOT) and os.path.isdir(os.path.join(REPO, face)):
+        for n in set(kinds) & set(os.listdir(os.path.join(REPO, face))):
+            problems.add('%s has the same name as an image of %s' % (n, face))
 size = 0
 for n, kind in kinds.items():
     im = Image.open(os.path.join(ROOT, n)).convert('RGBA')
