@@ -3,9 +3,9 @@
 This branch holds versions of the faces that look the same as on `main` but give the watch less to do. It's a test of how
 much can be saved for speed and battery life. `main` keeps the normal versions.
 
-**Tried on the watch so far: Pip-Boy** (25 Dec 2026), which is smooth and works as intended. The numbers are counts from
-a simulated watch. They show how much work a face asks for, not how many milliseconds or how much battery that is. Only
-the watch can show those.
+**Tried on the watch so far: Pip-Boy** (25 Dec 2026), which is smooth and works as intended, and a build of **Block
+island** that draws the same as the one here (26 Dec 2026). The numbers are counts from a simulated watch. They show how
+much work a face asks for, not how many milliseconds or how much battery that is. Only the watch can show those.
 
 | Face | Pixels drawn on a wake | | Style calls, first wake | Later wakes | Always-on, drawn a minute |
 | --- | --- | --- | --- | --- | --- |
@@ -29,9 +29,9 @@ costs in always-on, so don't expect much from this branch there. Less light woul
 
 Each face was drawn next to the version on `main` in 3,200 situations (times, dates, readings, taps, sleep and wake,
 always-on), and every pixel was the same. The exception is Pip-Boy, which now keeps a value where it used to show `--`
-or 0: it was the same in 1,134 situations in which every reading was there. For Nuka-Cola and Deep dive both sides came
-from the same compiler, because Suunto's editor picks slightly different colours for colour images. The built files here
-can differ from the ones on `main` by those shades.
+or 0: it was the same in 1,134 situations in which every reading was there. For Nuka-Cola, Deep dive and Block island both
+sides came from the same compiler, because Suunto's editor picks slightly different colours for colour images. The built
+files here can differ from the ones on `main` by those shades.
 
 ## What to look for on the watch
 
@@ -62,16 +62,16 @@ already rely on the same thing, so it isn't expected, but an early Dot Matrix bu
   rate still come on every wake. Every value stays on screen until a newer one arrives, and `--` only shows for a reading
   that the watch hasn't given within about 3 seconds, or has answered with none three times in a row.
 - **Block island** is built with `--strips` too. Its animation draws 36% less (243,600 to 154,896 pixels on each wake). Its
-  images have names of their own, because the watch once showed another face's image of the same name, and 50 colours, the
-  most the compiler keeps, against 60 in the normal version. So a few shades differ slightly from the normal version. With
-  the same colours, both looked the same in 3,200 situations.
+  images have names of their own, because the watch once showed another face's image of the same name. It keeps all 60
+  colours of the drawing, where Suunto's editor keeps 48 and 45 of them in the normal version's two largest colour images.
 - **Drop:** each piece of each digit has a window of its own size, instead of three windows as large as a whole digit. Its
   animation draws 89% less (114,930 to 13,020 pixels on each wake). `--strips` would draw a little less still, for a larger
   file and more windows, so it's left out.
 - **Bowl** is built with `--strips` too. Its pieces already had windows of their own size on `main`, so there was less to
   save. Its animation draws 11% less (38,236 to 34,116 pixels).
 - **Drop, Bowl:** their image names differ from the ones on `main` (`drp2o` and `bwl2o`), for the same reason as World map's.
-- **Nuka-Cola:** the picture strips are put in place on the first wake only, not on each one.
+- **Nuka-Cola:** its pictures keep up to 64 colours, all that the format has room for, so they're closer to the drawings
+  than on `main`. The picture strips are put in place on the first wake only, not on each one.
 
 ## Trying one, and going back
 

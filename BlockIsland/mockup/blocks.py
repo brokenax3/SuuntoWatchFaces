@@ -6,7 +6,7 @@ from PIL import Image
 # Every image's file name starts with this. The watch once showed the Pip-Boy face's big-q.png in place of this face's image
 # of the same name, so names must differ from every other face's. Change the number with every version that changes an image.
 # 'isp' is the optimised version's: its images are cut differently, so they can't share names with the normal version's either.
-TAG = 'isp2'
+TAG = 'isp3'
 S = 2                                                   # screen px per art pixel
 W, H = 12, 7                                            # a block on screen: width of its top, height of its sides
 ROW = [(4, 8), (2, 10), (0, 12), (2, 10), (4, 8)]       # the top, row by row: these tile without gaps

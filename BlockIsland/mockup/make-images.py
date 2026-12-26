@@ -27,7 +27,7 @@ from blocks import S, TAG
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-COLOURS = 50                                            # in each c64 image: as many as the face compiler keeps
+COLOURS = 60                                            # in each c64 image; 64 is the most
 DW, DH, DT = 15, 24, 4                                  # time digits: size and stroke
 BW, BH = 16, 25                                         # their cell, with room for the shadow
 TW, TH = 6, 7
