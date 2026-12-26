@@ -1,0 +1,63 @@
+<!-- written by art/make.py -->
+<resources>
+    <drawables>
+        <bitmap id="LauncherIcon" filename="launcher_icon.png" />
+        <bitmap id="Room0" filename="room0.png" dithering="none" packingFormat="png" />
+        <bitmap id="Room1" filename="room1.png" dithering="none" packingFormat="png" />
+        <bitmap id="Room2" filename="room2.png" dithering="none" packingFormat="png" />
+        <bitmap id="Bread0" filename="bread0.png" dithering="none" packingFormat="png" />
+        <bitmap id="Bread1" filename="bread1.png" dithering="none" packingFormat="png" />
+        <bitmap id="Bread2" filename="bread2.png" dithering="none" packingFormat="png" />
+        <bitmap id="Bread3" filename="bread3.png" dithering="none" packingFormat="png" />
+        <bitmap id="Bread4" filename="bread4.png" dithering="none" packingFormat="png" />
+        <bitmap id="Bread5" filename="bread5.png" dithering="none" packingFormat="png" />
+        <bitmap id="Bread6" filename="bread6.png" dithering="none" packingFormat="png" />
+        <bitmap id="Bread7" filename="bread7.png" dithering="none" packingFormat="png" />
+        <bitmap id="Bread8" filename="bread8.png" dithering="none" packingFormat="png" />
+        <bitmap id="Bread9" filename="bread9.png" dithering="none" packingFormat="png" />
+        <bitmap id="Fire0" filename="fire0.png" dithering="none" packingFormat="png" />
+        <bitmap id="Fire1" filename="fire1.png" dithering="none" packingFormat="png" />
+        <bitmap id="Fire2" filename="fire2.png" dithering="none" packingFormat="png" />
+        <bitmap id="Fire3" filename="fire3.png" dithering="none" packingFormat="png" />
+        <bitmap id="Steam0" filename="steam0.png" dithering="none" packingFormat="png" />
+        <bitmap id="Steam1" filename="steam1.png" dithering="none" packingFormat="png" />
+        <bitmap id="Peel" filename="peel.png" dithering="none" packingFormat="png" />
+        <bitmap id="Dough" filename="dough.png" dithering="none" packingFormat="png" />
+        <bitmap id="Gold" filename="gold.png" dithering="none" packingFormat="png" />
+        <bitmap id="Heart" filename="heart.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck1d0" filename="duck1d0.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck1d1" filename="duck1d1.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck1n0" filename="duck1n0.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck1n1" filename="duck1n1.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck2d0" filename="duck2d0.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck2d1" filename="duck2d1.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck2n0" filename="duck2n0.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck2n1" filename="duck2n1.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck3d0" filename="duck3d0.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck3d1" filename="duck3d1.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck3n0" filename="duck3n0.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck3n1" filename="duck3n1.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck4d0" filename="duck4d0.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck4d1" filename="duck4d1.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck4n0" filename="duck4n0.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck4n1" filename="duck4n1.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck5d0" filename="duck5d0.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck5d1" filename="duck5d1.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck5n0" filename="duck5n0.png" dithering="none" packingFormat="png" />
+        <bitmap id="Duck5n1" filename="duck5n1.png" dithering="none" packingFormat="png" />
+        <bitmap id="Nap0" filename="nap0.png" dithering="none" packingFormat="png" />
+        <bitmap id="Nap1" filename="nap1.png" dithering="none" packingFormat="png" />
+        <bitmap id="Edge" filename="edge.png" dithering="none" packingFormat="png" />
+        <bitmap id="Line0" filename="line0.png" dithering="none" packingFormat="png" />
+        <bitmap id="Line1" filename="line1.png" dithering="none" packingFormat="png" />
+        <bitmap id="Line2" filename="line2.png" dithering="none" packingFormat="png" />
+        <bitmap id="Line3" filename="line3.png" dithering="none" packingFormat="png" />
+        <bitmap id="Line4" filename="line4.png" dithering="none" packingFormat="png" />
+        <bitmap id="Line5" filename="line5.png" dithering="none" packingFormat="png" />
+        <bitmap id="Line6" filename="line6.png" dithering="none" packingFormat="png" />
+        <bitmap id="Line7" filename="line7.png" dithering="none" packingFormat="png" />
+        <bitmap id="Line8" filename="line8.png" dithering="none" packingFormat="png" />
+        <bitmap id="Line9" filename="line9.png" dithering="none" packingFormat="png" />
+        <bitmap id="LineColon" filename="linecolon.png" dithering="none" packingFormat="png" />
+    </drawables>
+</resources>
