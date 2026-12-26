@@ -1,0 +1,107 @@
+<!-- WATCH FACE ALWAYS-ON : PLANETS
+     Written by face.py: change that, not this file. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    var H24 = {SETTING_TIME_24H};
+    var H = 0, M = 0;
+    function show(id, on) { setStyle(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function cell(id, w, n) {
+      if (n >= 0) setStyle(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    function onTime(t) {
+      var s = formatValue(t, 'time HHmm'), h = +s.substr(0, 2);
+      H = h;
+      M = +s.substr(2, 2);
+      if (!H24) h = (h % 12) || 12;
+      cell('#aH', 32, h < 10 && !H24 ? -1 : Math.floor(h / 10));
+      cell('#ah', 32, h % 10);
+      cell('#aM', 32, Math.floor(M / 10));
+      cell('#am', 32, M % 10);
+      more();
+    }
+    // a new spot each minute, so that no pixel stays lit
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round(14 * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round(14 * Math.sin(angle)) + 'px');
+    }
+
+    // days since 1 January 2000, a Saturday
+    function days(y, m, d) {
+      if (m < 3) { y = y - 1; m = m + 12; }
+      return Math.floor(365.25 * y) - Math.floor(y / 100) + Math.floor(y / 400) + Math.floor(30.6 * (m + 1)) + d - 730548;
+    }
+    // The year comes from the clock's own number (seconds or milliseconds since 1970) if that date falls on the watch's
+    // weekday, and is otherwise the first from 2026 on in which it does. As in the World map face.
+    var WEEK = { Sat: 0, Sun: 1, Mon: 2, Tue: 3, Wed: 4, Thu: 5, Fri: 6 };
+    function dayNumber(t) {
+      var w = WEEK[formatValue(t, 'time ddd')], m = +formatValue(t, 'time MM'), d = +formatValue(t, 'time dd'), x = +t, y, i, c;
+      if (x > 100000000000) x = x / 1000;
+      if (w != null && x > 1700000000 && x < 4000000000) {
+        y = 1970 + Math.floor(x / 31556952);
+        for (i = 0; i < 3; i++) {
+          c = i == 2 ? y - 1 : y + i;
+          if (days(c, m, d) % 7 == w) return days(c, m, d);
+        }
+      }
+      for (y = 2026; y < 2037; y++) if (w == null || days(y, m, d) % 7 == w) return days(y, m, d);
+      return days(2026, m, d);
+    }
+    // Where planet i is as seen from the sun, in degrees along the ecliptic: mean orbits for 1800 to 2050 (JPL), good to
+    // a fraction of a degree. One row each: longitude on 1 January 2000 at noon, degrees a day, perihelion, eccentricity
+    var ORB = [252.25, 4.09233445, 77.46, 0.20564, 181.98, 1.60213034, 131.6, 0.00678, 100.46, 0.98560912, 102.94, 0.01671,
+               355.45, 0.52403304, 336.06, 0.0934, 34.4, 0.08308676, 14.73, 0.04839, 49.95, 0.0334701, 92.6, 0.05386,
+               313.24, 0.01173129, 170.95, 0.04726, 304.88, 0.00598106, 44.96, 0.00859];
+    var RAD = Math.PI / 180, RINGS = [118, 132, 146, 162, 177, 189, 201, 213];
+    function longitude(i, day) {
+      var k = i * 4, p = ORB[k + 2], e = ORB[k + 3], a = ((ORB[k] + ORB[k + 1] * day - p) % 360) * RAD;
+      // the equation of the centre, to the third power of e
+      return p + (a + (2 * e - e * e * e / 4) * Math.sin(a) + 1.25 * e * e * Math.sin(2 * a) + 13 / 12 * e * e * e * Math.sin(3 * a)) / RAD;
+    }
+
+    var key = '';
+    function more() { setStyle('#abox', 'left', (157 - (!H24 && H % 12 < 10 && H % 12 ? 16 : 0)) + 'px'); }
+    function planets(t) {
+      var i, a, d;
+      if (key == formatValue(t, 'time dd')) return;
+      key = formatValue(t, 'time dd');
+      d = dayNumber(t);
+      for (i = 0; i < 8; i++) {
+        a = longitude(i, d) * RAD;
+        setStyle('#w' + i, 'left', Math.round(229 + 0.92 * RINGS[i] * Math.cos(a)) + 'px');
+        setStyle('#w' + i, 'top', Math.round(229 - 0.92 * RINGS[i] * Math.sin(a)) + 'px');
+      }
+    }
+
+  "
+  onActivate="
+    $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
+      if (!v) return;
+      onTime(v);
+      move();
+      planets(v);
+    });
+  ">
+
+  <import src="#c-helper-lowp" />
+
+  <div id="aodcontent" style="width:100%;height:100%;">
+    <div id="abox" style="left:157px; top:207px; width:152px; height:52px;">
+      <div style="left:0px; top:0px; width:32px; height:52px;"><img id="aH" src="pla2aod-q.png" style="left:0px; top:0px; color:#E0912C; visibility:hidden;" /></div>
+      <div style="left:36px; top:0px; width:32px; height:52px;"><img id="ah" src="pla2aod-q.png" style="left:0px; top:0px; color:#E0912C; visibility:hidden;" /></div>
+      <div style="left:84px; top:0px; width:32px; height:52px;"><img id="aM" src="pla2aod-q.png" style="left:0px; top:0px; color:#E0912C; visibility:hidden;" /></div>
+      <div style="left:120px; top:0px; width:32px; height:52px;"><img id="am" src="pla2aod-q.png" style="left:0px; top:0px; color:#E0912C; visibility:hidden;" /></div>
+      <div style="left:72px; top:0px; width:8px; height:52px;"><img src="pla2aod-q.png" style="left:-320px; top:0px; color:#8A5A1C;" /></div>
+    </div>
+    <div id="w0" style="left:229px; top:229px; width:8px; height:8px;"><img src="pla2moon-q.png" style="left:0px; top:0px; color:#7A6F64;" /></div>
+    <div id="w1" style="left:229px; top:229px; width:8px; height:8px;"><img src="pla2moon-q.png" style="left:0px; top:0px; color:#A08A50;" /></div>
+    <div id="w2" style="left:229px; top:229px; width:8px; height:8px;"><img src="pla2moon-q.png" style="left:0px; top:0px; color:#2F7FE0;" /></div>
+    <div id="w3" style="left:229px; top:229px; width:8px; height:8px;"><img src="pla2moon-q.png" style="left:0px; top:0px; color:#B5442C;" /></div>
+    <div id="w4" style="left:229px; top:229px; width:8px; height:8px;"><img src="pla2moon-q.png" style="left:0px; top:0px; color:#A98F70;" /></div>
+    <div id="w5" style="left:229px; top:229px; width:8px; height:8px;"><img src="pla2moon-q.png" style="left:0px; top:0px; color:#A3853C;" /></div>
+    <div id="w6" style="left:229px; top:229px; width:8px; height:8px;"><img src="pla2moon-q.png" style="left:0px; top:0px; color:#5E9E98;" /></div>
+    <div id="w7" style="left:229px; top:229px; width:8px; height:8px;"><img src="pla2moon-q.png" style="left:0px; top:0px; color:#4B57C4;" /></div>
+    <:statusIcons aod="true" style="#positionStyle{top:300px;left:218px;}" />
+  </div>
+</uiView>
