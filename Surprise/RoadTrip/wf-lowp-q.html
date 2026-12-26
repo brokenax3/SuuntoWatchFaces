@@ -1,0 +1,55 @@
+<!-- WATCH FACE ALWAYS-ON : ROAD TRIP
+     Written by face.py: change that, not this file. -->
+<uiView id="wf-lowp" class="t-base" touchEnabled="false" triggerBacklight="false" crownEnabled="false"
+  onLoad="
+    var H24 = {SETTING_TIME_24H};
+    var H = 0, M = 0;
+    function show(id, on) { setStyle(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function cell(id, w, n) {
+      if (n >= 0) setStyle(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    function onTime(t) {
+      var s = formatValue(t, 'time HHmm'), h = +s.substr(0, 2);
+      H = h;
+      M = +s.substr(2, 2);
+      if (!H24) h = (h % 12) || 12;
+      cell('#aH', 44, h < 10 && !H24 ? -1 : Math.floor(h / 10));
+      cell('#ah', 44, h % 10);
+      cell('#aM', 44, Math.floor(M / 10));
+      cell('#am', 44, M % 10);
+      more();
+    }
+    // a new spot each minute, so that no pixel stays lit
+    function move() {
+      var angle = 2 * Math.PI * Math.random();
+      setStyle('#aodcontent', 'left', Math.round(14 * Math.cos(angle)) + 'px');
+      setStyle('#aodcontent', 'top', Math.round(14 * Math.sin(angle)) + 'px');
+    }
+
+    function more() { setStyle('#abox', 'left', (127 - (!H24 && H % 12 < 10 && H % 12 ? 24 : 0)) + 'px'); }
+
+  "
+  onActivate="
+    $.subscribe('/Dev/Time/LocalTime/Min', function(v) {
+      if (!v) return;
+      onTime(v);
+      move();
+    });
+  ">
+
+  <import src="#c-helper-lowp" />
+
+  <div id="aodcontent" style="width:100%;height:100%;">
+    <div id="abox" style="left:127px; top:82px; width:212px; height:64px;">
+      <div style="left:0px; top:0px; width:44px; height:64px;"><img id="aH" src="rod1aod-q.png" style="left:0px; top:0px; color:#B8B8B8; visibility:hidden;" /></div>
+      <div style="left:48px; top:0px; width:44px; height:64px;"><img id="ah" src="rod1aod-q.png" style="left:0px; top:0px; color:#B8B8B8; visibility:hidden;" /></div>
+      <div style="left:120px; top:0px; width:44px; height:64px;"><img id="aM" src="rod1aod-q.png" style="left:0px; top:0px; color:#B8B8B8; visibility:hidden;" /></div>
+      <div style="left:168px; top:0px; width:44px; height:64px;"><img id="am" src="rod1aod-q.png" style="left:0px; top:0px; color:#B8B8B8; visibility:hidden;" /></div>
+      <div style="left:100px; top:0px; width:12px; height:64px;"><img src="rod1aod-q.png" style="left:-440px; top:0px; color:#8A6A30;" /></div>
+    </div>
+    <div style="left:157px; top:348px; width:24px; height:12px;"><img src="rod1lamp-q.png" style="left:0px; top:0px; color:#8A2028;" /></div>
+    <div style="left:285px; top:348px; width:24px; height:12px;"><img src="rod1lamp-q.png" style="left:0px; top:0px; color:#8A2028;" /></div>
+    <:statusIcons aod="true" style="#positionStyle{top:240px;left:218px;}" />
+  </div>
+</uiView>

@@ -1,0 +1,227 @@
+<!-- WATCH FACE : OUT LOUD
+     Written by face.py: change that, not this file. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    // ---------- shared by the five faces (kit/common.js) ----------
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    var H24 = {SETTING_TIME_24H};
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    function show(id, on) { sty(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function put(id, x, y) {
+      sty(id, 'left', Math.round(x) + 'px');
+      sty(id, 'top', Math.round(y) + 'px');
+    }
+    // cell n of a strip of cells w wide; -1 for none
+    function cell(id, w, n) {
+      if (n >= 0) sty(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    // text s in windows pre0 .. pre(n-1), centred on mid by sliding the line's box
+    var CELL = {};
+    function makeCells(all) {
+      var i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells('0123456789:,ABCDEFGHIJKLMNOPRSTUVWXY');
+    function txt(pre, n, s, mid) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? CELL[s.substr(i, 1)] : null;
+        cell('#' + pre + i, 17, c == null ? -1 : c);
+      }
+      sty('#' + pre + 'box', 'left', Math.round(mid - s.length * 17 / 2) + 'px');
+    }
+    function thousands(n) {
+      var s = '' + n;
+      return n > 999 ? s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3) : s;
+    }
+    // ---------- a short animation: frame(0) .. frame(n), the last one being the face at rest ----------
+    var animT = null, animF = 0, animN = 0, animMs = 0;
+    function animStop() {
+      if (animT != null) clearTimeout(animT);
+      animT = null;
+    }
+    function animEnd() {
+      animStop();
+      animF = animN;
+      frame(animF);
+    }
+    function animTick() {
+      animT = null;
+      animF = animF + 1;
+      frame(animF);
+      if (animF < animN) animT = setTimeout(animTick, animMs);
+    }
+    function animGo(n, ms) {
+      animN = n;
+      animMs = ms;
+      if (typeof setTimeout != 'function' || typeof clearTimeout != 'function') { animF = n; frame(n); return; }
+      animStop();
+      animF = 0;
+      frame(0);
+      animT = setTimeout(animTick, ms);
+    }
+    // ---------- readings ----------
+    // H 0 to 23, M; HD, hd, MD, md the digits to show, HD -1 when there is none (9:41 in 12-hour time)
+    var H = -1, M = -1, HD = -1, hd = 0, MD = 0, md = 0, dateKey = '', DAY = '', DD = '', MON = '';
+    function onTime(t) {
+      var s, h, w;
+      if (!t) return;
+      s = formatValue(t, 'time HHmm');
+      h = +s.substr(0, 2);
+      M = +s.substr(2, 2);
+      H = h;
+      if (!H24) h = (h % 12) || 12;
+      HD = Math.floor(h / 10);
+      if (HD == 0 && !H24) HD = -1;
+      hd = h % 10;
+      MD = Math.floor(M / 10);
+      md = M % 10;
+      w = formatValue(t, 'time ddd');
+      DD = '' + +formatValue(t, 'time dd');
+      DAY = DAYS[w] || '';
+      MON = MONTHS[+formatValue(t, 'time MM') - 1];
+      setTime();
+      if (dateKey != DAY + DD + MON) {
+        dateKey = DAY + DD + MON;
+        setDate();
+      }
+    }
+    var STEPS = -1;
+    function onSteps(v) {
+      var n = Math.floor(+((v && v.value != null) ? v.value : v));
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      if (n == STEPS) return;
+      STEPS = n;
+      setSteps();
+    }
+    // ---------- this face ----------
+
+    // word n of a row: picture n % per of image floor(n / per)
+    var at = { r1: -1, r2: -1, r3: -1 };
+    function word(row, n, per, h) {
+      var i = Math.floor(n / per), k;
+      if (at[row] != n) {
+        k = Math.floor(at[row] / per);
+        if (at[row] >= 0 && k != i) show('#' + row + 'i' + k, 0);
+        at[row] = n;
+      }
+      sty('#' + row + 'i' + i, 'top', (-h * (n % per)) + 'px');
+      show('#' + row + 'i' + i, 1);
+    }
+    var w1 = 0, w2 = 0, w3 = 0, was = -1, woke = 1;
+    // the words as numbers: hours 0 to 11 are their own, 12 is HIGH and 13 is MID; see face.py for the rest
+    function pick() {
+      w1 = H % 12;
+      if (M == 0) {
+        w2 = H == 12 ? 16 : H == 0 ? 17 : 0;
+        w3 = 0;
+        if (H == 12) w1 = 12;
+        if (H == 0) w1 = 13;
+      } else if (M < 10) {
+        w2 = 1;
+        w3 = M;
+      } else if (M < 20) {
+        w2 = M - 8;
+        w3 = M < 13 ? 0 : 10;
+      } else {
+        w2 = 10 + Math.floor(M / 10);
+        w3 = M % 10;
+      }
+    }
+    // the ones come up into place under the others
+    var UP = [110, 58, 26, 8, 0];
+    function frame(n) {
+      sty('#rise', 'top', (n < animN ? UP[n] : 0) + 'px');
+    }
+    function say() { animGo(4, 55); }
+    function setTime() {
+      pick();
+      word('r1', w1, 4, 121);
+      word('r2', w2, 4, 88);
+      word('r3', w3, 3, 172);
+      if (woke || was != M) say();
+      woke = 0;
+      was = M;
+      line();
+    }
+    // the exact time, the date and the steps in one line, centred together
+    function line() {
+      var s = (HD < 0 ? '' : HD) + '' + hd + ':' + MD + md, d = DAY + ' ' + DD, p = thousands(STEPS < 0 ? 0 : STEPS);
+      var a = s.length, b = d.length, c = p.length, x = 233 - (a + b + c) * 17 / 2 - 14;
+      txt('t', 5, s, x + a * 17 / 2);
+      txt('d', 6, d, x + 14 + (a + b / 2) * 17);
+      txt('p', 6, p, x + 28 + (a + b + c / 2) * 17);
+    }
+    function setDate() { line(); }
+    function setSteps() { if (H >= 0) line(); }
+
+  "
+  onActivate="
+
+    // time first, so that a failing request can't blank it
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    if (STEPS < 0) onSteps(0);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  "
+  onDeactivate="
+    animEnd();
+    var i;
+    woke = 1;
+    // nothing of the old time is left for the next wake
+    for (i = 1; i < 4; i++) if (at['r' + i] >= 0) {
+      show('#r' + i + 'i' + Math.floor(at['r' + i] / (i == 3 ? 3 : i == 2 ? 4 : 4)), 0);
+      at['r' + i] = -1;
+    }
+    for (i = 0; i < 5; i++) show('#t' + i, 0);
+  ">
+
+  <import src="#c-helper" />
+
+  <div style="left:92px; top:13px; width:282px; height:121px;">
+    <div style="left:0px; top:0px; width:282px; height:121px;"><img id="r1i0" src="wrd1r1a-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /><img id="r1i1" src="wrd1r1b-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /><img id="r1i2" src="wrd1r1c-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /><img id="r1i3" src="wrd1r1d-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+  </div>
+  <div style="left:34px; top:176px; width:398px; height:88px;">
+    <div style="left:0px; top:0px; width:398px; height:88px;"><img id="r2i0" src="wrd1r2a-q.png" style="left:0px; top:0px; color:#FFAA01; visibility:hidden;" /><img id="r2i1" src="wrd1r2b-q.png" style="left:0px; top:0px; color:#FFAA01; visibility:hidden;" /><img id="r2i2" src="wrd1r2c-q.png" style="left:0px; top:0px; color:#FFAA01; visibility:hidden;" /><img id="r2i3" src="wrd1r2d-q.png" style="left:0px; top:0px; color:#FFAA01; visibility:hidden;" /><img id="r2i4" src="wrd1r2e-q.png" style="left:0px; top:0px; color:#FFAA01; visibility:hidden;" /></div>
+  </div>
+  <div style="left:60px; top:282px; width:346px; height:172px;">
+    <div id="rise" style="left:0px; top:0px; width:346px; height:172px;"><img id="r3i0" src="wrd1r3a-q.png" style="left:0px; top:0px; color:#FF5E46; visibility:hidden;" /><img id="r3i1" src="wrd1r3b-q.png" style="left:0px; top:0px; color:#FF5E46; visibility:hidden;" /><img id="r3i2" src="wrd1r3c-q.png" style="left:0px; top:0px; color:#FF5E46; visibility:hidden;" /><img id="r3i3" src="wrd1r3d-q.png" style="left:0px; top:0px; color:#FF5E46; visibility:hidden;" /></div>
+  </div>
+  <div id="tbox" style="left:191px; top:140px; width:85px; height:27px;">
+    <div style="left:0px; top:0px; width:17px; height:27px;"><img id="t0" src="wrd1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:17px; top:0px; width:17px; height:27px;"><img id="t1" src="wrd1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:34px; top:0px; width:17px; height:27px;"><img id="t2" src="wrd1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:51px; top:0px; width:17px; height:27px;"><img id="t3" src="wrd1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+    <div style="left:68px; top:0px; width:17px; height:27px;"><img id="t4" src="wrd1txt-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /></div>
+  </div>
+  <div id="dbox" style="left:182px; top:140px; width:102px; height:27px;">
+    <div style="left:0px; top:0px; width:17px; height:27px;"><img id="d0" src="wrd1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:17px; top:0px; width:17px; height:27px;"><img id="d1" src="wrd1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:34px; top:0px; width:17px; height:27px;"><img id="d2" src="wrd1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:51px; top:0px; width:17px; height:27px;"><img id="d3" src="wrd1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:68px; top:0px; width:17px; height:27px;"><img id="d4" src="wrd1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+    <div style="left:85px; top:0px; width:17px; height:27px;"><img id="d5" src="wrd1txt-q.png" style="left:0px; top:0px; color:#A8ADB4; visibility:hidden;" /></div>
+  </div>
+  <div id="pbox" style="left:182px; top:140px; width:102px; height:27px;">
+    <div style="left:0px; top:0px; width:17px; height:27px;"><img id="p0" src="wrd1txt-q.png" style="left:0px; top:0px; color:#FFAA01; visibility:hidden;" /></div>
+    <div style="left:17px; top:0px; width:17px; height:27px;"><img id="p1" src="wrd1txt-q.png" style="left:0px; top:0px; color:#FFAA01; visibility:hidden;" /></div>
+    <div style="left:34px; top:0px; width:17px; height:27px;"><img id="p2" src="wrd1txt-q.png" style="left:0px; top:0px; color:#FFAA01; visibility:hidden;" /></div>
+    <div style="left:51px; top:0px; width:17px; height:27px;"><img id="p3" src="wrd1txt-q.png" style="left:0px; top:0px; color:#FFAA01; visibility:hidden;" /></div>
+    <div style="left:68px; top:0px; width:17px; height:27px;"><img id="p4" src="wrd1txt-q.png" style="left:0px; top:0px; color:#FFAA01; visibility:hidden;" /></div>
+    <div style="left:85px; top:0px; width:17px; height:27px;"><img id="p5" src="wrd1txt-q.png" style="left:0px; top:0px; color:#FFAA01; visibility:hidden;" /></div>
+  </div>
+  <div style="left:60px; top:60px; width:346px; height:346px;" onTap="say();"></div>
+
+  <:statusIcons style="#positionStyle{top:2px;left:218px;}" />
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>

@@ -1,0 +1,257 @@
+<!-- WATCH FACE : ROAD TRIP
+     Written by face.py: change that, not this file. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    // ---------- shared by the five faces (kit/common.js) ----------
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    var H24 = {SETTING_TIME_24H};
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    function show(id, on) { sty(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function put(id, x, y) {
+      sty(id, 'left', Math.round(x) + 'px');
+      sty(id, 'top', Math.round(y) + 'px');
+    }
+    // cell n of a strip of cells w wide; -1 for none
+    function cell(id, w, n) {
+      if (n >= 0) sty(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    // text s in windows pre0 .. pre(n-1), centred on mid by sliding the line's box
+    var CELL = {};
+    function makeCells(all) {
+      var i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells('0123456789ADEFHIMNORSTUW');
+    function txt(pre, n, s, mid) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? CELL[s.substr(i, 1)] : null;
+        cell('#' + pre + i, 24, c == null ? -1 : c);
+      }
+      sty('#' + pre + 'box', 'left', Math.round(mid - s.length * 24 / 2) + 'px');
+    }
+    function thousands(n) {
+      var s = '' + n;
+      return n > 999 ? s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3) : s;
+    }
+    // ---------- a short animation: frame(0) .. frame(n), the last one being the face at rest ----------
+    var animT = null, animF = 0, animN = 0, animMs = 0;
+    function animStop() {
+      if (animT != null) clearTimeout(animT);
+      animT = null;
+    }
+    function animEnd() {
+      animStop();
+      animF = animN;
+      frame(animF);
+    }
+    function animTick() {
+      animT = null;
+      animF = animF + 1;
+      frame(animF);
+      if (animF < animN) animT = setTimeout(animTick, animMs);
+    }
+    function animGo(n, ms) {
+      animN = n;
+      animMs = ms;
+      if (typeof setTimeout != 'function' || typeof clearTimeout != 'function') { animF = n; frame(n); return; }
+      animStop();
+      animF = 0;
+      frame(0);
+      animT = setTimeout(animTick, ms);
+    }
+    // ---------- readings ----------
+    // H 0 to 23, M; HD, hd, MD, md the digits to show, HD -1 when there is none (9:41 in 12-hour time)
+    var H = -1, M = -1, HD = -1, hd = 0, MD = 0, md = 0, dateKey = '', DAY = '', DD = '', MON = '';
+    function onTime(t) {
+      var s, h, w;
+      if (!t) return;
+      s = formatValue(t, 'time HHmm');
+      h = +s.substr(0, 2);
+      M = +s.substr(2, 2);
+      H = h;
+      if (!H24) h = (h % 12) || 12;
+      HD = Math.floor(h / 10);
+      if (HD == 0 && !H24) HD = -1;
+      hd = h % 10;
+      MD = Math.floor(M / 10);
+      md = M % 10;
+      w = formatValue(t, 'time ddd');
+      DD = '' + +formatValue(t, 'time dd');
+      DAY = DAYS[w] || '';
+      MON = MONTHS[+formatValue(t, 'time MM') - 1];
+      setTime();
+      if (dateKey != DAY + DD + MON) {
+        dateKey = DAY + DD + MON;
+        setDate();
+      }
+    }
+    var STEPS = -1;
+    function onSteps(v) {
+      var n = Math.floor(+((v && v.value != null) ? v.value : v));
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      if (n == STEPS) return;
+      STEPS = n;
+      setSteps();
+    }
+    // ---------- this face ----------
+
+    var place = -1, light = -1, shown = '', phase = 0, touring = 0, woke = 1;
+    // one of six places, by day (8 to 17), at dawn and dusk, or by night (20 to 5)
+    function view(p, l) {
+      var k = '' + p + l;
+      if (k == shown) return;
+      if (shown != '') {
+        show('#v' + shown.substr(0, 1), 0);
+        show('#g' + (shown.substr(1, 1) == '2' ? 1 : 0) + shown.substr(0, 1), 0);
+      }
+      shown = k;
+      sty('#v' + p, 'top', (-84 * l) + 'px');
+      show('#v' + p, 1);
+      sty(ground(), 'top', (-192 * phase) + 'px');
+      show(ground(), 1);
+    }
+    function ground() { return '#g' + (shown.substr(1, 1) == '2' ? 1 : 0) + shown.substr(0, 1); }
+    function here() {
+      if (H < 0 || place < 0) return;
+      light = H < 5 || H > 19 ? 2 : H < 8 || H > 16 ? 1 : 0;
+      view(place, light);
+    }
+    var bump = [0, 0, -4, 0, 0, 0, 0, -4];
+    function frame(n) {
+      var i = n % 8;
+      if (n >= animN) touring = 0;
+      // a tap shows all six places on the way, starting with the next one
+      if (touring && place >= 0) view((place + 1 + Math.floor(n / 10)) % 6, light);
+      else here();
+      phase = n % 4;
+      if (shown != '') sty(ground(), 'top', (-192 * phase) + 'px');
+      sty('#kl', 'top', (-192 * phase) + 'px');
+      sty('#kd', 'top', (-192 * phase) + 'px');
+      sty('#car', 'top', (268 + (n < animN ? bump[i] : 0)) + 'px');
+      i = n < animN && Math.floor(n / 2) % 2;
+      show('#q00, #q01, #q02', !i);
+      show('#q10, #q11, #q12, #q13, #q14', i);
+    }
+    function drive(n) {
+      touring = 0;
+      animGo(n, 80);
+    }
+    function tour() {
+      touring = 1;
+      animGo(60, 80);
+      touring = 1;
+    }
+    function digit(id, n) {
+      cell(id, 44, n);
+      cell(id + 's', 44, n);
+    }
+    function setTime() {
+      digit('#nH', HD);
+      digit('#nh', hd);
+      digit('#nM', MD);
+      digit('#nm', md);
+      // 9:41 has one digit less: slide the time to keep it in the middle
+      sty('#time', 'left', (127 - (HD < 0 ? 24 : 0)) + 'px');
+      if (!touring) here();
+      if (woke) drive(24);
+      else if (animT == null) drive(12);
+      woke = 0;
+    }
+    function setDate() { txt('d', 6, DAY + ' ' + DD, 235); }
+    // the steps are the number plate, and every 2,000 lead to a new place
+    function setSteps() {
+      var s = '' + STEPS, i;
+      for (i = 0; i < 5; i++) cell('#p' + i, 16, i < s.length ? +s.substr(i, 1) : -1);
+      sty('#pbox', 'left', (2 * (5 - s.length) * 4) + 'px');
+      place = STEPS >= 10000 ? 5 : Math.floor(STEPS / 2000);
+      if (!touring) here();
+    }
+
+  "
+  onActivate="
+
+    // time first, so that a failing request can't blank it
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    if (STEPS < 0) onSteps(0);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  "
+  onDeactivate="
+    animEnd();
+    woke = 1;
+    // nothing of the old time is left for the next wake
+    show('#nH', 0); show('#nh', 0); show('#nM', 0); show('#nm', 0);
+    show('#nHs', 0); show('#nhs', 0); show('#nMs', 0); show('#nms', 0);
+  ">
+
+  <import src="#c-helper" />
+
+  <div style="left:1px; top:144px; width:464px; height:84px;"><img id="v0" src="rod1vw0-q.png" style="left:0px; top:0px; visibility:hidden;" /><img id="v1" src="rod1vw1-q.png" style="left:0px; top:0px; visibility:hidden;" /><img id="v2" src="rod1vw2-q.png" style="left:0px; top:0px; visibility:hidden;" /><img id="v3" src="rod1vw3-q.png" style="left:0px; top:0px; visibility:hidden;" /><img id="v4" src="rod1vw4-q.png" style="left:0px; top:0px; visibility:hidden;" /><img id="v5" src="rod1vw5-q.png" style="left:0px; top:0px; visibility:hidden;" /></div>
+  <div style="left:1px; top:228px; width:464px; height:192px;"><img id="g00" src="rod1land-q.png" style="left:0px; top:0px; color:#5A6284; visibility:hidden;" /><img id="g01" src="rod1land-q.png" style="left:0px; top:0px; color:#2F9E3E; visibility:hidden;" /><img id="g02" src="rod1land-q.png" style="left:0px; top:0px; color:#D9702E; visibility:hidden;" /><img id="g03" src="rod1land-q.png" style="left:0px; top:0px; color:#D9A84E; visibility:hidden;" /><img id="g04" src="rod1land-q.png" style="left:0px; top:0px; color:#8FB2E8; visibility:hidden;" /><img id="g05" src="rod1land-q.png" style="left:0px; top:0px; color:#8C8FA8; visibility:hidden;" /></div>
+  <div style="left:1px; top:228px; width:464px; height:192px;"><img id="g10" src="rod1land-q.png" style="left:0px; top:0px; color:#4A4E78; visibility:hidden;" /><img id="g11" src="rod1land-q.png" style="left:0px; top:0px; color:#1F6E54; visibility:hidden;" /><img id="g12" src="rod1land-q.png" style="left:0px; top:0px; color:#6E4078; visibility:hidden;" /><img id="g13" src="rod1land-q.png" style="left:0px; top:0px; color:#66608E; visibility:hidden;" /><img id="g14" src="rod1land-q.png" style="left:0px; top:0px; color:#5F70BC; visibility:hidden;" /><img id="g15" src="rod1land-q.png" style="left:0px; top:0px; color:#8C8FA8; visibility:hidden;" /></div>
+  <div style="left:97px; top:228px; width:272px; height:192px;"><img id="kl" src="rod1kerb-q.png" style="left:0px; top:0px; color:#FFFFFF;" /><img id="kd" src="rod1red-q.png" style="left:0px; top:0px; color:#F03A3A;" /></div>
+  <div id="car" style="left:145px; top:268px; width:176px; height:136px;">
+    <div style="left:8px; top:64px; width:160px; height:36px;"><img src="rod1car-q.png" style="left:-160px; top:-140px; color:#EE2F3C;" /></div>
+    <div style="left:8px; top:52px; width:160px; height:56px;"><img src="rod1car-q.png" style="left:-136px; top:-84px; color:#9C1830;" /></div>
+    <div style="left:8px; top:36px; width:160px; height:56px;"><img src="rod1car-q.png" style="left:0px; top:-140px; color:#FF8A80;" /></div>
+    <div style="left:4px; top:28px; width:168px; height:84px;"><img src="rod1car-q.png" style="left:-136px; top:0px; color:#A8B0C4;" /></div>
+    <div style="left:4px; top:112px; width:84px; height:20px;"><img src="rod1car-q.png" style="left:-160px; top:-176px; color:#50546A;" /></div>
+    <div style="left:88px; top:112px; width:84px; height:20px;"><img src="rod1car-q.png" style="left:-244px; top:-176px; color:#50546A;" /></div>
+    <div style="left:12px; top:80px; width:24px; height:16px;"><img src="rod1car-q.png" style="left:-328px; top:-188px; color:#FFC24A;" /></div>
+    <div style="left:140px; top:80px; width:24px; height:16px;"><img src="rod1car-q.png" style="left:-352px; top:-188px; color:#FFC24A;" /></div>
+    <div style="left:40px; top:24px; width:96px; height:80px;"><img src="rod1car-q.png" style="left:-304px; top:0px; color:#FFF6DC;" /></div>
+    <div style="left:40px; top:4px; width:32px; height:56px;"><img src="rod1car-q.png" style="left:-304px; top:-80px; color:#F0A848;" /></div>
+    <div style="left:28px; top:12px; width:56px; height:12px;"><img src="rod1car-q.png" style="left:-128px; top:-196px; color:#9A5426;" /></div>
+    <div style="left:104px; top:24px; width:32px; height:16px;"><img src="rod1car-q.png" style="left:-328px; top:-172px; color:#8A5236;" /></div>
+    <div style="left:104px; top:40px; width:64px; height:12px;"><img src="rod1car-q.png" style="left:0px; top:-196px; color:#28D0C0;" /></div>
+    <div style="left:104px; top:8px; width:32px; height:16px;"><img src="rod1car-q.png" style="left:-360px; top:-172px; color:#3C78E8;" /></div>
+    <div style="left:20px; top:16px; width:136px; height:116px;"><img src="rod1car-q.png" style="left:0px; top:0px; color:#010101;" /></div>
+    <div style="left:52px; top:40px; width:8px; height:4px;"><img id="q00" src="rod1car-q.png" style="left:-392px; top:-156px; color:#FF8A80;" /></div>
+    <div style="left:24px; top:8px; width:64px; height:28px;"><img id="q01" src="rod1car-q.png" style="left:-336px; top:-80px; color:#9A5426;" /></div>
+    <div style="left:136px; top:36px; width:32px; height:12px;"><img id="q02" src="rod1car-q.png" style="left:-184px; top:-196px; color:#28D0C0;" /></div>
+    <div style="left:76px; top:28px; width:68px; height:20px;"><img id="q10" src="rod1car-q.png" style="left:-328px; top:-136px; color:#A8B0C4; visibility:hidden;" /></div>
+    <div style="left:52px; top:40px; width:8px; height:4px;"><img id="q11" src="rod1car-q.png" style="left:-392px; top:-160px; color:#FFF6DC; visibility:hidden;" /></div>
+    <div style="left:24px; top:8px; width:64px; height:12px;"><img id="q12" src="rod1car-q.png" style="left:-64px; top:-196px; color:#9A5426; visibility:hidden;" /></div>
+    <div style="left:136px; top:36px; width:32px; height:12px;"><img id="q13" src="rod1car-q.png" style="left:-216px; top:-196px; color:#28D0C0; visibility:hidden;" /></div>
+    <div style="left:80px; top:32px; width:60px; height:16px;"><img id="q14" src="rod1car-q.png" style="left:-328px; top:-156px; color:#010101; visibility:hidden;" /></div>
+    <div style="left:48px; top:80px; width:84px; height:20px;">
+      <div id="pbox" style="left:0px; top:0px; width:80px; height:20px;">
+        <div style="left:0px; top:0px; width:16px; height:20px;"><img id="p0" src="rod1num-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+        <div style="left:16px; top:0px; width:16px; height:20px;"><img id="p1" src="rod1num-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+        <div style="left:32px; top:0px; width:16px; height:20px;"><img id="p2" src="rod1num-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+        <div style="left:48px; top:0px; width:16px; height:20px;"><img id="p3" src="rod1num-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+        <div style="left:64px; top:0px; width:16px; height:20px;"><img id="p4" src="rod1num-q.png" style="left:0px; top:0px; color:#010101; visibility:hidden;" /></div>
+      </div>
+    </div>
+  </div>
+  <div id="dbox" style="left:161px; top:18px; width:144px; height:28px;">
+    <div style="left:0px; top:0px; width:24px; height:28px;"><img id="d0" src="rod1txt-q.png" style="left:0px; top:0px; color:#FFC24A; visibility:hidden;" /></div>
+    <div style="left:24px; top:0px; width:24px; height:28px;"><img id="d1" src="rod1txt-q.png" style="left:0px; top:0px; color:#FFC24A; visibility:hidden;" /></div>
+    <div style="left:48px; top:0px; width:24px; height:28px;"><img id="d2" src="rod1txt-q.png" style="left:0px; top:0px; color:#FFC24A; visibility:hidden;" /></div>
+    <div style="left:72px; top:0px; width:24px; height:28px;"><img id="d3" src="rod1txt-q.png" style="left:0px; top:0px; color:#FFC24A; visibility:hidden;" /></div>
+    <div style="left:96px; top:0px; width:24px; height:28px;"><img id="d4" src="rod1txt-q.png" style="left:0px; top:0px; color:#FFC24A; visibility:hidden;" /></div>
+    <div style="left:120px; top:0px; width:24px; height:28px;"><img id="d5" src="rod1txt-q.png" style="left:0px; top:0px; color:#FFC24A; visibility:hidden;" /></div>
+  </div>
+  <div id="time" style="left:127px; top:62px; width:212px; height:64px;">
+    <div style="left:0px; top:0px; width:44px; height:64px;"><img id="nH" src="rod1big-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /><img id="nHs" src="rod1bigs-q.png" style="left:0px; top:0px; color:#FFB03A; visibility:hidden;" /></div>
+    <div style="left:48px; top:0px; width:44px; height:64px;"><img id="nh" src="rod1big-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /><img id="nhs" src="rod1bigs-q.png" style="left:0px; top:0px; color:#FFB03A; visibility:hidden;" /></div>
+    <div style="left:120px; top:0px; width:44px; height:64px;"><img id="nM" src="rod1big-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /><img id="nMs" src="rod1bigs-q.png" style="left:0px; top:0px; color:#FFB03A; visibility:hidden;" /></div>
+    <div style="left:168px; top:0px; width:44px; height:64px;"><img id="nm" src="rod1big-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /><img id="nms" src="rod1bigs-q.png" style="left:0px; top:0px; color:#FFB03A; visibility:hidden;" /></div>
+    <div style="left:100px; top:0px; width:12px; height:64px;"><img src="rod1big-q.png" style="left:-440px; top:0px; color:#FFFFFF;" /><img src="rod1bigs-q.png" style="left:-440px; top:0px; color:#FFB03A;" /></div>
+  </div>
+  <div style="left:60px; top:60px; width:346px; height:346px;" onTap="tour();"></div>
+
+  <:statusIcons style="#positionStyle{top:406px;left:218px;}" />
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>
