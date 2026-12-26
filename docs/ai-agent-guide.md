@@ -15,7 +15,8 @@ real watch. Read [crashes-and-pitfalls.md](crashes-and-pitfalls.md) for the deta
    proven on the watch.
 3. Give the new face its own `watchface.id` (`zw` + 6 characters) and its own app id. Never reuse the id of
    a face already on the watch.
-4. Use git: commit each working step, so a broken deploy is one command away from a working one.
+4. Give it a `mockup/tags.json`, with tags from [tags.md](tags.md).
+5. Use git: commit each working step, so a broken deploy is one command away from a working one.
 
 ## Hard rules
 
