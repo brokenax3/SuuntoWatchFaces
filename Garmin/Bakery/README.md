@@ -50,8 +50,8 @@ lit for more than 2 minutes.
 
 ## Building
 
-You need Garmin's [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) and Java. In the SDK Manager, download an
-SDK, make it the current one, and download the **vívoactive 5** under Devices. Then, in a terminal (Git Bash on Windows):
+You need Garmin's [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) and Java. The SDK Manager asks you
+to accept Garmin's agreement and to sign in with a Garmin account. In it, download an SDK, make it the current one, and download the **vívoactive 5** under Devices. Then, in a terminal (Git Bash on Windows):
 
 ```
 cd Garmin/Bakery
