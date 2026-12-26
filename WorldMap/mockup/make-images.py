@@ -28,7 +28,7 @@ from pixels import P
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 MAP = open(os.path.join(HERE, 'map.txt')).read().split()
-TAG = 'wm1'
+TAG = 'wm3'
 STEP, DOT = 6, 3                                        # px (and degrees) to a map dot, and the dot's size
 MW, MH, NORTH = 360, STEP * len(MAP), 81                # the map's size in px = degrees, and its north edge
 GAP, LINE, SPOT = 11, 2, 10                             # crosshair: half its gap, line width, the dot
@@ -81,7 +81,7 @@ def main():
         for x, y in px.digit(str(n)) if n < 10 else colon if n == 11 else ():
             big.box(n * BW + PITCH * x, PITCH * y, BIG, BIG)
         # single strokes, a dot in from the edge, so they sit in the middle of the full ones
-        for x, y in px.digit(str(n), DW - 2, DH - 2, 1) if n < 10 else ((0, 2), (0, 8)) if n == 11 else ():
+        for x, y in px.slim(str(n), DW - 2, DH - 2) if n < 10 else ((0, 2), (0, 8)) if n == 11 else ():
             aod.box(n * BW + PITCH * (x + 1) + 1, PITCH * (y + 1) + 1, SMALL, SMALL)
     big.save('big-q.png')
     aod.save('aod-q.png')
