@@ -5,19 +5,26 @@ Each has its own folder and its own id, so none replaces another. A sync with th
 
 *The pictures are mock-ups from each built face in a simulated watch, not photos.*
 
-The second round, of 26 Dec 2026 (Malaysian time), with Out loud kept from the first:
+The five to keep, as of 26 Dec 2026:
 
 | Face | Id | The idea |
 | --- | --- | --- |
 | **Road trip** | `zwroad01` | A drive with the dog. Every 2,000 steps lead to a new place: city, farm, desert, coast, mountains and, from 10,000, the moon. Each is drawn by day (8 to 17), at dawn and dusk, and by night (20 to 5). The steps are the number plate. A tap drives past all six places |
 | **Planets** | `zwplan01` | In 4 px squares like Road trip: the eight planets where they really are today, seen from above the sun's north pole, with the moon on its side of the earth and the time in the sun. A flare lights up for every 500 steps. A tap plays the past year |
-| **Ribbon** | `zwribn01` | Digits folded from two striped ribbons, warm for the hours and cool for the minutes |
-| **Rose window** | `zwrose01` | Stained glass with a petal for every hour, noon at the top, in the colours of the day's light. The hour's petal is lit, and a flower opens for every 1,000 steps, up to 12 |
+| **Quest** | `zwqust01` | A hero with a new monster to face for every 1,000 steps, from a blob to the dragon at 10,000, and the treasure at 11,000. The hearts are the watch's battery, the bar is the way to the next level. A tap shows all twelve |
+| **Noodle bar** | `zwnood01` | The time is the neon sign of a stall. The guests change by the hour, the cook naps from 2 to 5, and a lantern lights up for every 1,000 steps. A tap lets a day pass |
 | **Out loud** | `zwword01` | The time as you would say it: see below |
 
 ![Road trip](RoadTrip/mockup/sample.png)
 ![The six places](RoadTrip/mockup/places.png)
 ![Planets](Planets/mockup/sample.png)
+![Quest](Quest/mockup/sample.png)
+![The twelve monsters](Quest/mockup/monsters.png)
+![Noodle bar](NoodleBar/mockup/sample.png)
+
+Passed over: **Ribbon** (`zwribn01`, digits folded from striped ribbons) and **Rose window** (`zwrose01`, stained glass with a petal for
+every hour), and Dandelion, Two wheels, Threadwork and Munch below.
+
 ![Ribbon](Ribbon/mockup/sample.png)
 ![Rose window](RoseWindow/mockup/sample.png)
 
@@ -51,6 +58,8 @@ The background is pure black. Highest values from `kit/check.js`, at 12,000 step
 | --- | --- | --- | --- |
 | Road trip | 16.4 % on the moon at 12,000 steps, about 23 % in the mountains by day | 0.89 % | 65 and 2.2 % |
 | Planets | 10.0 % | 0.56 % | 40 and 1.7 % |
+| Quest | 13.6 % at the mountain, about 18 % in the fields by day | 0.89 % | 56 and 1.9 % |
+| Noodle bar | 19.9 % | 0.66 % | 67 and 2.4 % |
 | Ribbon | 16.0 % | 0.53 % | 40 and 2.2 % |
 | Rose window | 13.4 % | 0.59 % | 63 and 2.7 % |
 | Dandelion | 5.7 % | 0.53 % | 17 and 2.9 % |
@@ -71,6 +80,7 @@ repository (or its path in `FACE_COMPILER`).
 | --- | --- |
 | `ink.py` | The pen: lettering and lines as strokes that can be bent, with the four levels of `alpha2bit` |
 | `kit.py`, `common.js`, `asleep.js`, `main.js` | Images, windows and screens, and the script that all faces here share |
+| `pixel.py` | Pixel art: sprites written as letters, 4 px lettering, colour pictures without a repeated row |
 | `styles.js` | Runs a face once, so that the picker shows it at 10:09 |
 | `build.sh <editor>/extension <face folder>` | Builds the `.wfa` with Suunto's own converter |
 | `check.js <face folder> ...` | Reads the built face at every minute of a day, 24- and 12-hour, awake and always-on, and on every date of a year, and compares it with what it should say. Also: no image name shared with another face |

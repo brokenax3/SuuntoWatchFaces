@@ -48,6 +48,13 @@ for (const folder of process.argv.slice(2)) {
   const read = (s, mode, ids) => ids.map((id) => (seen(s, id) ? String(-parseInt(style(s, id).left, 10) / wide(mode, id)) : ' ')).join('');
   const chars = /makeCells\('([^']*)'\)/.exec(html[0])[1];
   const text = (s, mode, pre, n) => { let t = ''; for (let i = 0; i < n; i++) t += seen(s, pre + i) ? chars[-parseInt(style(s, pre + i).left, 10) / wide(mode, pre + i)] : ' '; return t.trim(); };
+  const digits = [...'HhMm'].map((d) => (name === 'Quest' ? 't' : 'n') + d);
+  // sprites are hidden by moving them away
+  const here = (s, id, n) => Array.from({ length: n }, (_, i) => i).filter((i) => parseInt(style(s, id + i).left, 10) > -200);
+  const MONSTERS = 'BLOB SNAIL FUNGUS BEE BAT BONES CHEST GHOST OGRE TITAN DRAGON TREASURE'.split(' '), GUESTS = 'fox rabbit frog penguin owl panda'.split(' ');
+  // the guests from the left, written apart from the face's own table
+  const SEATED = ('owl/owl/owl///rabbit/rabbit frog/rabbit fox frog/penguin frog/panda/fox/frog panda/fox rabbit penguin/panda frog rabbit/penguin/owl/rabbit fox/' +
+    'frog panda/fox panda rabbit/penguin frog panda/owl fox penguin/owl panda/fox owl/owl penguin').split('/');
   const words = name === 'OutLoud' && { r1: [], r2: [], r3: [] };
   if (words) {
     const src = fs.readFileSync(path.join(folder, 'face.py'), 'utf8');
@@ -73,7 +80,7 @@ for (const folder of process.argv.slice(2)) {
         if (words && !mode) {
           ok(spoken(s).join() === said(h, m).join(), `${when}: says ${spoken(s)}`);
           ok(text(s, 0, 't', 5) === `${hh.trim()}:${want.slice(2)}`, `${when}: the small time reads ${text(s, 0, 't', 5)}`);
-        } else ok(read(s, mode, mode ? ['aH', 'ah', 'aM', 'am'] : ['nH', 'nh', 'nM', 'nm']) === want, `${when}: reads ${read(s, mode, mode ? ['aH', 'ah', 'aM', 'am'] : ['nH', 'nh', 'nM', 'nm'])}`);
+        } else ok(read(s, mode, mode ? ['aH', 'ah', 'aM', 'am'] : digits) === want, `${when}: reads ${read(s, mode, mode ? ['aH', 'ah', 'aM', 'am'] : digits)}`);
         const count = (pre, to) => { let c = 0; for (let i = 0; i < to; i++) c += seen(s, pre + i); return c; };
         if (name === 'Dandelion' && !mode) ok(count('s', 60) === 60 - m, `${when}: ${count('s', 60)} seeds`);
         if (name === 'Threadwork' && !mode) for (let f = 1; f < 13; f++) ok(count(`f${f}x`, 9) === (f === (h % 12 || 12) ? 9 : 0), `${when}: ${count(`f${f}x`, 9)} pieces of flower ${f}`);
@@ -88,6 +95,17 @@ for (const folder of process.argv.slice(2)) {
           }
           ok(style(s, 'v0').top === `${-84 * l}px` || (!l && /^-?0px$/.test(style(s, 'v0').top)), `${when}: light ${style(s, 'v0').top}, not ${l}`);
           ok(seen(s, 'q00') && !seen(s, 'q10'), `${when}: the dog has two faces`);
+        }
+        if ((name === 'Quest' || name === 'NoodleBar') && !mode) {
+          const l = h < 5 || h >= 20 ? 2 : h < 8 || h >= 17 ? 1 : 0, views = name === 'Quest' ? 5 : 3;
+          for (let q = 0; q < views; q++) ok(seen(s, 'v' + q) === (q === l), `${when}: view ${q}`);
+          if (name === 'Quest') ok(here(s, 'e', 12).join() === '0' && here(s, 'xf', 5).length === 4 && here(s, 'xh', 5).length === 0, `${when}: monsters ${here(s, 'e', 12)}, hearts ${here(s, 'xf', 5)}`);
+          else {
+            const at = here(s, 'g', 6).sort((a, b) => parseInt(style(s, 'g' + a).left, 10) - parseInt(style(s, 'g' + b).left, 10)).map((q) => GUESTS[q]).join(' ');
+            ok(at === SEATED[h], `${when}: guests ${at}`);
+            for (const d of 'HhMm') ok(style(s, `n${d}s`).left === style(s, `n${d}`).left && seen(s, `n${d}s`) === seen(s, `n${d}`), `${when}: the halves of ${d} differ`);
+            ok(here(s, 'm', 3).length === (h > 1 && h < 5 ? 0 : 1), `${when}: steam`);
+          }
         }
         if (name === 'TwoWheels' && !mode) for (const [i, d] of [[0, 2], [1, 1], [2, -1], [3, -2]]) {
           const two = (side) => read(s, 0, []) + [0, 1].map((j) => (seen(s, `n${side}${i}${j}`) ? String(((-parseInt(style(s, `n${side}${i}${j}`).left, 10) - base[side + i]) / 40)) : ' ')).join('');
@@ -114,6 +132,14 @@ for (const folder of process.argv.slice(2)) {
       ok(seen(s, 'v' + Math.min(5, Math.floor(steps / 2000))), `${steps} steps: another place`);
     } else ok(text(s, 0, 'p', 6) === Math.min(steps, 99999).toLocaleString('en-US'), `${steps} steps: reads ${text(s, 0, 'p', 6)}`);
     if (name === 'Dandelion') { let c = 0; for (let i = 0; i < 10; i++) c += seen(s, 'gp' + i); ok(c === Math.min(10, Math.floor(steps / 1000)), `${steps} steps: ${c} flowers`); }
+    if (name === 'NoodleBar') ok(here(s, 's', 10).length === Math.min(10, Math.floor(steps / 1000)), `${steps} steps: ${here(s, 's', 10).length} lanterns`);
+    if (name === 'Quest') {
+      const k = Math.min(11, Math.floor(steps / 1000)), all = Math.min(steps, 99999), left = parseInt(style(s, 'xp').left, 10);
+      ok(here(s, 'e', 12).join() === String(k) && text(s, 0, 'n', 8) === MONSTERS[k], `${steps} steps: ${text(s, 0, 'n', 8)}, sprites ${here(s, 'e', 12)}`);
+      ok(text(s, 0, 'l', 5) === `LV ${Math.min(99, Math.floor(all / 1000) + 1)}`, `${steps} steps: ${text(s, 0, 'l', 5)}`);
+      ok(seen(s, 'v' + (k > 7 ? 4 : k > 3 ? 3 : 0)), `${steps} steps: another place`);
+      ok(left === 4 * Math.floor((all % 1000) / 20) - 200, `${steps} steps: the bar is at ${left}`);
+    }
     if (name === 'RoseWindow') { let c = 0; for (let i = 0; i < 12; i++) c += seen(s, `s${i}l`) && seen(s, `s${i}r`); ok(c === Math.min(12, Math.floor(steps / 1000)), `${steps} steps: ${c} flowers`); }
     if (name === 'Planets') {
       let c = 0;

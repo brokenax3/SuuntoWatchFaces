@@ -193,7 +193,8 @@ class Face:
             "\n    // time first, so that a failing request can't blank it\n"
             "    $.get('/Dev/Time/LocalTime/Min', onTime);\n    $.subscribe('/Dev/Time/LocalTime/Min', onTime);\n"
             "    if (STEPS < 0) onSteps(0);\n"
-            "    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);\n    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);\n"
+            "    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);\n    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);\n" +
+            ''.join("    $.get('%s', %s);\n    $.subscribe('%s', %s);\n" % (p, g, p, g) for p, g in getattr(self, 'asks', ())) +
             '  "\n  onDeactivate="\n    animEnd();\n' + self.fill(self.off) + '\n  ">\n\n  <import src="#c-helper" />\n\n' +
             '\n'.join(w.html() for w in self.awake) +
             '\n\n  <:statusIcons style="#positionStyle{top:%dpx;left:%dpx;}" />\n' % getattr(self, 'icons', (6, 218)) +
