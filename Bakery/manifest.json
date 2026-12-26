@@ -1,0 +1,93 @@
+{
+  "name": "{{dial_name}}",
+  "version": "1.0",
+  "author": "Me",
+  "description": "{{dial_description}}",
+  "type": "watchface",
+  "usage": "watchface",
+  "watchface": {
+    "id": "zwbake01",
+    "buildTarget": [
+      {
+        "variant": "Porvoo",
+        "isDefault": false
+      },
+      {
+        "variant": "Tianjin",
+        "isDefault": false
+      },
+      {
+        "variant": "Ulsan",
+        "isDefault": true
+      },
+      {
+        "variant": "Wismar",
+        "isDefault": false
+      }
+    ]
+  },
+  "modificationTime": 1798217000,
+  "template": [
+    {
+      "name": "wf.html",
+      "displays": [
+        "q"
+      ]
+    },
+    {
+      "name": "wf-lowp-q.html",
+      "displays": [
+        "q"
+      ]
+    },
+    {
+      "name": "wf-preview-q.html",
+      "displays": [
+        "q"
+      ]
+    }
+  ],
+  "image": [
+    {
+      "name": "bak1rm0-q.png",
+      "type": "c64"
+    },
+    {
+      "name": "bak1rm1-q.png",
+      "type": "c64"
+    },
+    {
+      "name": "bak1rm2-q.png",
+      "type": "c64"
+    },
+    {
+      "name": "bak1cast-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "bak1num-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "bak1nums-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "bak1txt-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "bak1aod-q.png",
+      "type": "alpha2bit"
+    },
+    {
+      "name": "bak1edge-q.png",
+      "type": "alpha2bit"
+    }
+  ],
+  "complications": [],
+  "capabilityRequirements": [
+    "feat_zappwf_v5"
+  ],
+  "defaultTheme": "orange"
+}
