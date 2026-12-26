@@ -21,17 +21,17 @@
     { "name": "wf-preview-q.html", "displays": ["q"] }
   ],
   "image": [
-    { "name": "wm1map-q.png", "type": "alpha2bit" },
-    { "name": "wm1hor-q.png", "type": "alpha2bit" },
-    { "name": "wm1ver-q.png", "type": "alpha2bit" },
-    { "name": "wm1spot-q.png", "type": "alpha2bit" },
-    { "name": "wm1big-q.png", "type": "alpha2bit" },
-    { "name": "wm1aod-q.png", "type": "alpha2bit" },
-    { "name": "wm1bar-q.png", "type": "alpha2bit" },
-    { "name": "wm1txt-q.png", "type": "alpha2bit" },
-    { "name": "wm1ico-q.png", "type": "alpha2bit" },
-    { "name": "wm1wx-q.png", "type": "alpha2bit" },
-    { "name": "wm1moon-q.png", "type": "alpha2bit" }
+    { "name": "wm3map-q.png", "type": "alpha2bit" },
+    { "name": "wm3hor-q.png", "type": "alpha2bit" },
+    { "name": "wm3ver-q.png", "type": "alpha2bit" },
+    { "name": "wm3spot-q.png", "type": "alpha2bit" },
+    { "name": "wm3big-q.png", "type": "alpha2bit" },
+    { "name": "wm3aod-q.png", "type": "alpha2bit" },
+    { "name": "wm3bar-q.png", "type": "alpha2bit" },
+    { "name": "wm3txt-q.png", "type": "alpha2bit" },
+    { "name": "wm3ico-q.png", "type": "alpha2bit" },
+    { "name": "wm3wx-q.png", "type": "alpha2bit" },
+    { "name": "wm3moon-q.png", "type": "alpha2bit" }
   ],
   "complications": [],
   "capabilityRequirements": ["feat_zappwf_v5"],

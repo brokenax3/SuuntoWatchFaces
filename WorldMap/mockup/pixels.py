@@ -87,6 +87,14 @@ def digit(ch, w=11, h=13, t=3):
     return p
 
 
+def slim(ch, w=9, h=11):
+    """the always-on digit: single rows of dots. The 1 has the flag and the wide foot of the big one"""
+    if ch != '1':
+        return digit(ch, w, h, 1)
+    m = w // 2
+    return {(m, y) for y in range(h)} | {(m - 1, 1), (m - 2, 2)} | {(x, h - 1) for x in range(1, w - 1)}
+
+
 def moon(size, k, n=16):
     """rows of 0..3 (alpha2bit levels) of the moon in phase k of n: 0 new, n / 4 first quarter (right side lit), n / 2 full"""
     r, rows, sub = size / 2, [], 5
