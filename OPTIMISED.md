@@ -50,7 +50,7 @@ already rely on the same thing, so it isn't expected, but an early Dot Matrix bu
   ones. `dot-q.png` has its stars in the corners of its cells.
 - **Deep dive:** each creature has a window of its own size, and the scale is drawn in pieces, lit or dim, not both.
 - **World map:** the map is 49 small windows, one for each stretch of land in a row of dots, instead of one large one, so the
-  black sea and the gaps between the rows aren't drawn. Its image names differ from the ones on `main` (`wm2`, not `wm1`),
+  black sea and the gaps between the rows aren't drawn. Its image names differ from the ones on `main` (`wm4`, not `wm3`),
   because the images in the built file do too.
 - **Dot Matrix:** blank digits and empty bars are hidden, and the placeholders are set on the first wake only.
 - **Pip-Boy, Binary:** blank letters are hidden instead of drawn.
