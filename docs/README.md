@@ -8,6 +8,7 @@ display id `q`). Everything in them was confirmed on a real watch while building
 | [enabling-watch-faces.md](enabling-watch-faces.md) | Setting up a machine, or after the SuuntoPlus Editor updates. Covers the editor change and the project files needed before a face shows up at all. |
 | [crashes-and-pitfalls.md](crashes-and-pitfalls.md) | A face crashes the watch, shows a blank screen, shows garbled characters, or feels laggy. |
 | [ai-agent-guide.md](ai-agent-guide.md) | Before asking an AI agent to create or change a watch face. Give the agent this file first. |
+| [tags.md](tags.md) | Adding a face. Covers the tags a face can have and where they go. |
 
 `DotMatrix/README.md` documents that face in detail: its layout, images and data paths.
 `DotMatrix/` is also the best starting point for a new face, because every technique in it has been
