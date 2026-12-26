@@ -36,7 +36,7 @@ Nothing about the place is stored in the face or in this folder.
 | `wf.html`, `wf-lowp-q.html`, `wf-preview-q.html` | The three views, written by `mockup/build-wf.py`: don't edit them |
 | `en.json` | Name and description |
 | `zwwmap01-q-en.wfa` | The built face, ready to send to the watch |
-| `wm2*-q.png` | The images, listed at the top of `mockup/make-images.py`. Their names start with a tag of this face's own, because the watch can show another face's image of the same name; take the next number when an image changes |
+| `wm4*-q.png` | The images, listed at the top of `mockup/make-images.py`. Their names start with a tag of this face's own, because the watch can show another face's image of the same name; take the next number when an image changes |
 | `mockup/map.txt` | The map as text, 6° to a dot. Add or remove land here |
 | `mockup/make-map.py` | Writes `map.txt` from Natural Earth's outlines, only needed for another size |
 | `mockup/pixels.py` | The line font, icons, time digits and moon |
