@@ -1,0 +1,337 @@
+<!-- WATCH FACE : SANDWICH
+     Written by face.py: change that, not this file. -->
+<uiView id="wf" class="t-base css-cc" style="performance:high;postpone-rendering:true;"
+  onLoad="
+    // ---------- shared by the five faces (kit/common.js) ----------
+    var DAYS = { Mon: 'MON', Tue: 'TUE', Wed: 'WED', Thu: 'THU', Fri: 'FRI', Sat: 'SAT', Sun: 'SUN' };
+    var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    var H24 = {SETTING_TIME_24H};
+    var ST = {};
+    function sty(id, prop, val) {
+      var k = id + ' ' + prop;
+      if (ST[k] == val) return;
+      ST[k] = val;
+      setStyle(id, prop, val);
+    }
+    function show(id, on) { sty(id, 'visibility', on ? 'VISIBLE' : 'HIDDEN'); }
+    function put(id, x, y) {
+      sty(id, 'left', Math.round(x) + 'px');
+      sty(id, 'top', Math.round(y) + 'px');
+    }
+    // cell n of a strip of cells w wide; -1 for none
+    function cell(id, w, n) {
+      if (n >= 0) sty(id, 'left', (-w * n) + 'px');
+      show(id, n >= 0);
+    }
+    // text s in windows pre0 .. pre(n-1), centred on mid by sliding the line's box
+    var CELL = {};
+    function makeCells(all) {
+      var i;
+      for (i = 0; i < all.length; i++) CELL[all.substr(i, 1)] = i;
+    }
+    makeCells('0123456789,ADEFHIMNORSTUW');
+    function txt(pre, n, s, mid) {
+      var i, c;
+      for (i = 0; i < n; i++) {
+        c = i < s.length ? CELL[s.substr(i, 1)] : null;
+        cell('#' + pre + i, 20, c == null ? -1 : c);
+      }
+      sty('#' + pre + 'box', 'left', Math.round(mid - s.length * 20 / 2) + 'px');
+    }
+    function thousands(n) {
+      var s = '' + n;
+      return n > 999 ? s.substr(0, s.length - 3) + ',' + s.substr(s.length - 3) : s;
+    }
+    // ---------- a short animation: frame(0) .. frame(n), the last one being the face at rest ----------
+    var animT = null, animF = 0, animN = 0, animMs = 0;
+    function animStop() {
+      if (animT != null) clearTimeout(animT);
+      animT = null;
+    }
+    function animEnd() {
+      animStop();
+      animF = animN;
+      frame(animF);
+    }
+    function animTick() {
+      animT = null;
+      animF = animF + 1;
+      frame(animF);
+      if (animF < animN) animT = setTimeout(animTick, animMs);
+    }
+    function animGo(n, ms) {
+      animN = n;
+      animMs = ms;
+      if (typeof setTimeout != 'function' || typeof clearTimeout != 'function') { animF = n; frame(n); return; }
+      animStop();
+      animF = 0;
+      frame(0);
+      animT = setTimeout(animTick, ms);
+    }
+    // ---------- readings ----------
+    // H 0 to 23, M; HD, hd, MD, md the digits to show, HD -1 when there is none (9:41 in 12-hour time)
+    var H = -1, M = -1, HD = -1, hd = 0, MD = 0, md = 0, dateKey = '', DAY = '', DD = '', MON = '';
+    function onTime(t) {
+      var s, h, w;
+      if (!t) return;
+      s = formatValue(t, 'time HHmm');
+      h = +s.substr(0, 2);
+      M = +s.substr(2, 2);
+      H = h;
+      if (!H24) h = (h % 12) || 12;
+      HD = Math.floor(h / 10);
+      if (HD == 0 && !H24) HD = -1;
+      hd = h % 10;
+      MD = Math.floor(M / 10);
+      md = M % 10;
+      w = formatValue(t, 'time ddd');
+      DD = '' + +formatValue(t, 'time dd');
+      DAY = DAYS[w] || '';
+      MON = MONTHS[+formatValue(t, 'time MM') - 1];
+      setTime();
+      if (dateKey != DAY + DD + MON) {
+        dateKey = DAY + DD + MON;
+        setDate();
+      }
+    }
+    var STEPS = -1;
+    function onSteps(v) {
+      var n = Math.floor(+((v && v.value != null) ? v.value : v));
+      if (!(n > 0)) n = 0;
+      if (n > 99999) n = 99999;
+      if (n == STEPS) return;
+      STEPS = n;
+      setSteps();
+    }
+    // ---------- this face ----------
+
+    var FY = [321, 305, 293, 281, 265, 249, 237, 225, 209, 193], BY = [309, 293, 281, 269, 253, 237, 225, 213, 197, 181, 169];
+    var making = 0, tapped = 0, woke = 1;
+    function far(id, x, on) { sty(id, 'left', (on ? x : x - 600) + 'px'); }
+    function frame(n) {
+      // a filling for every 1,000 steps: they drop in one after another, then the top half comes down
+      var i, up, all = STEPS > 0 ? Math.min(10, Math.floor(STEPS / 1000)) : 0, on = all, end = n >= animN, drop = 0, nap, pose = 0;
+      if (end) { making = 0; tapped = 0; }
+      if (making) {
+        on = Math.min(all, Math.floor(n / 2));
+        drop = on < all || n < 2 * all + 1 ? 24 : n < 2 * all + 2 ? 8 : 0;
+      }
+      for (i = 0; i < 10; i++) {
+        up = making && i == on && i < all && n % 2 ? 16 : 0;
+        far('#s' + i, 121, i < on || up > 0);
+        sty('#s' + i, 'top', (FY[i] - up) + 'px');
+      }
+      sty('#bun', 'top', (BY[on] - drop) + 'px');
+      far('#olive', 229, all > 9 && on > 9);
+      sty('#olive', 'top', (137 - drop) + 'px');
+      // the mouse sleeps from 22 to 6, unless a tap wakes it
+      nap = !tapped && (H > 21 || H < 6);
+      if (nap) pose = 3;
+      else if (!end) pose = making ? (Math.floor(n / 3) % 2 ? 2 : 0) : n % 8 > 3 && n % 8 < 6 ? 1 : 0;
+      for (i = 0; i < 4; i++) far('#k' + i, i > 2 ? 57 : 65, i == pose);
+      sty('#k2', 'top', (317 - (pose == 2 ? 4 : 0)) + 'px');
+      far('#zzz', 69, nap);
+      sty('#zzz', 'top', (301 - (nap && !end && n % 8 > 3 ? 4 : 0)) + 'px');
+      far('#heart', 77, !nap && making && all > 9 && n > 21);
+    }
+    function again() {
+      making = 1;
+      tapped = 1;
+      animGo(30, 90);
+    }
+    function digit(id, n) {
+      cell(id, 44, n);
+      cell(id + 's', 44, n);
+    }
+    function setTime() {
+      digit('#nH', HD);
+      digit('#nh', hd);
+      digit('#nM', MD);
+      digit('#nm', md);
+      // 9:41 has one digit less: slide the time to keep it in the middle
+      sty('#time', 'left', (127 - (HD < 0 ? 24 : 0)) + 'px');
+      if (woke) {
+        making = 1;
+        tapped = 0;
+        animGo(30, 90);
+      } else if (animT == null) animGo(16, 90);
+      woke = 0;
+    }
+    function setDate() { txt('d', 6, DAY + ' ' + DD, 235); }
+    function setSteps() {
+      txt('p', 6, thousands(STEPS), 235);
+      if (animT == null) frame(animN);
+    }
+
+  "
+  onActivate="
+
+    // time first, so that a failing request can't blank it
+    $.get('/Dev/Time/LocalTime/Min', onTime);
+    $.subscribe('/Dev/Time/LocalTime/Min', onTime);
+    if (STEPS < 0) onSteps(0);
+    $.get('/Activity/ActivityMonitor/StepsCount', onSteps);
+    $.subscribe('/Activity/ActivityMonitor/StepsCount', onSteps);
+  "
+  onDeactivate="
+    animEnd();
+    woke = 1;
+    // nothing of the old time is left for the next wake
+    show('#nH', 0); show('#nh', 0); show('#nM', 0); show('#nm', 0);
+    show('#nHs', 0); show('#nhs', 0); show('#nMs', 0); show('#nms', 0);
+  ">
+
+  <import src="#c-helper" />
+
+  <div style="left:57px; top:369px; width:352px; height:12px;">
+    <div style="left:0px; top:0px; width:352px; height:4px;"><img src="snd1cast-q.png" style="left:0px; top:0px; color:#F4F6FF;" /></div>
+    <div style="left:12px; top:4px; width:328px; height:4px;"><img src="snd1cast-q.png" style="left:0px; top:-4px; color:#A4AED4;" /></div>
+    <div style="left:48px; top:8px; width:256px; height:4px;"><img src="snd1cast-q.png" style="left:0px; top:-8px; color:#6A74A0;" /></div>
+  </div>
+  <div style="left:121px; top:345px; width:240px; height:24px;">
+    <div style="left:12px; top:0px; width:216px; height:4px;"><img src="snd1cast-q.png" style="left:0px; top:-140px; color:#FFF0CC;" /></div>
+    <div style="left:4px; top:4px; width:232px; height:8px;"><img src="snd1cast-q.png" style="left:-240px; top:-12px; color:#FFE2AC;" /></div>
+    <div style="left:0px; top:12px; width:240px; height:4px;"><img src="snd1cast-q.png" style="left:0px; top:-48px; color:#D88E36;" /></div>
+    <div style="left:4px; top:16px; width:232px; height:4px;"><img src="snd1cast-q.png" style="left:-240px; top:-20px; color:#B4661F;" /></div>
+    <div style="left:8px; top:20px; width:224px; height:4px;"><img src="snd1cast-q.png" style="left:0px; top:-108px; color:#8A4618;" /></div>
+  </div>
+  <div id="s0" style="left:-479px; top:321px; width:240px; height:36px;">
+    <div style="left:8px; top:4px; width:224px; height:12px;"><img src="snd1cast-q.png" style="left:-224px; top:-68px; color:#A8F07C;" /></div>
+    <div style="left:8px; top:8px; width:224px; height:12px;"><img src="snd1cast-q.png" style="left:0px; top:-76px; color:#7EDC5C;" /></div>
+    <div style="left:8px; top:8px; width:224px; height:20px;"><img src="snd1cast-q.png" style="left:-240px; top:-28px; color:#3E9A3A;" /></div>
+    <div style="left:8px; top:16px; width:224px; height:8px;"><img src="snd1cast-q.png" style="left:-224px; top:-92px; color:#58BC48;" /></div>
+  </div>
+  <div id="s1" style="left:-479px; top:305px; width:240px; height:36px;">
+    <div style="left:12px; top:12px; width:216px; height:4px;"><img src="snd1cast-q.png" style="left:-216px; top:-144px; color:#FF7A5C;" /></div>
+    <div style="left:60px; top:12px; width:116px; height:12px;"><img src="snd1cast-q.png" style="left:0px; top:-208px; color:#8A2420;" /></div>
+    <div style="left:12px; top:16px; width:216px; height:4px;"><img src="snd1cast-q.png" style="left:0px; top:-148px; color:#EE4438;" /></div>
+    <div style="left:24px; top:16px; width:188px; height:4px;"><img src="snd1cast-q.png" style="left:0px; top:-192px; color:#FFD27A;" /></div>
+    <div style="left:12px; top:20px; width:216px; height:4px;"><img src="snd1cast-q.png" style="left:-216px; top:-148px; color:#B82A2A;" /></div>
+  </div>
+  <div id="s2" style="left:-479px; top:293px; width:240px; height:36px;">
+    <div style="left:8px; top:12px; width:224px; height:4px;"><img src="snd1cast-q.png" style="left:0px; top:-112px; color:#FFE468;" /></div>
+    <div style="left:8px; top:16px; width:224px; height:20px;"><img src="snd1cast-q.png" style="left:-240px; top:-48px; color:#FFC82E;" /></div>
+    <div style="left:8px; top:20px; width:224px; height:4px;"><img src="snd1cast-q.png" style="left:-224px; top:-112px; color:#E8A020;" /></div>
+  </div>
+  <div id="s3" style="left:-479px; top:281px; width:240px; height:36px;">
+    <div style="left:8px; top:8px; width:224px; height:12px;"><img src="snd1cast-q.png" style="left:-224px; top:-80px; color:#F088A0;" /></div>
+    <div style="left:8px; top:8px; width:220px; height:8px;"><img src="snd1cast-q.png" style="left:0px; top:-124px; color:#FFB0C0;" /></div>
+    <div style="left:28px; top:16px; width:204px; height:8px;"><img src="snd1cast-q.png" style="left:0px; top:-176px; color:#C85A6E;" /></div>
+    <div style="left:8px; top:20px; width:220px; height:4px;"><img src="snd1cast-q.png" style="left:-220px; top:-124px; color:#B84A60;" /></div>
+  </div>
+  <div id="s4" style="left:-479px; top:265px; width:240px; height:36px;">
+    <div style="left:16px; top:8px; width:208px; height:4px;"><img src="snd1cast-q.png" style="left:0px; top:-172px; color:#DCE0F0;" /></div>
+    <div style="left:92px; top:8px; width:56px; height:4px;"><img src="snd1cast-q.png" style="left:-116px; top:-208px; color:#FFE88A;" /></div>
+    <div style="left:16px; top:12px; width:208px; height:8px;"><img src="snd1cast-q.png" style="left:-212px; top:-160px; color:#FFFFFF;" /></div>
+    <div style="left:84px; top:12px; width:72px; height:4px;"><img src="snd1cast-q.png" style="left:-380px; top:-184px; color:#FFD24A;" /></div>
+    <div style="left:84px; top:16px; width:72px; height:4px;"><img src="snd1cast-q.png" style="left:-380px; top:-188px; color:#FFB82E;" /></div>
+    <div style="left:16px; top:20px; width:208px; height:4px;"><img src="snd1cast-q.png" style="left:-208px; top:-172px; color:#B8BED4;" /></div>
+    <div style="left:84px; top:20px; width:72px; height:4px;"><img src="snd1cast-q.png" style="left:-380px; top:-192px; color:#F09A1E;" /></div>
+  </div>
+  <div id="s5" style="left:-479px; top:249px; width:240px; height:36px;">
+    <div style="left:12px; top:12px; width:208px; height:8px;"><img src="snd1cast-q.png" style="left:0px; top:-164px; color:#B8E89A;" /></div>
+    <div style="left:20px; top:12px; width:192px; height:8px;"><img src="snd1cast-q.png" style="left:0px; top:-184px; color:#E4FAC8;" /></div>
+    <div style="left:12px; top:12px; width:212px; height:12px;"><img src="snd1cast-q.png" style="left:0px; top:-152px; color:#2E9A3E;" /></div>
+    <div style="left:48px; top:12px; width:180px; height:12px;"><img src="snd1cast-q.png" style="left:0px; top:-196px; color:#1E6A2E;" /></div>
+  </div>
+  <div id="s6" style="left:-479px; top:237px; width:240px; height:36px;">
+    <div style="left:12px; top:8px; width:216px; height:8px;"><img src="snd1cast-q.png" style="left:-220px; top:-128px; color:#C060C0;" /></div>
+    <div style="left:12px; top:12px; width:216px; height:8px;"><img src="snd1cast-q.png" style="left:0px; top:-132px; color:#F0C8F0;" /></div>
+    <div style="left:12px; top:16px; width:216px; height:8px;"><img src="snd1cast-q.png" style="left:-216px; top:-136px; color:#A848A8;" /></div>
+    <div style="left:24px; top:20px; width:204px; height:4px;"><img src="snd1cast-q.png" style="left:-204px; top:-176px; color:#7A2A7A;" /></div>
+  </div>
+  <div id="s7" style="left:-479px; top:225px; width:240px; height:36px;">
+    <div style="left:8px; top:8px; width:224px; height:12px;"><img src="snd1cast-q.png" style="left:0px; top:-88px; color:#FFF0A8;" /></div>
+    <div style="left:20px; top:12px; width:212px; height:8px;"><img src="snd1cast-q.png" style="left:-212px; top:-152px; color:#C8A040;" /></div>
+    <div style="left:8px; top:20px; width:224px; height:4px;"><img src="snd1cast-q.png" style="left:0px; top:-116px; color:#E8D078;" /></div>
+  </div>
+  <div id="s8" style="left:-479px; top:209px; width:240px; height:36px;">
+    <div style="left:8px; top:4px; width:224px; height:16px;"><img src="snd1cast-q.png" style="left:0px; top:-60px; color:#C8442E;" /></div>
+    <div style="left:8px; top:8px; width:224px; height:8px;"><img src="snd1cast-q.png" style="left:0px; top:-100px; color:#FFC8A0;" /></div>
+    <div style="left:8px; top:16px; width:224px; height:8px;"><img src="snd1cast-q.png" style="left:-224px; top:-100px; color:#8A2A1C;" /></div>
+  </div>
+  <div id="s9" style="left:-479px; top:193px; width:240px; height:36px;">
+    <div style="left:8px; top:12px; width:224px; height:4px;"><img src="snd1cast-q.png" style="left:-224px; top:-116px; color:#DCF08A;" /></div>
+    <div style="left:8px; top:16px; width:224px; height:4px;"><img src="snd1cast-q.png" style="left:0px; top:-120px; color:#B4D85A;" /></div>
+    <div style="left:8px; top:20px; width:224px; height:4px;"><img src="snd1cast-q.png" style="left:-224px; top:-120px; color:#5A8A2A;" /></div>
+  </div>
+  <div id="olive" style="left:-371px; top:137px; width:28px; height:32px;">
+    <div style="left:0px; top:0px; width:24px; height:16px;"><img src="snd1cast-q.png" style="left:-80px; top:-220px; color:#6A9A2E;" /></div>
+    <div style="left:4px; top:4px; width:4px; height:4px;"><img src="snd1cast-q.png" style="left:-316px; top:-232px; color:#B4D86A;" /></div>
+    <div style="left:16px; top:4px; width:12px; height:8px;"><img src="snd1cast-q.png" style="left:-104px; top:-220px; color:#EE4438;" /></div>
+    <div style="left:12px; top:16px; width:4px; height:16px;"><img src="snd1cast-q.png" style="left:-112px; top:-232px; color:#F0D0A0;" /></div>
+  </div>
+  <div id="bun" style="left:121px; top:309px; width:240px; height:36px;">
+    <div style="left:0px; top:0px; width:240px; height:36px;"><img src="snd1cast-q.png" style="left:0px; top:-12px; color:#FFE2AC;" /></div>
+    <div style="left:20px; top:4px; width:200px; height:4px;"><img src="snd1cast-q.png" style="left:-204px; top:-180px; color:#FCD288;" /></div>
+    <div style="left:24px; top:4px; width:188px; height:24px;"><img src="snd1cast-q.png" style="left:-192px; top:-184px; color:#FFF8E4;" /></div>
+    <div style="left:16px; top:8px; width:208px; height:4px;"><img src="snd1cast-q.png" style="left:-208px; top:-168px; color:#F2B65A;" /></div>
+    <div style="left:12px; top:12px; width:216px; height:4px;"><img src="snd1cast-q.png" style="left:0px; top:-144px; color:#E8A548;" /></div>
+    <div style="left:8px; top:16px; width:224px; height:4px;"><img src="snd1cast-q.png" style="left:-224px; top:-108px; color:#E09A3E;" /></div>
+    <div style="left:4px; top:20px; width:232px; height:4px;"><img src="snd1cast-q.png" style="left:-240px; top:-24px; color:#D88A34;" /></div>
+    <div style="left:0px; top:24px; width:240px; height:4px;"><img src="snd1cast-q.png" style="left:0px; top:-52px; color:#C87428;" /></div>
+    <div style="left:0px; top:28px; width:240px; height:4px;"><img src="snd1cast-q.png" style="left:0px; top:-56px; color:#B4661F;" /></div>
+  </div>
+  <div id="k0" style="left:65px; top:317px; width:48px; height:52px;">
+    <div style="left:0px; top:0px; width:48px; height:48px;"><img src="snd1cast-q.png" style="left:-172px; top:-208px; color:#A8AEC8;" /></div>
+    <div style="left:4px; top:4px; width:40px; height:48px;"><img src="snd1cast-q.png" style="left:-116px; top:-212px; color:#F0A0B0;" /></div>
+    <div style="left:12px; top:16px; width:24px; height:8px;"><img src="snd1cast-q.png" style="left:-360px; top:-224px; color:#2A1A28;" /></div>
+    <div style="left:20px; top:24px; width:8px; height:4px;"><img src="snd1cast-q.png" style="left:-400px; top:-228px; color:#F07088;" /></div>
+    <div style="left:16px; top:28px; width:16px; height:20px;"><img src="snd1cast-q.png" style="left:-156px; top:-212px; color:#E8EAF8;" /></div>
+  </div>
+  <div id="k1" style="left:-535px; top:317px; width:48px; height:52px;">
+    <div style="left:0px; top:0px; width:48px; height:48px;"><img src="snd1cast-q.png" style="left:-220px; top:-208px; color:#A8AEC8;" /></div>
+    <div style="left:4px; top:4px; width:40px; height:48px;"><img src="snd1cast-q.png" style="left:0px; top:-220px; color:#F0A0B0;" /></div>
+    <div style="left:12px; top:20px; width:24px; height:4px;"><img src="snd1cast-q.png" style="left:-384px; top:-224px; color:#2A1A28;" /></div>
+    <div style="left:20px; top:24px; width:8px; height:4px;"><img src="snd1cast-q.png" style="left:-104px; top:-232px; color:#F07088;" /></div>
+    <div style="left:16px; top:28px; width:16px; height:20px;"><img src="snd1cast-q.png" style="left:-448px; top:-224px; color:#E8EAF8;" /></div>
+  </div>
+  <div id="k2" style="left:-535px; top:317px; width:48px; height:52px;">
+    <div style="left:0px; top:0px; width:48px; height:48px;"><img src="snd1cast-q.png" style="left:-268px; top:-208px; color:#A8AEC8;" /></div>
+    <div style="left:4px; top:4px; width:40px; height:48px;"><img src="snd1cast-q.png" style="left:-40px; top:-220px; color:#F0A0B0;" /></div>
+    <div style="left:16px; top:16px; width:20px; height:8px;"><img src="snd1cast-q.png" style="left:-428px; top:-224px; color:#2A1A28;" /></div>
+    <div style="left:24px; top:24px; width:4px; height:4px;"><img src="snd1cast-q.png" style="left:-320px; top:-232px; color:#F07088;" /></div>
+    <div style="left:16px; top:28px; width:16px; height:20px;"><img src="snd1cast-q.png" style="left:-384px; top:-228px; color:#E8EAF8;" /></div>
+  </div>
+  <div id="k3" style="left:-543px; top:317px; width:56px; height:52px;">
+    <div style="left:0px; top:24px; width:56px; height:28px;"><img src="snd1cast-q.png" style="left:-380px; top:-196px; color:#A8AEC8;" /></div>
+    <div style="left:0px; top:28px; width:44px; height:24px;"><img src="snd1cast-q.png" style="left:-316px; top:-208px; color:#F0A0B0;" /></div>
+    <div style="left:8px; top:32px; width:8px; height:12px;"><img src="snd1cast-q.png" style="left:-464px; top:-224px; color:#7E86A8;" /></div>
+    <div style="left:40px; top:36px; width:8px; height:4px;"><img src="snd1cast-q.png" style="left:-156px; top:-232px; color:#2A1A28;" /></div>
+    <div style="left:36px; top:44px; width:12px; height:4px;"><img src="snd1cast-q.png" style="left:-104px; top:-228px; color:#E8EAF8;" /></div>
+    <div style="left:48px; top:44px; width:8px; height:4px;"><img src="snd1cast-q.png" style="left:-164px; top:-232px; color:#F07088;" /></div>
+  </div>
+  <div id="zzz" style="left:-531px; top:301px; width:32px; height:28px;">
+    <div style="left:0px; top:0px; width:32px; height:28px;"><img src="snd1cast-q.png" style="left:-436px; top:-196px; color:#B8C4FF;" /></div>
+  </div>
+  <div id="heart" style="left:-523px; top:285px; width:20px; height:20px;">
+    <div style="left:0px; top:0px; width:20px; height:20px;"><img src="snd1cast-q.png" style="left:-408px; top:-224px; color:#EE3340;" /></div>
+  </div>
+  <div id="time" style="left:127px; top:52px; width:212px; height:64px;">
+    <div style="left:0px; top:0px; width:44px; height:64px;"><img id="nH" src="snd1num-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /><img id="nHs" src="snd1nums-q.png" style="left:0px; top:0px; color:#FFD24A; visibility:hidden;" /></div>
+    <div style="left:48px; top:0px; width:44px; height:64px;"><img id="nh" src="snd1num-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /><img id="nhs" src="snd1nums-q.png" style="left:0px; top:0px; color:#FFD24A; visibility:hidden;" /></div>
+    <div style="left:120px; top:0px; width:44px; height:64px;"><img id="nM" src="snd1num-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /><img id="nMs" src="snd1nums-q.png" style="left:0px; top:0px; color:#FFD24A; visibility:hidden;" /></div>
+    <div style="left:168px; top:0px; width:44px; height:64px;"><img id="nm" src="snd1num-q.png" style="left:0px; top:0px; color:#FFFFFF; visibility:hidden;" /><img id="nms" src="snd1nums-q.png" style="left:0px; top:0px; color:#FFD24A; visibility:hidden;" /></div>
+    <div style="left:100px; top:0px; width:12px; height:64px;"><img src="snd1num-q.png" style="left:-440px; top:0px; color:#FFFFFF;" /><img src="snd1nums-q.png" style="left:-440px; top:0px; color:#FFD24A;" /></div>
+  </div>
+  <div id="dbox" style="left:175px; top:19px; width:120px; height:24px;">
+    <div style="left:0px; top:0px; width:20px; height:24px;"><img id="d0" src="snd1txt-q.png" style="left:0px; top:0px; color:#9CDC6C; visibility:hidden;" /></div>
+    <div style="left:20px; top:0px; width:20px; height:24px;"><img id="d1" src="snd1txt-q.png" style="left:0px; top:0px; color:#9CDC6C; visibility:hidden;" /></div>
+    <div style="left:40px; top:0px; width:20px; height:24px;"><img id="d2" src="snd1txt-q.png" style="left:0px; top:0px; color:#9CDC6C; visibility:hidden;" /></div>
+    <div style="left:60px; top:0px; width:20px; height:24px;"><img id="d3" src="snd1txt-q.png" style="left:0px; top:0px; color:#9CDC6C; visibility:hidden;" /></div>
+    <div style="left:80px; top:0px; width:20px; height:24px;"><img id="d4" src="snd1txt-q.png" style="left:0px; top:0px; color:#9CDC6C; visibility:hidden;" /></div>
+    <div style="left:100px; top:0px; width:20px; height:24px;"><img id="d5" src="snd1txt-q.png" style="left:0px; top:0px; color:#9CDC6C; visibility:hidden;" /></div>
+  </div>
+  <div id="pbox" style="left:175px; top:397px; width:120px; height:24px;">
+    <div style="left:0px; top:0px; width:20px; height:24px;"><img id="p0" src="snd1txt-q.png" style="left:0px; top:0px; color:#FFD24A; visibility:hidden;" /></div>
+    <div style="left:20px; top:0px; width:20px; height:24px;"><img id="p1" src="snd1txt-q.png" style="left:0px; top:0px; color:#FFD24A; visibility:hidden;" /></div>
+    <div style="left:40px; top:0px; width:20px; height:24px;"><img id="p2" src="snd1txt-q.png" style="left:0px; top:0px; color:#FFD24A; visibility:hidden;" /></div>
+    <div style="left:60px; top:0px; width:20px; height:24px;"><img id="p3" src="snd1txt-q.png" style="left:0px; top:0px; color:#FFD24A; visibility:hidden;" /></div>
+    <div style="left:80px; top:0px; width:20px; height:24px;"><img id="p4" src="snd1txt-q.png" style="left:0px; top:0px; color:#FFD24A; visibility:hidden;" /></div>
+    <div style="left:100px; top:0px; width:20px; height:24px;"><img id="p5" src="snd1txt-q.png" style="left:0px; top:0px; color:#FFD24A; visibility:hidden;" /></div>
+  </div>
+  <div style="left:60px; top:60px; width:346px; height:346px;" onTap="again();"></div>
+
+  <:statusIcons style="#positionStyle{top:424px;left:218px;}" />
+  <img src="fullscreen-mask.png" id="circ-mask" class="c-black" style="visibility:hidden;" />
+</uiView>
